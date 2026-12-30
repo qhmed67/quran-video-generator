@@ -6,6 +6,7 @@ import {
   type WordSegmentSeconds,
 } from '@qvg/core';
 import { fetchQfTranslation, fetchQfUthmani } from './sources';
+import { LEAD_TOLERANCE_MS, TAIL_TOLERANCE_MS } from '../../tools/timing/score.ts';
 import type { RawWordSegmentSeconds, TimelineRequest, TimingResolution } from './types';
 
 export interface ValidationIssue {
@@ -53,7 +54,15 @@ export function validateTimeline(t: CaptionTimeline): ValidationIssue[] {
     if (v.words) {
       wordVerseCount += 1;
       for (const w of v.words) {
-        if (w.startSeconds < v.startSeconds || w.endSeconds > v.endSeconds) {
+        // Real QF word segments lead their verse start by 65-1245 ms and
+        // may trail its end slightly. Share the harness's tolerances
+        // (LEAD_TOLERANCE_MS/TAIL_TOLERANCE_MS, in ms) rather than a
+        // strict containment test, so the client and the harness agree.
+        // A segment 2 s outside the window is still a violation.
+        if (
+          w.startSeconds < v.startSeconds - LEAD_TOLERANCE_MS / 1000 ||
+          w.endSeconds > v.endSeconds + TAIL_TOLERANCE_MS / 1000
+        ) {
           issues.push({ verseKey: v.verseKey, message: 'word outside verse window' });
           break;
         }
