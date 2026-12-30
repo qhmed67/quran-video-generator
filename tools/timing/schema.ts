@@ -21,6 +21,17 @@ export interface ChapterTimestamp {
   timestamp_to: number;
   segments: WordSegmentMs[] | null;
   flags?: string[];
+  /**
+   * Verbatim flag strings from the upstream dataset's detail file.
+   * Documented upstream meanings (its3li/quran-word-timings README):
+   * "aligner unsure" — the upstream aligner was unsure of that word;
+   * "the two AIs disagree" — its two models placed the boundary
+   * differently; "speech before this word that is not in the text" —
+   * audio before the word that is not in the text (quoted fragment).
+   * The generic `upstream_flag` entry in `flags` says only that at
+   * least one such upstream flag exists on this ayah.
+   */
+  upstreamFlags?: string[];
 }
 
 export interface ChapterQc {

@@ -6,7 +6,7 @@
  * against the committed baselines in tests/golden/baselines/.
  *
  *   npm run test:browser            # compare (fails on drift)
- *   npm run test:browser -- --update   # (re)write baselines
+ *   npm run test:browser -- --update --update-reason="..."   # (re)write baselines, logged
  */
 import { renderFrame, defaultBounds } from '../src/render/renderFrame';
 import type { FrameRenderOptions } from '../src/render/renderFrame';

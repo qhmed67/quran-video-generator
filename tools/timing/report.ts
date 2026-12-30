@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { scoreChapter } from './score.ts';
+import { scoreChapter, verdictFor } from './score.ts';
 import type { CanonicalChapterFile, ReciterManifest } from './schema.ts';
 
 function fmt(value: number | null | undefined, digits = 3): string {
@@ -26,6 +26,10 @@ export function formatReport(manifest: ReciterManifest, files: CanonicalChapterF
     'gates M1/M2/M4 are measured, boundary error is not claimed.',
     'M4 keeps the plan duration gate; its rate floor is 0.3 words/s (see',
     'score.ts) because slow murattal legitimately runs below 0.8.',
+    'Verdict bars: PASS = STS ≥ 0.95, M1 ≥ 0.98, M2 = 1.00, M4 ≥ 0.99',
+    '(+ M3 mean ≤ 150 ms / p95 ≤ 400 ms when measured); FAIL = any bar missed;',
+    'REVIEW = STS unmeasurable. The `*` provisional marker is a label only',
+    'and never decides the verdict.',
     '',
     '| Surah | STS | M1 coverage | M2 structural | M3 mean err (ms) | Flagged ayahs | Verdict |',
     '|---:|---:|---:|---:|---:|---:|---|',
@@ -34,7 +38,14 @@ export function formatReport(manifest: ReciterManifest, files: CanonicalChapterF
     const file = bySurah.get(entry.surah);
     if (!file) continue;
     const structural = scoreChapter(file);
-    const verdict = file.qc.provisional ? 'REVIEW' : structural.verdict;
+    const verdict = verdictFor({
+      sts: file.qc.score,
+      m1: file.qc.coverage,
+      m2: structural.m2,
+      m4: structural.m4,
+      m3MeanMs: file.qc.meanBoundaryErrorMs,
+      m3P95Ms: file.qc.p95BoundaryErrorMs,
+    });
     lines.push(
       `| ${entry.surah} | ${fmt(file.qc.score)}${file.qc.provisional ? '*' : ''} | ${fmt(file.qc.coverage)} | ${fmt(structural.m2)} | ${fmt(file.qc.meanBoundaryErrorMs, 0)} | ${file.qc.flaggedAyahs} | ${verdict} |`,
     );

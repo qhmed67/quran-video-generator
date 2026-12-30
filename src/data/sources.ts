@@ -1,9 +1,19 @@
 import type { QfChapterAudioFile, QfChapterReciter, VerseRange } from './types';
 
 const PROXY_BASE = '/api/proxy';
+/**
+ * CHOSEN route (P0.1 revision): B — the public QF v4 host, no auth.
+ * Measured 2026-12-30: apis.quran.foundation returns HTTP 400
+ * "Missing required authentication headers: x-client-id and x-auth-token"
+ * with no credentials configured (fresh clone), while api.quran.com
+ * serves the same reciter list, chapter audio and word segments with
+ * HTTP 200 and no key. Route B is therefore the default; a deployment
+ * with Quran Foundation credentials can still override via
+ * VITE_QF_API_BASE to the authenticated host (route A, unverified in
+ * the no-credentials environment where this was measured).
+ */
 const QF_BASE =
-  (import.meta.env.VITE_QF_API_BASE as string | undefined) ??
-  'https://apis.quran.foundation/content/api/v4';
+  (import.meta.env.VITE_QF_API_BASE as string | undefined) ?? 'https://api.quran.com/api/v4';
 
 export function proxiedUrl(targetUrl: string): string {
   return `${PROXY_BASE}?url=${encodeURIComponent(targetUrl)}`;
@@ -15,11 +25,26 @@ async function proxiedFetch(targetUrl: string): Promise<Response> {
 
 async function proxiedJson<T>(targetUrl: string): Promise<T> {
   const res = await proxiedFetch(targetUrl);
-  if (!res.ok) throw new Error(`proxy ${res.status} for ${targetUrl}`);
-  return res.json() as Promise<T>;
+  const text = await res.text().catch(() => '');
+  if (!res.ok) {
+    // Keep the upstream body: status alone hid the real cause (missing
+    // auth headers) behind a bare "proxy 400" for months.
+    throw new Error(
+      `proxy ${res.status} for ${targetUrl}: ${text.slice(0, 300) || '(empty body)'}`,
+    );
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch (err) {
+    throw new Error(
+      `proxy invalid JSON for ${targetUrl}: ${text.slice(0, 300)} (${(err as Error).message})`,
+    );
+  }
 }
 
 export async function fetchQfChapterReciters(language = 'en'): Promise<QfChapterReciter[]> {
+  // Single route (B): errors propagate with the upstream body intact so
+  // the resolver/UI surface them instead of silently showing fewer reciters.
   const data = await proxiedJson<{ reciters: QfChapterReciter[] }>(
     `${QF_BASE}/resources/chapter_reciters?language=${language}`,
   );
@@ -31,14 +56,19 @@ export async function fetchQfChapterAudio(
   chapter: number,
   withSegments = true,
 ): Promise<QfChapterAudioFile | null> {
+  const qs = withSegments ? '?segments=true' : '';
   try {
-    const qs = withSegments ? '?segments=true' : '';
     const data = await proxiedJson<{ audio_file: QfChapterAudioFile }>(
       `${QF_BASE}/chapter_recitations/${reciterId}/${chapter}${qs}`,
     );
     if (!data.audio_file || !Array.isArray(data.audio_file.timestamps)) return null;
     return data.audio_file;
-  } catch {
+  } catch (err) {
+    // Not silent: logged with the upstream body, and resolveTiming turns
+    // the null into a user-visible warning + estimated fallback.
+    console.warn(
+      `chapter audio unavailable for reciter ${reciterId} surah ${chapter}: ${(err as Error).message}`,
+    );
     return null;
   }
 }
@@ -51,28 +81,14 @@ function inRange(verseKey: string, range: VerseRange): boolean {
 export async function fetchQfUthmani(
   range: VerseRange,
 ): Promise<{ verseKey: string; textUthmani: string }[]> {
-  try {
-    const params = new URLSearchParams({ chapter_number: String(range.surah) });
-    const data = await proxiedJson<{
-      verses: { verse_key: string; text_uthmani: string }[];
-    }>(`${QF_BASE}/quran/verses/uthmani?${params.toString()}`);
-    if (data.verses.length === 0) throw new Error('empty qf verses');
-    return data.verses
-      .filter((v) => inRange(v.verse_key, range))
-      .map((v) => ({ verseKey: v.verse_key, textUthmani: v.text_uthmani }));
-  } catch {
-    const params = new URLSearchParams({ chapter_number: String(range.surah) });
-    const res = await fetch(
-      `https://api.quran.com/api/v4/quran/verses/uthmani?${params.toString()}`,
-    );
-    if (!res.ok) throw new Error('failed to fetch uthmani text');
-    const data = (await res.json()) as {
-      verses: { verse_key: string; text_uthmani: string }[];
-    };
-    return data.verses
-      .filter((v) => inRange(v.verse_key, range))
-      .map((v) => ({ verseKey: v.verse_key, textUthmani: v.text_uthmani }));
-  }
+  const params = new URLSearchParams({ chapter_number: String(range.surah) });
+  const data = await proxiedJson<{
+    verses: { verse_key: string; text_uthmani: string }[];
+  }>(`${QF_BASE}/quran/verses/uthmani?${params.toString()}`);
+  if (data.verses.length === 0) throw new Error('empty qf verses');
+  return data.verses
+    .filter((v) => inRange(v.verse_key, range))
+    .map((v) => ({ verseKey: v.verse_key, textUthmani: v.text_uthmani }));
 }
 
 export async function fetchQfTranslation(

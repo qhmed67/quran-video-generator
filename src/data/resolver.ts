@@ -16,36 +16,49 @@ import type {
   VerseRange,
 } from './types';
 
-let catalogCache: Promise<ReciterOption[]> | null = null;
+let catalogCache: Promise<ReciterCatalog> | null = null;
 
 /** Test hook: drops the cached catalog between fetch stubs. */
 export function clearReciterCatalogCache(): void {
   catalogCache = null;
 }
 
+export interface ReciterCatalog {
+  options: ReciterOption[];
+  /** Live-list failure, surfaced to the UI instead of swallowed. */
+  remoteError: string | null;
+}
+
 /**
  * Reciter catalog: bundled local reciters first (no API call needed to list
- * them), then the QF chapter reciters. If QF is unreachable the local list
- * still stands; only a total failure throws.
+ * them), then the QF chapter reciters. If the live list fails, the bundled
+ * list still stands BUT `remoteError` carries the failure (with the upstream
+ * response body) so the UI can say the list is incomplete. Only a failure
+ * with no local reciters at all throws.
  */
-export async function fetchReciterCatalog(): Promise<ReciterOption[]> {
+export async function fetchReciterCatalog(): Promise<ReciterCatalog> {
   if (!catalogCache) {
-    catalogCache = (async (): Promise<ReciterOption[]> => {
+    catalogCache = (async (): Promise<ReciterCatalog> => {
       const local = await fetchLocalReciterIndex();
       try {
         const qf = await fetchQfChapterReciters();
-        return [
-          ...local,
-          ...qf.map((r) => ({
-            id: String(r.id),
-            name: r.name,
-            styleName: r.style?.name,
-            qfReciterId: r.id,
-            localSlug: null,
-          })),
-        ];
+        return {
+          options: [
+            ...local,
+            ...qf.map((r) => ({
+              id: String(r.id),
+              name: r.name,
+              styleName: r.style?.name,
+              qfReciterId: r.id,
+              localSlug: null,
+            })),
+          ],
+          remoteError: null,
+        };
       } catch (err) {
-        if (local.length > 0) return local;
+        if (local.length > 0) {
+          return { options: local, remoteError: (err as Error).message };
+        }
         throw err;
       }
     })();
@@ -54,12 +67,16 @@ export async function fetchReciterCatalog(): Promise<ReciterOption[]> {
 }
 
 export async function lookupReciter(reciterId: string): Promise<ReciterCapability> {
-  const reciters = await fetchReciterCatalog();
-  const rec = reciters.find((r) => r.id === reciterId);
+  const catalog = await fetchReciterCatalog();
+  const rec = catalog.options.find((r) => r.id === reciterId);
+  // A numeric id is a QF id even when the catalog itself failed to load:
+  // resolution should still be attempted (sources fall back to the public
+  // host) instead of silently downgrading to estimated timing.
+  const numericId = /^\d+$/.test(reciterId) ? Number(reciterId) : null;
   return {
     reciterId,
     name: rec?.name ?? reciterId,
-    qfReciterId: rec?.qfReciterId ?? null,
+    qfReciterId: rec?.qfReciterId ?? numericId,
     localSlug: rec?.localSlug ?? null,
     licenseId: rec?.licenseId ?? null,
     attribution: rec?.attribution ?? null,

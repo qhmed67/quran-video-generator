@@ -141,13 +141,21 @@ async function main(): Promise<void> {
     }
 
     const flagsByVerse = new Map<string, string[]>();
+    const upstreamFlagsByVerse = new Map<string, string[]>();
     for (const w of detail.words) {
       const add = (flag: string) => {
         const list = flagsByVerse.get(w.ayah) ?? [];
         if (!list.includes(flag)) list.push(flag);
         flagsByVerse.set(w.ayah, list);
       };
-      if (w.flags && w.flags.length > 0) add('aligner_unsure');
+      if (w.flags && w.flags.length > 0) {
+        // The flag is the upstream dataset's, not ours: name it for its
+        // source and keep the verbatim strings in upstreamFlags.
+        add('upstream_flag');
+        const list = upstreamFlagsByVerse.get(w.ayah) ?? [];
+        for (const f of w.flags) if (!list.includes(f)) list.push(f);
+        upstreamFlagsByVerse.set(w.ayah, list);
+      }
       if (w.repeat) add('repeated');
     }
 
@@ -180,6 +188,7 @@ async function main(): Promise<void> {
         bytes,
       },
       flagsByVerse,
+      upstreamFlagsByVerse,
     });
 
     const score = scoreChapter(canonical, { expectedWordCounts: expected });

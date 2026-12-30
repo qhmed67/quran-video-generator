@@ -27,12 +27,16 @@ export interface NormalizeMeta {
   audio: CanonicalChapterFile['audio'];
   /** Extra per-ayah flags from the source detail file (aligner unsure, …). */
   flagsByVerse?: ReadonlyMap<string, string[]> | Record<string, string[]>;
+  /** Verbatim upstream flag strings per ayah (see schema.ts upstreamFlags). */
+  upstreamFlagsByVerse?: ReadonlyMap<string, string[]> | Record<string, string[]>;
 }
 
 const TILE_MAX_GAP_MS = 2000;
 
-function flagsFor(meta: NormalizeMeta, verseKey: string): string[] {
-  const fb = meta.flagsByVerse;
+function flagsFor(
+  fb: NormalizeMeta['flagsByVerse'] | NormalizeMeta['upstreamFlagsByVerse'],
+  verseKey: string,
+): string[] {
   if (!fb) return [];
   const extra =
     typeof (fb as ReadonlyMap<string, string[]>).get === 'function'
@@ -108,8 +112,15 @@ export function normalizeChapter(
 
     if (!(to > from)) to = Math.max(to, segs.length ? segs[segs.length - 1][2] : from + 1);
 
-    const flags = new Set<string>([...(t.flags ?? []), ...flagsFor(meta, t.verse_key)]);
+    const flags = new Set<string>([
+      ...(t.flags ?? []),
+      ...flagsFor(meta.flagsByVerse, t.verse_key),
+    ]);
     if (hadRepeat) flags.add('repeated');
+
+    const upstreamFlags = [
+      ...new Set([...(t.upstreamFlags ?? []), ...flagsFor(meta.upstreamFlagsByVerse, t.verse_key)]),
+    ].sort();
 
     timestamps.push({
       verse_key: t.verse_key,
@@ -120,6 +131,7 @@ export function normalizeChapter(
           ? segs.map(([wi, s, e]) => [wi, Math.round(s), Math.round(e)] as WordSegmentMs)
           : null,
       flags: [...flags].sort(),
+      ...(upstreamFlags.length > 0 ? { upstreamFlags } : {}),
     });
   }
 
