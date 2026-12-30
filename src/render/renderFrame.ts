@@ -36,6 +36,7 @@ export {
 } from './renderCaches';
 
 import type { HorizontalAlign, RowLayout, WordLayout } from './layout';
+import { layoutFrame } from './layoutFrame';
 
 export type HighlightMode = 'word' | 'verse';
 
@@ -73,6 +74,8 @@ export interface FrameRenderOptions {
   fonts: FontSet;
   textAlignX?: HorizontalAlign;
   bounds?: TextBounds;
+  /** Draw the platform safe-area guides (studio toggle, §A.2). */
+  showSafeAreaGuides?: boolean;
   scrimEnabled?: boolean;
   wordHighlightEnabled?: boolean;
   maxWordsPerScreen?: number;
@@ -102,13 +105,31 @@ function hslToCSS(c: HslColor, alpha?: number): string {
   return `hsl(${c.h}, ${c.s}%, ${c.l}%)`;
 }
 
+/**
+ * Default caption bounds = the safe-area content box (§A.2). One source of
+ * truth (`layoutFrame`) for preview, export and tests alike.
+ */
 export function defaultBounds(width: number, height: number): TextBounds {
-  return {
-    x: Math.round(width * 0.05),
-    y: Math.round(height * 0.22),
-    width: Math.round(width * 0.9),
-    height: Math.round(height * 0.56),
-  };
+  return layoutFrame(width, height).content;
+}
+
+/** Dashed safe-area/content guides, drawn only behind the studio toggle. */
+export function drawSafeAreaGuides(ctx: Canvas2DContext, width: number, height: number): void {
+  const frame = layoutFrame(width, height);
+  const { content } = frame;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.9)';
+  ctx.lineWidth = Math.max(1, Math.round(width * 0.002));
+  ctx.setLineDash([18, 12]);
+  ctx.strokeRect(content.x, content.y, content.width, content.height);
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.4)';
+  ctx.beginPath();
+  ctx.moveTo(0, content.y);
+  ctx.lineTo(width, content.y);
+  ctx.moveTo(0, content.y + content.height);
+  ctx.lineTo(width, content.y + content.height);
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function defaultBackground(
@@ -380,6 +401,13 @@ function paintResolvedVerse(params: {
     const last = row.words[row.words.length - 1];
     if (last) lastWordIdx = last.index;
   }
+
+  // Layout x coordinates are pen positions for `textAlign: 'right'` (the
+  // tier path sets this on its scratch contexts). Without it the resolved
+  // path painted rightward from the pen and shifted every word right.
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.direction = 'rtl';
 
   for (const row of rows) {
     for (const word of row.words) {
@@ -1045,6 +1073,10 @@ export function renderFrame(canvas: CanvasLike, opts: FrameRenderOptions): void 
     opts.drawBackground(ctx, tSeconds);
   } else {
     defaultBackground(ctx, tSeconds, width, height);
+  }
+
+  if (opts.showSafeAreaGuides) {
+    drawSafeAreaGuides(ctx, width, height);
   }
 
   // Annotations are a third content layer: a frame with captions off but

@@ -1,0 +1,146 @@
+/**
+ * Canonical timing-file schema (`qvg.timing.v1`), shared by the ingest tool,
+ * the scorer and the app's local-data branch.
+ *
+ * The rule (plan §C): nothing downstream changes. `audio_url` + `timestamps`
+ * are exactly the fields the app's `QfChapterAudioFile` already carries, and
+ * `segments` are QF's own 1-based `[wordPosition, startMs, endMs]` triples in
+ * absolute milliseconds inside the surah audio file.
+ */
+import {
+  countArabicLetters,
+  stripAyahOrnaments,
+  stripQuranicMarks,
+} from '../../packages/core/src/text.ts';
+
+export type WordSegmentMs = [number, number, number];
+
+export interface ChapterTimestamp {
+  verse_key: string;
+  timestamp_from: number;
+  timestamp_to: number;
+  segments: WordSegmentMs[] | null;
+  flags?: string[];
+}
+
+export interface ChapterQc {
+  /** Surah Timing Score, or null when it cannot be measured honestly. */
+  score: number | null;
+  /** True when M3 (boundary accuracy) had no reference to measure against. */
+  provisional: boolean;
+  coverage: number | null;
+  meanBoundaryErrorMs: number | null;
+  p95BoundaryErrorMs: number | null;
+  structuralViolations: number;
+  flaggedAyahs: number;
+}
+
+export interface CanonicalChapterFile {
+  schema: 'qvg.timing.v1';
+  reciter: {
+    slug: string;
+    name: string;
+    nameArabic?: string;
+    mp3quranId: number | null;
+    style: string;
+    qiraa: string;
+  };
+  surah: number;
+  audio: {
+    url: string;
+    sha256: string | null;
+    durationMs: number | null;
+    bytes: number | null;
+  };
+  license: {
+    id: string;
+    attribution: string | null;
+    source: string;
+    retrievedAt: string;
+  };
+  provenance: {
+    method: string;
+    tool: string | null;
+    version: string | null;
+    generatedAt: string | null;
+    alignerConfidence: number | null;
+  };
+  audio_url: string;
+  timestamps: ChapterTimestamp[];
+  qc: ChapterQc;
+}
+
+/** Shape of third-party "quran-com / QUL format" chapter files. */
+export interface ExternalChapterFile {
+  surah: number;
+  audio_url: string;
+  verse_timings: ChapterTimestamp[];
+}
+
+/** Per-reciter manifest (plan §C.4). */
+export interface ReciterManifest {
+  schema: 'qvg.timing.v1';
+  slug: string;
+  name: string;
+  nameArabic?: string;
+  mp3quranId: number | null;
+  surahCount: number;
+  wordCount: number;
+  hours: number | null;
+  license: CanonicalChapterFile['license'];
+  qc: { minScore: number | null; flaggedAyahs: number; provisional: boolean };
+  generatedAt: string;
+  surahs: {
+    surah: number;
+    ayahs: number;
+    words: number;
+    score: number | null;
+    file: string;
+  }[];
+}
+
+/** Index the app reads to build its reciter list from local data. */
+export interface ReciterIndex {
+  reciters: {
+    slug: string;
+    name: string;
+    nameArabic?: string;
+    mp3quranId: number | null;
+    license: CanonicalChapterFile['license'];
+    manifest: string;
+  }[];
+}
+
+/**
+ * Collapses repeated word positions to first-start / last-end — the same rule
+ * the app's `dedupeWordSegments` applies, so file and client always agree.
+ */
+export function dedupeSegments(segments: WordSegmentMs[]): WordSegmentMs[] {
+  const byIndex = new Map<number, WordSegmentMs>();
+  for (const [wi, s, e] of segments) {
+    const cur = byIndex.get(wi);
+    if (!cur) {
+      byIndex.set(wi, [wi, s, e]);
+    } else {
+      if (s < cur[1]) cur[1] = s;
+      if (e > cur[2]) cur[2] = e;
+    }
+  }
+  return [...byIndex.values()].sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * The app's own tokeniser (see `reconcileWords` in the timeline builder):
+ * strip ornaments/marks, split on spaces, drop tokens with no Arabic letters.
+ * Word counts from this are what M1 (token coverage) is measured against.
+ */
+export function appWordCount(uthmaniText: string): number {
+  return stripAyahOrnaments(stripQuranicMarks(uthmaniText))
+    .split(' ')
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0 && countArabicLetters(w) > 0).length;
+}
+
+export function ayahNumberOf(verseKey: string): number {
+  return Number(verseKey.split(':')[1]);
+}
