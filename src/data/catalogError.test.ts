@@ -9,11 +9,7 @@ function jsonResponse(body: string, status = 200): Response {
   return new Response(body, { status, headers: { 'content-type': 'application/json' } });
 }
 
-/**
- * Stubs both catalog hosts. `qfStatus`/`publicStatus` of 0 means success
- * with the canned 200 bodies below.
- */
-function stubCatalog(qf: { status: number; body: string }, pub: { status: number; body: string }) {
+function stubCatalog(qf: { status: number; body: string }) {
   clearLocalTimingsCache();
   clearReciterCatalogCache();
   vi.stubGlobal(
@@ -38,9 +34,6 @@ function stubCatalog(qf: { status: number; body: string }, pub: { status: number
         if (url.includes('/resources/chapter_reciters')) return jsonResponse(qf.body, qf.status);
         return jsonResponse('{}', 404);
       }
-      if (raw.includes('api.quran.com/api/v4/resources/chapter_reciters')) {
-        return jsonResponse(pub.body, pub.status);
-      }
       return jsonResponse('{}', 404);
     }),
   );
@@ -52,32 +45,27 @@ afterEach(() => {
   clearReciterCatalogCache();
 });
 
-describe('reciter catalog failure surfacing (P0.1)', () => {
-  it('goes red (surfaces remoteError with the upstream body) when both hosts fail', async () => {
-    stubCatalog(
-      { status: 400, body: AUTH_BODY },
-      { status: 500, body: '{"message":"public boom"}' },
-    );
+describe('reciter catalog failure surfacing (P0.1, route B)', () => {
+  it('goes red (surfaces remoteError with the upstream body) when the list call errors', async () => {
+    stubCatalog({ status: 400, body: AUTH_BODY });
     const catalog = await fetchReciterCatalog();
-    // Bundled reciter still listed, but the failure is NOT swallowed.
+    // Bundled reciter still listed, but the failure is NOT swallowed:
+    // remoteError carries the upstream body for the UI alert.
     expect(catalog.options.map((o) => o.id)).toEqual(['muhammad-al-luhaidan']);
+    expect(catalog.remoteError).toContain('400');
     expect(catalog.remoteError).toContain('Missing required authentication headers');
-    expect(catalog.remoteError).toContain('public boom');
   });
 
-  it('falls back to the public host when the authenticated host returns 400', async () => {
-    stubCatalog(
-      { status: 400, body: AUTH_BODY },
-      {
-        status: 200,
-        body: JSON.stringify({
-          reciters: [
-            { id: 7, name: 'Mishary Rashid Alafasy', style: { name: 'Murattal' } },
-            { id: 3, name: 'Abdur-Rahman as-Sudais', style: { name: 'Murattal' } },
-          ],
-        }),
-      },
-    );
+  it('lists live reciters when the catalog call succeeds', async () => {
+    stubCatalog({
+      status: 200,
+      body: JSON.stringify({
+        reciters: [
+          { id: 7, name: 'Mishary Rashid Alafasy', style: { name: 'Murattal' } },
+          { id: 3, name: 'Abdur-Rahman as-Sudais', style: { name: 'Murattal' } },
+        ],
+      }),
+    });
     const catalog = await fetchReciterCatalog();
     expect(catalog.remoteError).toBeNull();
     expect(catalog.options.map((o) => o.id)).toEqual(['muhammad-al-luhaidan', '7', '3']);
