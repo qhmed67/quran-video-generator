@@ -94,11 +94,28 @@ describe('validateTimeline', () => {
           endSeconds: 1,
           uthmani: 'ق',
           translation: '',
-          words: [{ index: 0, text: 'ق', startSeconds: 0, endSeconds: 2 }],
+          words: [{ index: 0, text: 'ق', startSeconds: 0, endSeconds: 3 }],
         },
       ]),
     );
     expect(issues.map((i) => i.message)).toContain('word outside verse window');
+  });
+
+  it('does not flag a first word segment that starts within the lead tolerance (155 ms before the verse start)', () => {
+    const issues = validateTimeline(
+      timelineWith([
+        {
+          verseKey: '1:1',
+          ayahNumber: 1,
+          startSeconds: 1,
+          endSeconds: 2,
+          uthmani: 'ق',
+          translation: '',
+          words: [{ index: 0, text: 'ق', startSeconds: 0.845, endSeconds: 1.5 }],
+        },
+      ]),
+    );
+    expect(issues.map((i) => i.message)).not.toContain('word outside verse window');
   });
 
   it('flags word granularity without any word data', () => {
@@ -139,10 +156,11 @@ describe('buildTimeline over recorded QF fixtures', () => {
       const timeline = await buildTimeline(req, timing);
       expect(timeline.version).toBe(1);
       expect(timeline.units).toEqual({ time: 'seconds' });
-      // Characterisation (2026-11-18): the recorded QF fixture trips the
-      // validator's word-window check, so the timeline downgrades to the
-      // explicit `estimated` state. See docs/audit.md — finding A-2.
-      expect(timeline.meta.granularity).toBe('estimated');
+      // The recorded QF fixture's word segments lead their verse start
+      // within the shared lead tolerance (65-1245 ms), so the timeline
+      // keeps the word granularity (finding A-2 resolved by the
+      // LEAD_TOLERANCE_MS/TAIL_TOLERANCE_MS tolerance in validateTimeline).
+      expect(timeline.meta.granularity).toBe('word');
       expect(timeline.meta.sourceChain).toEqual(['qf-v4:chapter:word']);
       expect(timeline.meta.reciterId).toBe('7');
       expect(timeline.meta.surah).toBe(1);
