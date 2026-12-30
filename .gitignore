@@ -51,3 +51,9 @@ redesign video creator/
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Phase 3 alignment bake-off outputs (audio + candidate files, not committed)
+tools/timing/out/
+
+# Phase 3 alignment Python env (not committed)
+tools/timing/.venv/

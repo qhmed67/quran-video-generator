@@ -187,6 +187,31 @@ describe('scoreChapter', () => {
     expect(s.sts).toBeCloseTo(0.3 + 0.2 + 0.4 * 0.75 + 0.1, 10);
   });
 
+  it('M3 rises by ~500 ms when every boundary is shifted by 500 ms (Phase 3 red-first)', () => {
+    // RED FIRST for the Phase 3 alignment bake-off: the scorer must
+    // detect a uniformly bad alignment. If shifting every candidate
+    // boundary by +500 ms does not move M3 by ~500 ms, the scorer is
+    // not measuring boundary error and Phase 3 numbers are worthless.
+    const shifted = clean.verse_timings.map((t) => ({
+      ...t,
+      segments:
+        t.segments?.map(([wi, a, b]) => [wi, a + 500, b + 500] as [number, number, number]) ??
+        null,
+    }));
+    const bad: ExternalChapterFile = { surah: 1, audio_url: META.audio.url, verse_timings: shifted };
+    const s = scoreChapter(bad, {
+      expectedWordCounts: { '1:1': 2, '1:2': 2 },
+      reference: clean,
+    });
+    // Baseline: identical reference scores 0 (previous test).
+    // Shifting every start AND end by 500 ms must give mean ~500 ms.
+    expect(s.m3MeanMs).toBeCloseTo(500, 0);
+    expect(s.m3P95Ms).toBe(500);
+    // A 500 ms mean is far over the 150 ms accept bar: FAIL, not a pass.
+    expect(s.verdict).toBe('FAIL');
+    expect(s.reasons.some((r) => r.startsWith('M3 mean 500'))).toBe(true);
+  });
+
   it('fails structural gates for zero-length and overlapping segments', () => {
     const bad = chapter([
       {
