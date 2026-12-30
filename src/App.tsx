@@ -89,6 +89,7 @@ export default function App() {
   const toggleTheme = useCallback(() => setTheme((t) => flipTheme(t)), []);
 
   const [reciters, setReciters] = useState<ReciterOption[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [reciterId, setReciterId] = useState('');
   const [surah, setSurah] = useState(36);
   const [from, setFrom] = useState(1);
@@ -311,9 +312,10 @@ export default function App() {
 
   useEffect(() => {
     fetchReciterCatalog()
-      .then((rs) => {
-        setReciters(rs);
-        if (rs.length > 0) setReciterId(String(rs[0].id));
+      .then(({ options, remoteError }) => {
+        setReciters(options);
+        setCatalogError(remoteError);
+        if (options.length > 0) setReciterId(String(options[0].id));
       })
       .catch((err) => setError((err as Error).message));
   }, []);
@@ -1135,6 +1137,12 @@ export default function App() {
               <p className="rail__note">
                 Bundled word timing · {selectedReciter.licenseId ?? 'local data'}
                 {selectedReciter.attribution ? ` · ${selectedReciter.attribution}` : ''}
+              </p>
+            )}
+            {catalogError && (
+              <p className="rail__note" role="alert">
+                Live reciter list unavailable — showing bundled reciters only. (
+                {catalogError.slice(0, 220)})
               </p>
             )}
             <Field label="Surah" value={`1–114`}>
