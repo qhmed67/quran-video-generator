@@ -829,5 +829,21 @@
     "verifiedSurah": 1,
     "verifiedStatus": 200,
     "verifiedAt": "2026-12-30"
+  },
+  "granularity": "word",
+  "wordTiming": {
+    "status": "word",
+    "kind": "measured",
+    "method": "external forced alignment (its3li/quran-word-timings CC0-1.0) matching mp3quran moshaf 107",
+    "reference": "onset checks via tools/timing/check-boundary.py: 036.mp3 @4180 (0ms), @10300 (+30ms), @13720 (+30ms); 001.mp3 @5400 (0ms). No full M3 word reference.",
+    "reason": null,
+    "durationCheck": {
+      "surah": 36,
+      "timingSeconds": 857.74,
+      "audioSeconds": 861.6,
+      "deltaSeconds": 3.86,
+      "deltaPercent": 0.45,
+      "checkedAt": "2026-12-30"
+    }
   }
 }

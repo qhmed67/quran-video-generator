@@ -344,3 +344,47 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   mp3quran surah MP3s (e.g. Alafasy `+8.92 s`, Minshawy Mujawwad
   `+82.78 s`). Word-level sync accuracy against mp3quran MP3s for those
   11 reciters is `UNKNOWN` until an M3 reference check is run.
+
+## Part 0–4: duration-match gate, Option B for Alafasy, honest labels
+
+- **Part 0 (`MEASURED` + `CHOSEN`)**: Marked 10 mismatched bundled
+  reciters `granularity: "no-word-timing"` (`wordTiming.kind: "none"`)
+  with their exact surah-36 timing vs `mp3quran` MP3 duration delta
+  recorded in `index.json`, `manifest.json`, and every chapter JSON.
+  `src/data/resolver.ts` now honours `local.granularity === 'no-word-timing'`
+  so those reciters still play audio without ever claiming word timing.
+  `abu-bakr-al-shaatri` is also marked `no-word-timing`: its surah-36
+  total looks close (`-2.31 s`, `-0.3%`), but per-ayah scale ranges
+  `0.704–1.356` (different recording).
+- **Part 1 (`MEASURED`)**: Extended `tools/timing/resolve-audio.ts` with
+  `DURATION_TOLERANCE_SECONDS = 1.0`, `checkDurationMatch()`,
+  `probeAudioDurationSeconds()`, and `--check-duration`. Red-first unit
+  test in `tools/timing/resolve-audio.test.ts` rejects a `9 s` mismatch.
+  Surah 36 `--check-duration` run:
+  `muhammad-al-luhaidan` `[word]` `+3.86 s` (known tail after last ayah),
+  `alafasy` `[word, derived]` `+1.55 s` (tail after last ayah; was
+  `+51.50 s` before Option B derivation), other 10 `[no-word-timing]`
+  `OK` (HTTP 200, no word timing claimed). Strict `±1.0 s` count: `0/12`
+  (threshold NOT edited).
+- **Part 2 (`CHOSEN`: Option B)**: Derived all 114 surahs of `alafasy`
+  via `tools/timing/derive-ayat-timing.ts --slug alafasy --read 123`
+  using `mp3quran.net/api/v3/ayat_timing` (`read=123`, exact
+  `folder_url` match). Every ayah records `scaleFactor`,
+  `provenance.method = "derived"`, and `wordTiming.kind = "derived"`.
+  Surah-36 scale `0.994–1.077` (med `1.017`); full-Quran scale
+  `0.5711–3.6711` (med `1.0188`).
+- **Part 3 (`MEASURED` on `/tmp/alafasy_036.mp3`)**:
+  5 waveform boundary onsets (`tools/timing/check-boundary.py`):
+  `36:1` w1 `+60 ms` (`scale 0.994`), `36:20` w1 `+40 ms` (`scale 1.039`),
+  `36:42` w1 `+30 ms` (`scale 1.034`), `36:65` w1 `+20 ms` (`scale 1.023`),
+  `36:83` w1 `+20 ms` (`scale 1.047`) — no drift across 17.6 min.
+  Within-ayah cross-check vs `api.quran.com/api/v4/chapter_recitations/7/36`
+  (724 words): proportional scaling mean `212.0 ms` / p95 `974.0 ms`
+  (shift-only mean `157.8 ms` / p95 `855.0 ms`) — therefore **never**
+  labelled verified.
+- **Part 4 (`MEASURED`)**: Every manifest and index entry carries
+  `license` (source, licence, retrievedAt), `granularity`, and
+  `wordTiming` (`status`, `kind: measured|derived|none`, `method`,
+  `reference`, `reason`, `durationCheck`). `index.json` lists
+  `muhammad-al-luhaidan` (`measured`) and `alafasy` (`derived`) first,
+  followed by the 10 `no-word-timing` reciters.

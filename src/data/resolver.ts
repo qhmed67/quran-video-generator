@@ -208,6 +208,38 @@ export async function resolveTiming(req: {
       range.surah,
     );
     if (local) {
+      if (local.granularity === 'no-word-timing') {
+        markNoWordTiming(req.reciterId, {
+          status: 'none',
+          source: 'local',
+          surah: range.surah,
+          reason: 'no-segments',
+        });
+        const inRange = local.timestamps
+          .filter((t) => {
+            const ayah = Number(t.verse_key.split(':')[1]);
+            return ayah >= range.from && ayah <= range.to;
+          })
+          .sort((a, b) => Number(a.verse_key.split(':')[1]) - Number(b.verse_key.split(':')[1]));
+        const clipStartMs = inRange[0]?.timestamp_from ?? 0;
+        const perVerse = inRange.map((t) => ({
+          verseKey: t.verse_key,
+          startSeconds: Math.max(0, msToSeconds(t.timestamp_from - clipStartMs)),
+          endSeconds: Math.max(0, msToSeconds(t.timestamp_to - clipStartMs)),
+        }));
+        return {
+          granularity: 'no-word-timing',
+          sourceChain: [`local:${capability.localSlug}:no-word-timing`],
+          perVerse,
+          wordSegments: null,
+          audioUrl: proxiedUrl(local.audio_url),
+          clipStartOffsetSeconds: msToSeconds(clipStartMs),
+          warnings: [
+            local.wordTimingReason ??
+              'no word timing data available; captions have no word timing',
+          ],
+        };
+      }
       if (local.timestamps.length === 0) {
         markNoWordTiming(req.reciterId, { status: 'none', source: 'local', surah: range.surah, reason: 'no-timestamps' });
       } else if (!local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {

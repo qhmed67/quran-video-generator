@@ -221,6 +221,30 @@ describe('no-word-timing granularity (never estimated)', () => {
         },
       },
       {
+        name: 'local chapter marked no-word-timing',
+        reciterId: 'muhammad-al-luhaidan',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/data/reciters/muhammad-al-luhaidan/chapter/036.json': () =>
+            json({
+              schema: 'qvg.timing.v1',
+              granularity: 'no-word-timing',
+              surah: 36,
+              audio_url: 'https://example/036.mp3',
+              timestamps: [
+                {
+                  verse_key: '36:1',
+                  timestamp_from: 1000,
+                  timestamp_to: 3000,
+                  segments: [[1, 1000, 3000]],
+                },
+              ],
+            }),
+          '/resources/chapter_reciters': () => json({ reciters: [] }),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+      {
         name: 'QF chapter audio unavailable',
         reciterId: '161',
         routes: {

@@ -829,5 +829,21 @@
     "verifiedSurah": 1,
     "verifiedStatus": 200,
     "verifiedAt": "2026-12-30"
+  },
+  "granularity": "no-word-timing",
+  "wordTiming": {
+    "status": "no-word-timing",
+    "kind": "none",
+    "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+    "reference": null,
+    "reason": "Surah 36 timing (1514.45s) does not match served mp3quran audio (1904.38s): delta +389.93s (+25.7%); per-ayah scale 0.593–2.313 (med 1.064). Marked no-word-timing until derived and waveform-checked.",
+    "durationCheck": {
+      "surah": 36,
+      "timingSeconds": 1514.45,
+      "audioSeconds": 1904.38,
+      "deltaSeconds": 389.93,
+      "deltaPercent": 25.7,
+      "checkedAt": "2026-12-30"
+    }
   }
 }

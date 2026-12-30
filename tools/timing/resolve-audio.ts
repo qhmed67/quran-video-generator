@@ -11,12 +11,51 @@
  * CLI verification (used by CI job `verify-audio`):
  *   node --experimental-strip-types tools/timing/resolve-audio.ts --verify-bundled
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CanonicalChapterFile, ReciterIndex, ReciterManifest } from './schema.ts';
 
 export const MP3QURAN_RECITERS_URL = 'https://www.mp3quran.net/api/v3/reciters?language=eng';
+/** Maximum tolerated |timing duration - served audio duration| (Part 1 gate). */
+export const DURATION_TOLERANCE_SECONDS = 1.0;
+
+export interface DurationMatchResult {
+  ok: boolean;
+  timingSeconds: number;
+  audioSeconds: number;
+  deltaSeconds: number;
+  deltaPercent: number;
+  reason: string | null;
+}
+
+export function checkDurationMatch(
+  timingSeconds: number,
+  audioSeconds: number,
+  toleranceSeconds = DURATION_TOLERANCE_SECONDS,
+): DurationMatchResult {
+  const deltaSeconds = audioSeconds - timingSeconds;
+  const deltaPercent = timingSeconds > 0 ? (deltaSeconds / timingSeconds) * 100 : 0;
+  const ok = Math.abs(deltaSeconds) <= toleranceSeconds;
+  const reason = ok
+    ? null
+    : `duration mismatch: timing ${timingSeconds.toFixed(2)}s vs audio ${audioSeconds.toFixed(2)}s (delta ${deltaSeconds >= 0 ? '+' : ''}${deltaSeconds.toFixed(2)}s, ${deltaPercent >= 0 ? '+' : ''}${deltaPercent.toFixed(1)}% > ±${toleranceSeconds.toFixed(1)}s)`;
+  return { ok, timingSeconds, audioSeconds, deltaSeconds, deltaPercent, reason };
+}
+
+export function probeAudioDurationSeconds(url: string): number {
+  const out = execFileSync(
+    'ffprobe',
+    ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', url],
+    { timeout: 25_000, encoding: 'utf8' },
+  ).trim();
+  const seconds = Number(out);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error(`ffprobe returned invalid duration for ${url}: ${out}`);
+  }
+  return seconds;
+}
 
 export interface Mp3QuranMoshaf {
   id: number;
@@ -132,10 +171,31 @@ export async function verifyBundledReciters(
   outRoot = 'public/data/reciters',
   surah = 1,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: boolean; results: { slug: string; moshafId: number | null; url: string; status: number; ok: boolean }[] }> {
+  opts: { checkDuration?: boolean; probeDuration?: (url: string) => number } = {},
+): Promise<{
+  ok: boolean;
+  results: {
+    slug: string;
+    moshafId: number | null;
+    granularity: string;
+    url: string;
+    status: number;
+    duration?: DurationMatchResult;
+    ok: boolean;
+  }[];
+}> {
   const index = JSON.parse(readFileSync(join(outRoot, 'index.json'), 'utf8')) as ReciterIndex;
   const pad = String(surah).padStart(3, '0');
-  const results: { slug: string; moshafId: number | null; url: string; status: number; ok: boolean }[] = [];
+  const probe = opts.probeDuration ?? probeAudioDurationSeconds;
+  const results: {
+    slug: string;
+    moshafId: number | null;
+    granularity: string;
+    url: string;
+    status: number;
+    duration?: DurationMatchResult;
+    ok: boolean;
+  }[] = [];
 
   for (const entry of index.reciters) {
     const manifest = JSON.parse(
@@ -145,13 +205,28 @@ export async function verifyBundledReciters(
       readFileSync(join(outRoot, entry.slug, 'chapter', `${pad}.json`), 'utf8'),
     ) as CanonicalChapterFile;
     const url = chapter.audio_url;
+    const granularity = chapter.granularity ?? manifest.granularity ?? 'word';
     const check = await verifyAudioUrl(url, fetchImpl);
+    let duration: DurationMatchResult | undefined;
+    let durationOk = true;
+    if (opts.checkDuration && check.ok && chapter.timestamps.length > 0) {
+      const timingSeconds = chapter.timestamps[chapter.timestamps.length - 1].timestamp_to / 1000;
+      const audioSeconds = probe(url);
+      duration = checkDurationMatch(timingSeconds, audioSeconds);
+      // Reciters honestly marked 'no-word-timing' do not claim word timing
+      // matching the served audio; any reciter claiming 'word' MUST pass ±1.0s.
+      if (granularity !== 'no-word-timing' && !duration.ok) {
+        durationOk = false;
+      }
+    }
     results.push({
       slug: entry.slug,
       moshafId: manifest.mp3quranMoshafId ?? null,
+      granularity,
       url,
       status: check.status,
-      ok: check.ok,
+      ...(duration ? { duration } : {}),
+      ok: check.ok && durationOk,
     });
   }
 
@@ -161,21 +236,31 @@ export async function verifyBundledReciters(
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (!args.includes('--verify-bundled')) {
-    console.error('usage: resolve-audio.ts --verify-bundled [--out public/data/reciters] [--surah 1]');
+    console.error(
+      'usage: resolve-audio.ts --verify-bundled [--out public/data/reciters] [--surah 1] [--check-duration]',
+    );
     process.exit(1);
   }
   const outIdx = args.indexOf('--out');
   const outRoot = outIdx >= 0 && args[outIdx + 1] ? args[outIdx + 1] : 'public/data/reciters';
   const surahIdx = args.indexOf('--surah');
   const surah = surahIdx >= 0 && args[surahIdx + 1] ? Number(args[surahIdx + 1]) : 1;
+  const checkDuration = args.includes('--check-duration');
 
-  const { ok, results } = await verifyBundledReciters(outRoot, surah);
+  const { ok, results } = await verifyBundledReciters(outRoot, surah, fetch, { checkDuration });
   for (const r of results) {
     const tag = r.ok ? 'OK' : 'FAIL';
-    console.log(`${tag} ${r.slug} (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status} ${r.url}`);
+    const durNote = r.duration
+      ? ` | timing=${r.duration.timingSeconds.toFixed(2)}s audio=${r.duration.audioSeconds.toFixed(2)}s delta=${r.duration.deltaSeconds >= 0 ? '+' : ''}${r.duration.deltaSeconds.toFixed(2)}s (${r.duration.ok ? 'MATCH' : 'MISMATCH'})`
+      : '';
+    console.log(`${tag} ${r.slug} [${r.granularity}] (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status}${durNote} ${r.url}`);
   }
   const passed = results.filter((r) => r.ok).length;
-  console.log(`verified ${passed}/${results.length} bundled reciters (surah ${surah})`);
+  const durMatched = results.filter((r) => r.duration?.ok).length;
+  console.log(
+    `verified ${passed}/${results.length} bundled reciters (surah ${surah})` +
+      (checkDuration ? `, duration-match ±${DURATION_TOLERANCE_SECONDS.toFixed(1)}s: ${durMatched}/${results.length}` : ''),
+  );
   if (!ok) process.exit(1);
 }
 
