@@ -17,6 +17,7 @@ export interface ExportResult {
   blob: Blob;
   directMp4: boolean;
   hasAudio: boolean;
+  container: 'mp4' | 'webm';
 }
 
 export async function exportClip(opts: ExportOptions): Promise<ExportResult> {
@@ -30,5 +31,10 @@ export async function exportClip(opts: ExportOptions): Promise<ExportResult> {
     render: opts.render,
     onProgress: opts.onProgress,
   });
-  return { blob: result.blob, directMp4: true, hasAudio: result.hasAudio };
+  return {
+    blob: result.blob,
+    directMp4: result.container === 'mp4',
+    hasAudio: result.hasAudio,
+    container: result.container,
+  };
 }

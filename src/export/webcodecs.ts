@@ -1,4 +1,5 @@
 import * as Mp4Muxer from 'mp4-muxer';
+import * as WebmMuxer from 'webm-muxer';
 import { renderFrame } from '../render/renderFrame';
 import type { FrameRenderOptions } from '../render/renderFrame';
 
@@ -21,6 +22,8 @@ export interface EncodeVideoOptions {
 export interface EncodeResult {
   blob: Blob;
   hasAudio: boolean;
+  /** Container actually muxed: MP4 (AAC/no audio) or WebM (Opus). */
+  container: 'mp4' | 'webm';
 }
 
 const VIDEO_BITRATE = 8_000_000;
@@ -30,6 +33,29 @@ const AUDIO_CHUNK_FRAMES = 1024;
 
 type MuxerVideoCodec = 'avc' | 'vp9' | 'av1';
 type MuxerAudioCodec = 'aac' | 'opus';
+
+/**
+ * Container/audio pairing (P0.2). Opus is never muxed into MP4: the pair
+ * is rejected or silently dropped by QuickTime/iOS and several hardware
+ * players even though ffmpeg tolerates it. AAC-in-MP4 is the universal
+ * pair for TikTok/Reels/QuickTime, so AAC always wins when the browser
+ * can encode it. Where it cannot (measured: Chromium on Linux), Opus
+ * goes into WebM with VP9/AV1 video instead of into MP4. With no WebM
+ * video codec either, audio is dropped (existing hasAudio warning)
+ * rather than emitting an invalid pair.
+ */
+export function muxPlanFor(
+  audioCodec: MuxerAudioCodec | null,
+  webmVideoAvailable: boolean,
+): { container: 'mp4' | 'webm'; audioCodec: MuxerAudioCodec | null } {
+  if (audioCodec === 'opus' && webmVideoAvailable) {
+    return { container: 'webm', audioCodec: 'opus' };
+  }
+  if (audioCodec === 'opus') {
+    return { container: 'mp4', audioCodec: null };
+  }
+  return { container: 'mp4', audioCodec };
+}
 
 interface VideoCodecChoice {
   config: VideoEncoderConfig;
@@ -46,7 +72,8 @@ async function pickVideoCodec(
   width: number,
   height: number,
   fps: number,
-): Promise<VideoCodecChoice> {
+  webmOnly = false,
+): Promise<VideoCodecChoice | null> {
   const base = { width, height, bitrate: VIDEO_BITRATE, framerate: fps };
   const candidates: VideoCodecChoice[] = [
     {
@@ -62,6 +89,7 @@ async function pickVideoCodec(
     { config: { codec: 'av01.0.05M.08', ...base }, muxerCodec: 'av1' },
   ];
   for (const candidate of candidates) {
+    if (webmOnly && candidate.muxerCodec === 'avc') continue;
     try {
       const r = await VideoEncoder.isConfigSupported(candidate.config);
       if (r.supported) return candidate;
@@ -69,7 +97,7 @@ async function pickVideoCodec(
       // try the next candidate
     }
   }
-  throw new Error('no supported video codec in this browser (tried avc1.640033, vp9, av1)');
+  return null;
 }
 
 async function pickAudioCodec(): Promise<AudioCodecChoice | null> {
@@ -528,10 +556,24 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
   if (width <= 0 || height <= 0)
     throw new Error(`invalid export dimensions ${opts.width}x${opts.height}`);
 
-  const videoChoice = await pickVideoCodec(width, height, fps);
-  const audioChoice = await pickAudioCodec();
+  const pickedAudio = await pickAudioCodec();
+  let videoChoice: VideoCodecChoice | null = null;
+  if (pickedAudio?.muxerCodec === 'opus') {
+    videoChoice = await pickVideoCodec(width, height, fps, true);
+  }
+  const plan = muxPlanFor(pickedAudio?.muxerCodec ?? null, videoChoice !== null);
+  const audioChoice = plan.audioCodec === null ? null : (pickedAudio as AudioCodecChoice);
+  if (plan.container === 'mp4') videoChoice = null;
+  if (!videoChoice) videoChoice = await pickVideoCodec(width, height, fps);
+  if (!videoChoice) {
+    throw new Error('no supported video codec in this browser (tried avc1.640033, vp9, av1)');
+  }
+  const container = plan.container;
 
-  let muxer: Mp4Muxer.Muxer<Mp4Muxer.ArrayBufferTarget> | null = null;
+  let muxer:
+    | Mp4Muxer.Muxer<Mp4Muxer.ArrayBufferTarget>
+    | WebmMuxer.Muxer<WebmMuxer.ArrayBufferTarget>
+    | null = null;
   let videoError: Error | null = null;
   let audioError: Error | null = null;
   let audioChunksAdded = 0;
@@ -563,20 +605,41 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
     }
   }
 
-  muxer = new Mp4Muxer.Muxer({
-    target: new Mp4Muxer.ArrayBufferTarget(),
-    video: { codec: videoChoice.muxerCodec, width, height },
-    audio:
-      audioEncoder && audioChoice
-        ? {
-            codec: audioChoice.muxerCodec,
-            numberOfChannels: AUDIO_CHANNELS,
-            sampleRate: audioChoice.sampleRate,
-          }
-        : undefined,
-    fastStart: 'in-memory',
-    firstTimestampBehavior: 'offset',
-  });
+  if (container === 'webm') {
+    muxer = new WebmMuxer.Muxer({
+      target: new WebmMuxer.ArrayBufferTarget(),
+      video: {
+        codec: videoChoice.muxerCodec === 'vp9' ? 'V_VP9' : 'V_AV1',
+        width,
+        height,
+      },
+      audio:
+        audioEncoder && audioChoice
+          ? {
+              codec: 'A_OPUS',
+              numberOfChannels: AUDIO_CHANNELS,
+              sampleRate: audioChoice.sampleRate,
+            }
+          : undefined,
+      firstTimestampBehavior: 'offset',
+    });
+  } else {
+    muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: { codec: videoChoice.muxerCodec, width, height },
+      audio:
+        audioEncoder && audioChoice
+          ? {
+              // plan guarantees this is 'aac' here — never opus-in-mp4.
+              codec: 'aac',
+              numberOfChannels: AUDIO_CHANNELS,
+              sampleRate: audioChoice.sampleRate,
+            }
+          : undefined,
+      fastStart: 'in-memory',
+      firstTimestampBehavior: 'offset',
+    });
+  }
 
   const canvas = new OffscreenCanvas(width, height);
   if (!canvas.getContext('2d')) throw new Error('unable to create 2d context for export');
@@ -626,8 +689,10 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
     muxer.finalize();
     opts.onProgress?.({ phase: 'finalize', ratio: 1 });
 
-    const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
-    return { blob, hasAudio };
+    const blob = new Blob([muxer.target.buffer], {
+      type: container === 'webm' ? 'video/webm' : 'video/mp4',
+    });
+    return { blob, hasAudio, container };
   } finally {
     if (videoEncoder.state !== 'closed') videoEncoder.close();
     if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close();

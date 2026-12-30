@@ -998,7 +998,7 @@ export default function App() {
       }
       downloadBlob(
         result.blob,
-        `quran-${tl.meta.surah}-${tl.meta.versesFrom}-${tl.meta.versesTo}.mp4`,
+        `quran-${tl.meta.surah}-${tl.meta.versesFrom}-${tl.meta.versesTo}.${result.container === 'webm' ? 'webm' : 'mp4'}`,
       );
     } catch (err) {
       setError((err as Error).message);
