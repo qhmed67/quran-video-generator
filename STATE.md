@@ -66,7 +66,7 @@ cb3104c (P0.3) · 0d7f68b (P0.4) · 140692d (P1.1) · 7d959ba (P1.2) ·
   assertions in `tools/timing/score.test.ts` changed REVIEW → PASS
   because provisional no longer forces REVIEW. Thresholds themselves
   were not moved. New PASS/FAIL tests in `score.test.ts` +
-  `report.test.ts` (`npx vitest run tools/timing/score.test.ts tools/timing/report.test.ts` → 12 passed when added).
+  `report.test.ts` (`npx vitest run tools/timing/score.test.ts tools/timing/report.test.ts` → 13 passed when added).
 
 ## P0.4 Flag rename — FIXED
 
