@@ -5,6 +5,7 @@ import { resolveTiming, fetchReciterCatalog } from './data/resolver';
 import { buildTimeline } from './data/timelineBuilder';
 import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
+import { probeExportContainer } from './export/webcodecs';
 import {
   compareToWindow,
   type CaptionTimeline,
@@ -106,6 +107,23 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
+  // Probed once on mount so the button names the container the export
+  // will actually write (no re-probe per export). null until the probe
+  // resolves: no speculative 'MP4' label.
+  const [exportContainer, setExportContainer] = useState<'mp4' | 'webm' | null>(null);
+  useEffect(() => {
+    let alive = true;
+    probeExportContainer()
+      .then((c) => {
+        if (alive) setExportContainer(c);
+      })
+      .catch(() => {
+        if (alive) setExportContainer('webm');
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [exportState, setExportState] = useState<{ label: string; ratio: number } | null>(null);
   const [exportProgress, setExportProgress] = useState(0);
   const [uthmaniFontReady, setUthmaniFontReady] = useState(true);
@@ -1615,7 +1633,11 @@ export default function App() {
               disabled={!timeline || isExporting || !timeline.meta.audioUrl}
             >
               <ExportIcon />
-              {isExporting ? 'Exporting…' : 'Export MP4'}
+              {isExporting
+                ? 'Exporting…'
+                : exportContainer
+                  ? `Export ${exportContainer === 'mp4' ? 'MP4' : 'WebM'}`
+                  : 'Export…'}
             </button>
           </div>
         </div>
