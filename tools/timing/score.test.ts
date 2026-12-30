@@ -261,7 +261,38 @@ describe('verdictFor (P0.3)', () => {
     expect(verdictFor({ ...base, sts: 0.94 })).toBe('FAIL');
     expect(verdictFor({ ...base, m1: 0.97 })).toBe('FAIL');
     expect(verdictFor({ ...base, m2: 0.99 })).toBe('FAIL');
-    expect(verdictFor({ ...base, m4: 0.98 })).toBe('FAIL');
+    // M4 bar is 0.95 (measured median 0.980 across 114 surahs): 0.98 passes.
+    expect(verdictFor({ ...base, m4: 0.98 })).toBe('PASS');
+    expect(verdictFor({ ...base, m4: 0.94 })).toBe('FAIL');
     expect(verdictFor({ ...base, m3MeanMs: 200, m3P95Ms: 300 })).toBe('FAIL');
+  });
+
+  it('passes a chapter at M4 0.98 with no other failure, and fails a 0.05 s word with a duration-gate reason', () => {
+    const manyWords: [number, number, number][] = [];
+    for (let i = 0; i < 100; i++) {
+      manyWords.push([i + 1, i * 1000, i * 1000 + (i === 0 || i === 1 ? 50 : 1000)]);
+    }
+    const nearBar = chapter([
+      { verse_key: '1:1', timestamp_from: 0, timestamp_to: 100000, segments: manyWords },
+    ]);
+    const s = scoreChapter(nearBar, { expectedWordCounts: { '1:1': 100 } });
+    expect(s.m4).toBe(0.98);
+    expect(s.verdict).toBe('PASS');
+    expect(s.reasons).toEqual([]);
+
+    const tinyWord = chapter([
+      {
+        verse_key: '1:1',
+        timestamp_from: 0,
+        timestamp_to: 2000,
+        segments: [
+          [1, 0, 50],
+          [2, 50, 2000],
+        ],
+      },
+    ]);
+    const t = scoreChapter(tinyWord, { expectedWordCounts: { '1:1': 2 } });
+    expect(t.verdict).toBe('FAIL');
+    expect(t.reasons.join(' ')).toMatch(/outside 0\.12-4 s/);
   });
 });
