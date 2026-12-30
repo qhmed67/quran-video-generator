@@ -14,6 +14,7 @@ import type {
   ReciterOption,
   TimingResolution,
   VerseRange,
+  WordTimingEvidence,
 } from './types';
 
 let catalogCache: Promise<ReciterCatalog> | null = null;
@@ -81,6 +82,47 @@ export async function lookupReciter(reciterId: string): Promise<ReciterCapabilit
     licenseId: rec?.licenseId ?? null,
     attribution: rec?.attribution ?? null,
   };
+}
+
+/**
+ * Prove whether a reciter has a word-level timing source, from a real
+ * chapter fetch. 'none' is returned only when a chapter came back with no
+ * timestamps or with no word segments in range; a failed fetch is
+ * 'unknown', never a guessed absence. Only 'none' is recorded on the
+ * catalog entry — 'word' and 'unknown' leave it unmarked.
+ */
+export async function probeWordTiming(reciterId: string, surah: number): Promise<WordTimingEvidence> {
+  const capability = await lookupReciter(reciterId);
+  if (capability.localSlug) {
+    const local = await fetchLocalChapter(capability.localSlug, surah);
+    if (!local) return { status: 'unknown' };
+    if (local.timestamps.length === 0) return { status: 'none', source: 'local', surah, reason: 'no-timestamps' };
+    if (!local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
+      return { status: 'none', source: 'local', surah, reason: 'no-segments' };
+    }
+    return { status: 'word' };
+  }
+  if (capability.qfReciterId !== null) {
+    const audio = await fetchQfChapterAudio(capability.qfReciterId, surah, true);
+    if (!audio) return { status: 'unknown' };
+    if (audio.timestamps.length === 0) return { status: 'none', source: 'qf-v4', surah, reason: 'no-timestamps' };
+    if (!audio.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
+      return { status: 'none', source: 'qf-v4', surah, reason: 'no-segments' };
+    }
+    return { status: 'word' };
+  }
+  return { status: 'unknown' };
+}
+
+/** Record a proven 'none' on the cached catalog option, if present. */
+export function markNoWordTiming(reciterId: string, evidence: WordTimingEvidence): void {
+  if (evidence.status !== 'none') return;
+  const promise = catalogCache;
+  if (!promise) return;
+  void promise.then((catalog) => {
+    const option = catalog.options.find((o) => o.id === reciterId);
+    if (option) option.wordTiming = evidence;
+  });
 }
 
 interface ChapterLike {
@@ -164,6 +206,11 @@ export async function resolveTiming(req: {
       range.surah,
     );
     if (local) {
+      if (local.timestamps.length === 0) {
+        markNoWordTiming(req.reciterId, { status: 'none', source: 'local', surah: range.surah, reason: 'no-timestamps' });
+      } else if (!local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
+        markNoWordTiming(req.reciterId, { status: 'none', source: 'local', surah: range.surah, reason: 'no-segments' });
+      }
       const resolution = resolutionFromChapter(
         { audioUrl: local.audio_url, timestamps: local.timestamps },
         range,
@@ -186,6 +233,11 @@ export async function resolveTiming(req: {
       true,
     );
     if (audio) {
+      if (audio.timestamps.length === 0) {
+        markNoWordTiming(req.reciterId, { status: 'none', source: 'qf-v4', surah: range.surah, reason: 'no-timestamps' });
+      } else if (!audio.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
+        markNoWordTiming(req.reciterId, { status: 'none', source: 'qf-v4', surah: range.surah, reason: 'no-segments' });
+      }
       const resolution = resolutionFromChapter(
         { audioUrl: audio.audio_url, timestamps: audio.timestamps },
         range,

@@ -1,6 +1,110 @@
 {
   "reciters": [
     {
+      "slug": "abdul-basit-mujawwad",
+      "name": "Abdul Basit Abdul Samad (Mujawwad)",
+      "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "abdul-basit-mujawwad/manifest.json"
+    },
+    {
+      "slug": "abdul-basit-murattal",
+      "name": "Abdul Basit Abdul Samad (Murattal)",
+      "nameArabic": "عبد الباسط عبد الصمد (مرتل)",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "abdul-basit-murattal/manifest.json"
+    },
+    {
+      "slug": "abu-bakr-al-shaatri",
+      "name": "Abu Bakr al-Shatri",
+      "nameArabic": "أبو بكر الشاطري",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "abu-bakr-al-shaatri/manifest.json"
+    },
+    {
+      "slug": "hani-ar-rifai",
+      "name": "Hani ar-Rifai",
+      "nameArabic": "هاني الرفاعي",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "hani-ar-rifai/manifest.json"
+    },
+    {
+      "slug": "husary",
+      "name": "Mahmoud Khalil Al-Husary",
+      "nameArabic": "محمود خليل الحصري",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "husary/manifest.json"
+    },
+    {
+      "slug": "husary-muallim",
+      "name": "Mahmoud Khalil Al-Husary (Muallim)",
+      "nameArabic": "محمود خليل الحصري (معلم)",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "husary-muallim/manifest.json"
+    },
+    {
+      "slug": "alafasy",
+      "name": "Mishari Rashid al-`Afasy",
+      "nameArabic": "مشاري راشد العفاسي",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "alafasy/manifest.json"
+    },
+    {
+      "slug": "mohammad-al-tablaway",
+      "name": "Mohammad al-Tablaway",
+      "nameArabic": "محمد الطبلاوي",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "mohammad-al-tablaway/manifest.json"
+    },
+    {
       "slug": "muhammad-al-luhaidan",
       "name": "Mohammed Al-Lohaidan",
       "nameArabic": "محمد اللحيدان",
@@ -12,6 +116,45 @@
         "retrievedAt": "2026-12-30"
       },
       "manifest": "muhammad-al-luhaidan/manifest.json"
+    },
+    {
+      "slug": "minshawy-mujawwad",
+      "name": "Muhammad Siddiq al-Minshawi (Mujawwad)",
+      "nameArabic": "محمد صديق المنشاوي (مجوّد)",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "minshawy-mujawwad/manifest.json"
+    },
+    {
+      "slug": "minshawy-murattal",
+      "name": "Muhammad Siddiq al-Minshawi (Murattal)",
+      "nameArabic": "محمد صديق المنشاوي (مرتل)",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "minshawy-murattal/manifest.json"
+    },
+    {
+      "slug": "saood-ash-shuraym",
+      "name": "Saood ash-Shuraym",
+      "nameArabic": "سعود الشريم",
+      "mp3quranId": null,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "saood-ash-shuraym/manifest.json"
     }
   ]
 }

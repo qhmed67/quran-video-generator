@@ -22,6 +22,17 @@ export interface ReciterCapability {
   attribution?: string | null;
 }
 
+/**
+ * Word-level source evidence, proven by a chapter fetch, not a static list.
+ * 'none' means a chapter came back with no timestamps at all, or with
+ * timestamps but no word segments in the requested range. 'unknown' means
+ * the chapter could not be fetched, so absence is unproven.
+ */
+export type WordTimingEvidence =
+  | { status: 'word' }
+  | { status: 'none'; source: 'local' | 'qf-v4'; surah: number; reason: 'no-timestamps' | 'no-segments' }
+  | { status: 'unknown' };
+
 /** One dropdown entry: a bundled local reciter or a QF chapter reciter. */
 export interface ReciterOption {
   /** UI id: the local slug, or the QF reciter id as a string. */
@@ -33,6 +44,11 @@ export interface ReciterOption {
   localSlug: string | null;
   licenseId?: string | null;
   attribution?: string | null;
+  /**
+   * Set only after a chapter fetch proves no word-level source exists
+   * (status 'none'); undefined means unproven, not 'word'. Never guessed.
+   */
+  wordTiming?: WordTimingEvidence;
 }
 
 export interface QfChapterReciter {

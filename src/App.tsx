@@ -1157,6 +1157,13 @@ export default function App() {
                 {selectedReciter.attribution ? ` · ${selectedReciter.attribution}` : ''}
               </p>
             )}
+            {selectedReciter?.wordTiming?.status === 'none' && (
+              <p className="rail__note" role="alert">
+                No word timing: this reciter has no word-level timing source (checked surah{' '}
+                {selectedReciter.wordTiming.surah} via {selectedReciter.wordTiming.source}). No timing is
+                estimated for it.
+              </p>
+            )}
             {catalogError && (
               <p className="rail__note" role="alert">
                 Live reciter list unavailable — showing bundled reciters only. (
