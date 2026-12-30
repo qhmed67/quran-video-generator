@@ -23,6 +23,7 @@
     "test:gate": "node tests/gate/style-editing.mjs",
     "timing:ingest": "node --experimental-strip-types tools/timing/ingest.ts",
     "timing:report": "node --experimental-strip-types tools/timing/report.ts",
+    "timing:score": "node --experimental-strip-types tools/timing/score-cli.ts",
     "layout:contact-sheet": "node tests/contact-sheet.mjs",
     "test:catalog-live": "node tests/catalog-live.mjs",
     "test:export-container": "node tests/export-container.mjs"

@@ -10,6 +10,7 @@ shape production sees.
 | `qf/chapter-recitation-7-1.json` | `GET {QF_API_BASE}/content/api/v4/chapter_recitations/7/1?segments=true` | 2026-11-18 | Prelive. Al-Fatihah, reciter 7 (Mishari Rashid al-Afasy), 7 verse timestamps, word segments included. |
 | `qf/chapter-recitation-97-36.json` | `GET https://api.quran.com/api/v4/chapter_recitations/97/36?segments=true` | 2026-12-30 | Public API. Yasser al-Dossari, surah 36. Verse windows are not contiguous: 36:1 ends 7690, 36:2 starts 7950 (260 ms gap) — STEP 1b regression fixture. |
 | `qf/uthmani-36.json` | `GET https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=36` | 2026-12-30 | Public API. Used with the reciter-97 surah-36 fixture. |
+| `qf/uthmani-35.json` | `GET https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=35` | 2026-12-30 | Public API. Phase 3 parameter-selection surah (CTC alignment tuning set); 45 verses. |
 | `qf/uthmani-1.json` | `GET {QF_API_BASE}/content/api/v4/quran/verses/uthmani?chapter_number=1` | 2026-11-18 | Prelive. |
 | `qf/uthmani-108.json` | `GET https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=108` | 2026-11-18 | Public API, used by the integrity test (short surah). |
 | `qf/uthmani-112.json` | `GET https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=112` | 2026-11-18 | Public API. Note `112:1` starts with a leading space — kept verbatim on purpose. |
