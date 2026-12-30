@@ -80,8 +80,14 @@ there with the evidence. Duration gate unchanged.
   ayahs after dedupe, matching the plan's hand count); full table in
   `public/data/reciters/muhammad-al-luhaidan/REPORT.md`. All scores are
   provisional (no M3 reference exists for this reciter).
-- 1,878 ayahs carry source flags (`repeated` / `aligner_unsure`); none
-  needed `needs_review` after normalisation.
+- 1,878 ayahs carry source flags (`repeated` / `upstream_flag`); none
+  needed `needs_review` after normalisation. `upstream_flag` is the
+  upstream dataset's own flag on that ayah (1,569 ayahs upstream),
+  not a confidence measured here; the verbatim upstream strings are
+  kept in each ayah's `upstreamFlags` field ("aligner unsure" = the
+  upstream aligner was unsure of that word; "the two AIs disagree" =
+  its two models differed; "speech before this word…" = audio before
+  the word that is not in the text — meanings per the upstream README).
 - Licence caveat (plan §B.2/G): a CC0 dedication on timings is its
   author's claim; for anything commercial, get the reciter/provider's
   written permission. QUL data is not redistributed anywhere here.
