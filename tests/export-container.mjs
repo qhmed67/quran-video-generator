@@ -6,7 +6,7 @@
  */
 import { chromium } from 'playwright';
 import { spawn, execFileSync } from 'node:child_process';
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +59,33 @@ try {
   ]);
   copyFileSync(await download.path(), outFile);
   console.log('EXPORT suggested=', download.suggestedFilename(), 'saved=', outFile);
+
+  // Play it back in the same browser (served by Vite from public/).
+  const playCopy = path.join(root, 'public/qvg-playcheck.webm');
+  copyFileSync(outFile, playCopy);
+  try {
+    const playback = await page.evaluate(async () => {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.src = '/qvg-playcheck.webm';
+      document.body.appendChild(v);
+      await new Promise((res, rej) => {
+        v.addEventListener('loadedmetadata', res, { once: true });
+        v.addEventListener('error', () => rej(new Error('media error')), { once: true });
+        setTimeout(() => rej(new Error('metadata timeout')), 20000);
+      });
+      await v.play();
+      await new Promise((r) => setTimeout(r, 1200));
+      return { duration: v.duration, currentTime: v.currentTime, paused: v.paused };
+    });
+    console.log('PLAYBACK', JSON.stringify(playback));
+    if (!(playback.duration > 0) || playback.paused) {
+      console.error('FAIL: export did not play in Chromium');
+      process.exit(1);
+    }
+  } finally {
+    unlinkSync(playCopy);
+  }
   await browser.close();
 
   const probe = JSON.parse(
