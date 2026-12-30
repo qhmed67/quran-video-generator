@@ -51,6 +51,22 @@ export default async function handler(req: Request): Promise<Response> {
 
   const upstream = await fetch(target.toString(), { headers });
 
+  if (!upstream.ok) {
+    // Log the body, not just the status: "400" alone hid the missing-auth
+    // cause (see sources.ts) for months.
+    const text = await upstream.text();
+    console.error(
+      `proxy upstream ${upstream.status} for ${target.toString()}: ${text.slice(0, 500)}`,
+    );
+    return new Response(text, {
+      status: upstream.status,
+      headers: {
+        'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
+  }
+
   const respHeaders: Record<string, string> = {
     'Access-Control-Allow-Origin': '*',
     'Cross-Origin-Resource-Policy': 'cross-origin',

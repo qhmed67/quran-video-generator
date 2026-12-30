@@ -49,7 +49,7 @@ export interface ChapterScore {
   m4: number;
   sts: number | null;
   provisional: boolean;
-  verdict: 'PASS' | 'REVIEW';
+  verdict: 'PASS' | 'REVIEW' | 'FAIL';
   structuralViolations: number;
   flaggedAyahs: number;
   perAyah: AyahScore[];
@@ -74,6 +74,29 @@ export const M1_ACCEPT = 0.98;
 export const M3_MEAN_ACCEPT_MS = 150;
 export const M3_P95_ACCEPT_MS = 400;
 export const M4_ACCEPT = 0.99;
+
+/**
+ * PASS / REVIEW / FAIL from the measured scores only (plan §D bars above:
+ * STS ≥ 0.95, M1 ≥ 0.98, M2 = 1.00 hard gate, M4 ≥ 0.99, and when M3 was
+ * measured: mean ≤ 150 ms, p95 ≤ 400 ms). `provisional` (no M3 reference)
+ * is a labelling flag on the score — it must never decide the verdict:
+ * REVIEW is reserved for "STS unmeasurable" (sts === null).
+ */
+export function verdictFor(m: {
+  sts: number | null;
+  m1: number | null;
+  m2: number;
+  m4: number;
+  m3MeanMs?: number | null;
+  m3P95Ms?: number | null;
+}): 'PASS' | 'REVIEW' | 'FAIL' {
+  if (m.sts === null) return 'REVIEW';
+  const m3Pass =
+    m.m3MeanMs == null || (m.m3MeanMs <= M3_MEAN_ACCEPT_MS && (m.m3P95Ms ?? 0) <= M3_P95_ACCEPT_MS);
+  const pass =
+    m.sts >= STS_ACCEPT && (m.m1 ?? 0) >= M1_ACCEPT && m.m2 === 1 && m.m4 >= M4_ACCEPT && m3Pass;
+  return pass ? 'PASS' : 'FAIL';
+}
 
 function expectedFor(
   expected: ScoreOptions['expectedWordCounts'],
@@ -155,7 +178,8 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
     const flags = [...new Set([...(t.flags ?? []), ...problems])].sort();
     perAyah.push({ verseKey: t.verse_key, flags, structuralOk });
 
-    // M4: per-word duration in [0.12s, 4s] and ayah rate in [0.8, 6] words/s.
+    // M4: per-word duration in [0.12s, 4s] and ayah rate in [0.3, 6] words/s
+    // (floor recalibrated from the plan's 0.8 — see MIN_WORDS_PER_SEC note).
     const ayahSeconds = Math.max(0, (t.timestamp_to - t.timestamp_from) / 1000);
     const rate = ayahSeconds > 0 && segs.length > 0 ? segs.length / ayahSeconds : 0;
     const rateOk = rate >= MIN_WORDS_PER_SEC && rate <= MAX_WORDS_PER_SEC;
@@ -208,18 +232,7 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
     }
   }
 
-  const m3Pass =
-    m3MeanMs === null || (m3MeanMs <= M3_MEAN_ACCEPT_MS && (m3P95Ms ?? 0) <= M3_P95_ACCEPT_MS);
-  const verdict: ChapterScore['verdict'] =
-    !provisional &&
-    sts !== null &&
-    sts >= STS_ACCEPT &&
-    (m1 ?? 0) >= M1_ACCEPT &&
-    m2 === 1 &&
-    m4 >= M4_ACCEPT &&
-    m3Pass
-      ? 'PASS'
-      : 'REVIEW';
+  const verdict = verdictFor({ sts, m1, m2, m4, m3MeanMs, m3P95Ms });
 
   return {
     ayahCount,

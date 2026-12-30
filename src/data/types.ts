@@ -49,6 +49,8 @@ export interface QfChapterTimestamp {
   segments: [number, number, number][] | null;
   /** Local files only: per-ayah QC flags (plan §C.1). */
   flags?: string[];
+  /** Local files only: verbatim upstream dataset flags (see tools schema). */
+  upstreamFlags?: string[];
 }
 
 /** Canonical local chapter file (`qvg.timing.v1`), plan §C.1. */

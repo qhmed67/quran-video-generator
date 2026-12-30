@@ -80,11 +80,28 @@ there with the evidence. Duration gate unchanged.
   ayahs after dedupe, matching the plan's hand count); full table in
   `public/data/reciters/muhammad-al-luhaidan/REPORT.md`. All scores are
   provisional (no M3 reference exists for this reciter).
-- 1,878 ayahs carry source flags (`repeated` / `aligner_unsure`); none
-  needed `needs_review` after normalisation.
+- 1,878 ayahs carry source flags (`repeated` / `upstream_flag`); none
+  needed `needs_review` after normalisation. `upstream_flag` is the
+  upstream dataset's own flag on that ayah (1,569 ayahs upstream),
+  not a confidence measured here; the verbatim upstream strings are
+  kept in each ayah's `upstreamFlags` field ("aligner unsure" = the
+  upstream aligner was unsure of that word; "the two AIs disagree" =
+  its two models differed; "speech before this word…" = audio before
+  the word that is not in the text — meanings per the upstream README).
 - Licence caveat (plan §B.2/G): a CC0 dedication on timings is its
   author's claim; for anything commercial, get the reciter/provider's
   written permission. QUL data is not redistributed anywhere here.
+
+## Word timing by reciter (honest table)
+
+| Reciter | Surahs covered | Timing source | Licence | Attribution | Boundary check (measured) |
+|---|---|---|---|---|---|
+| Muhammad Al-Luhaidan (bundled) | 114/114 | its3li/quran-word-timings (upstream forced alignment) | CC0-1.0 (source's dedication) | None required (CC0); source credited in every file's `license.source` | `python3 tools/timing/check-boundary.py <036.mp3> 4180` → offset 0 ms (36:1 word 1); 10300 → +30 ms (36:2); 13720 → +30 ms (36:3); 001.mp3 @5400 → 0 ms. 10 ms frames, pause→speech onsets only |
+| QF chapter reciters (14 listed live, e.g. Mishary Rashid Alafasy) | Per-surah via API, not bundled | Quran Foundation v4 `chapter_recitations` via **Route B: `api.quran.com/api/v4`** (chosen over the authenticated host, which returns HTTP 400 `Missing required authentication headers` with no credentials — measured; `VITE_QF_API_BASE` can still override to it) | UNKNOWN — not named in API responses measured 2026-12-30; streamed at runtime, never redistributed | UNKNOWN | Mishari 1:2 word 1: expected 6025 ms, detected onset 6180 ms (offset +155 ms), same tool on the provider MP3 |
+
+No other reciter ships bundled timing data. A reciter is not added
+until its timing licence can be named; QF rows above exist only as
+live API selections, so no licence is claimed for them here.
 
 ## Adding a reciter
 

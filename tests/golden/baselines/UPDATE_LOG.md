@@ -1,0 +1,7 @@
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: mid-word-glow)
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: fade-in)
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: gap-between-words)
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: word-rule-override)
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: single-word-ayah)
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: longest-verse-282)
+- 2026-12-30 — P1.1 hardening: guard added; baselines unchanged (ink numbers in baselines/README.md) (shot: marker-at-line-end)
