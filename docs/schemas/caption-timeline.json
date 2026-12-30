@@ -26,7 +26,7 @@
         "captions"
       ],
       "properties": {
-        "granularity": { "enum": ["word", "ayah", "estimated"] },
+        "granularity": { "enum": ["word", "ayah", "estimated", "no-word-timing"] },
         "sourceChain": { "type": "array", "items": { "type": "string" } },
         "reciterId": { "type": "string" },
         "surah": { "type": "integer", "minimum": 1, "maximum": 114 },
@@ -47,6 +47,17 @@
                 "translationId": { "type": "integer" },
                 "language": { "type": "string" }
               }
+            }
+          }
+        },
+        "rejectedAyahs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["verseKey", "reason"],
+            "properties": {
+              "verseKey": { "type": "string", "pattern": "^\\d+:\\d+$" },
+              "reason": { "type": "string" }
             }
           }
         }
@@ -76,7 +87,7 @@
           "translation": { "type": "string" },
           "words": {
             "type": ["array", "null"],
-            "description": "null/omitted when granularity is 'ayah' or 'estimated'. Each word text is the U+0020-split token of `uthmani`, so word indices align with the text.",
+            "description": "null/omitted when granularity is 'ayah', 'estimated', or 'no-word-timing'. Each word text is the U+0020-split token of `uthmani`, so word indices align with the text.",
             "items": {
               "type": "object",
               "required": ["index", "text", "startSeconds", "endSeconds"],
@@ -86,6 +97,17 @@
                 "startSeconds": { "type": "number" },
                 "endSeconds": { "type": "number" }
               }
+            }
+          }
+        },
+        "rejectedAyahs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["verseKey", "reason"],
+            "properties": {
+              "verseKey": { "type": "string", "pattern": "^\\d+:\\d+$" },
+              "reason": { "type": "string" }
             }
           }
         }

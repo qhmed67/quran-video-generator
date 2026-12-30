@@ -1306,6 +1306,9 @@ export default function App() {
             {granularity === 'estimated' && (
               <span className="badge badge--warn">Estimated timing</span>
             )}
+            {granularity === 'no-word-timing' && (
+              <span className="badge badge--warn">No word timing</span>
+            )}
             {!uthmaniFontReady && <span className="badge badge--warn">Fallback font</span>}
             <span className="stage-head__spacer" />
             {isLoading && <span className="badge badge--accent">Loading recitation…</span>}

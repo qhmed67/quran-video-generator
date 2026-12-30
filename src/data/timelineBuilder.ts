@@ -16,6 +16,16 @@ export interface ValidationIssue {
   message: string;
 }
 
+/**
+ * Reconcile a timing file's word segments against the canonical Uthmani
+ * text. The text is never repaired: if the file's token count differs
+ * from the text's, or a segment index is missing or duplicated, the ayah
+ * is rejected outright (null) and the caller drops its word timing.
+ * Missing words are never padded with 0,0 placeholders and extra words
+ * are never truncated to fit — both would invent timing that does not
+ * exist. Callers surface the rejection as a validation issue; see
+ * buildTimeline, which turns it into a warning and ayah-level timing.
+ */
 export function reconcileWords(
   verseText: string,
   raw: RawWordSegmentSeconds[],
@@ -25,21 +35,43 @@ export function reconcileWords(
     .map((w) => w.trim())
     .filter((w) => w.length > 0 && countArabicLetters(w) > 0);
   if (words.length === 0 || raw.length === 0) return null;
-  const byIndex = new Map(raw.map((r) => [r.index, r]));
+  // Reject on any count mismatch, duplicates, or a missing index: the
+  // segment set must be exactly one usable segment per canonical word.
+  if (raw.length !== words.length) return null;
+  const byIndex = new Map<number, RawWordSegmentSeconds>();
+  for (const r of raw) {
+    if (byIndex.has(r.index)) return null;
+    byIndex.set(r.index, r);
+  }
   const out: WordSegmentSeconds[] = [];
-  let timed = 0;
   for (let i = 0; i < words.length; i++) {
     const seg = byIndex.get(i);
-    if (seg && seg.endSeconds > seg.startSeconds) timed += 1;
+    if (!seg || !(seg.endSeconds > seg.startSeconds)) return null;
     out.push({
       index: i,
       text: words[i],
-      startSeconds: seg?.startSeconds ?? 0,
-      endSeconds: seg?.endSeconds ?? 0,
+      startSeconds: seg.startSeconds,
+      endSeconds: seg.endSeconds,
     });
   }
-  if (timed === 0) return null;
   return out;
+}
+
+/** Canonical token count for an ayah, using the app tokenizer. */
+export function canonicalTokenCount(verseText: string): number {
+  return stripAyahOrnaments(stripQuranicMarks(verseText))
+    .split(' ')
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0 && countArabicLetters(w) > 0).length;
+}
+
+/** Human-readable rejection reason for a count-mismatched ayah. */
+export function tokenCountRejectionReason(
+  verseKey: string,
+  fileTokens: number,
+  canonicalTokens: number,
+): string {
+  return `${verseKey} rejected: ${fileTokens} tokens in file, ${canonicalTokens} in canonical text`;
 }
 
 export function validateTimeline(t: CaptionTimeline): ValidationIssue[] {
@@ -117,12 +149,25 @@ export async function buildTimeline(
     }
   }
 
+  const rejectedAyahs: { verseKey: string; reason: string }[] = [];
   const verses = res.perVerse.map((v) => {
     const raw = res.wordSegments?.[v.verseKey] ?? null;
-    const words =
-      res.granularity === 'word' && raw && textByKey.has(v.verseKey)
-        ? reconcileWords(textByKey.get(v.verseKey) ?? '', raw)
-        : null;
+    let words: WordSegmentSeconds[] | null = null;
+    if (res.granularity === 'word' && raw && textByKey.has(v.verseKey)) {
+      words = reconcileWords(textByKey.get(v.verseKey) ?? '', raw);
+      if (!words) {
+        // A rejected ayah keeps its window, loses its word timing, and
+        // is named — never padded or truncated into a fake fit.
+        const canonicalCount = canonicalTokenCount(textByKey.get(v.verseKey) ?? '');
+        rejectedAyahs.push({
+          verseKey: v.verseKey,
+          reason:
+            raw.length !== canonicalCount
+              ? tokenCountRejectionReason(v.verseKey, raw.length, canonicalCount)
+              : `${v.verseKey} rejected: invalid or non-contiguous word segments`,
+        });
+      }
+    }
     return {
       verseKey: v.verseKey,
       ayahNumber: Number(v.verseKey.split(':')[1]),
@@ -160,9 +205,25 @@ export async function buildTimeline(
   };
 
   const issues = validateTimeline(timeline);
-  const granularity = issues.length > 0 ? 'estimated' : res.granularity;
-  if (issues.length > 0) {
-    return { ...timeline, meta: { ...timeline.meta, granularity } };
+  // A rejected ayah downgrades the timeline to 'ayah': the words are
+  // not there, and 'estimated' would claim precision we do not have.
+  // Validation issues degrade the same way. 'no-word-timing' stays
+  // 'no-word-timing' and is never turned into 'estimated'.
+  const granularity =
+    issues.length > 0 || rejectedAyahs.length > 0
+      ? res.granularity === 'word'
+        ? 'ayah'
+        : res.granularity
+      : res.granularity;
+  if (issues.length > 0 || rejectedAyahs.length > 0) {
+    return {
+      ...timeline,
+      meta: {
+        ...timeline.meta,
+        granularity,
+        ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
+      },
+    };
   }
   return timeline;
 }

@@ -79,6 +79,8 @@ export interface CanonicalChapterFile {
   audio_url: string;
   timestamps: ChapterTimestamp[];
   qc: ChapterQc;
+  /** Timing granularity recorded in the file (word | ayah | estimated | no-word-timing). */
+  granularity?: 'word' | 'ayah' | 'estimated' | 'no-word-timing';
   /**
    * Ayahs dropped by the ship guard (exact canonical token count + M2 = 1.0)
    * before this file was written. Named, never repaired. Absent for

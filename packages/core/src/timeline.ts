@@ -1,4 +1,9 @@
-export type TimingGranularity = 'word' | 'ayah' | 'estimated';
+export type TimingGranularity = 'word' | 'ayah' | 'estimated' | 'no-word-timing';
+
+export interface RejectedAyah {
+  verseKey: string;
+  reason: string;
+}
 
 export interface WordSegmentSeconds {
   index: number;
@@ -33,6 +38,7 @@ export interface CaptionTimeline {
       uthmani: boolean;
       translation: { enabled: boolean; translationId: number; language: string };
     };
+    rejectedAyahs?: RejectedAyah[];
   };
   verses: VerseTimelineEntry[];
   fade: { inSeconds: number; outSeconds: number };
