@@ -69,6 +69,28 @@ describe('normalizeChapter', () => {
     expect(out.schema).toBe('qvg.timing.v1');
   });
 
+  it('preserves verbatim upstream flags in upstreamFlags (P0.4)', () => {
+    const out = normalizeChapter(
+      chapter([
+        {
+          verse_key: '1:1',
+          timestamp_from: 1000,
+          timestamp_to: 5000,
+          segments: [[1, 1000, 2000]],
+        },
+      ]),
+      {
+        ...META,
+        flagsByVerse: { '1:1': ['upstream_flag'] },
+        upstreamFlagsByVerse: { '1:1': ['aligner unsure', 'the two AIs disagree'] },
+      },
+    );
+    expect(out.timestamps[0].flags).toContain('upstream_flag');
+    expect(out.timestamps[0].upstreamFlags).toEqual(['aligner unsure', 'the two AIs disagree']);
+    const twice = normalizeChapter(out, META);
+    expect(twice.timestamps[0].upstreamFlags).toEqual(out.timestamps[0].upstreamFlags);
+  });
+
   it('is idempotent', () => {
     const once = normalizeChapter(
       chapter([
