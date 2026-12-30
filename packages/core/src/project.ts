@@ -36,7 +36,7 @@ export interface Project {
     toAyah: number;
   };
   /** Video format. */
-  format: '9:16' | '1:1';
+  format: '9:16' | '1:1' | '4:5';
   /** Background specification. */
   background: BackgroundSpec;
   /** Word style rules. */

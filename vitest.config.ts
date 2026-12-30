@@ -13,6 +13,7 @@ export default defineConfig({
       'packages/**/*.{test,spec}.ts',
       'api/**/*.{test,spec}.ts',
       'tests/**/*.{test,spec}.ts',
+      'tools/**/*.{test,spec}.ts',
     ],
     environment: 'node',
     restoreMocks: true,

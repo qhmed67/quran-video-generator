@@ -212,7 +212,7 @@ export function projectFromSettings(
     surah: number;
     fromAyah: number;
     toAyah: number;
-    format: '9:16' | '1:1';
+    format: '9:16' | '1:1' | '4:5';
     backgroundPreset: string;
     rules: Project['rules'];
     annotations: Project['annotations'];
