@@ -366,6 +366,19 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   `+51.50 s` before Option B derivation), other 10 `[no-word-timing]`
   `OK` (HTTP 200, no word timing claimed). Strict `±1.0 s` count: `0/12`
   (threshold NOT edited).
+- **Duration gate follow-up (`MEASURED`)**: the two `±1.0 s` failures were
+  trailing silence, not misalignment. `ffmpeg silencedetect -40dB d=0.3`
+  on surah 36: Luhaidan terminal silence `2.91499 s` (last speech ends
+  `858.682 s` vs timing end `857.74 s`); Alafasy terminal silence
+  `0.89966 s` (last speech ends `1058.91 s` vs timing end `1058.262 s`).
+  `checkDurationMatch` now subtracts a **measured** trailing silence
+  (`probeTrailingSilenceSeconds`, same parameters) before judging the
+  unchanged `±1.0 s` tolerance; unmeasured silence falls back to the raw
+  comparison. Red-first tests: Luhaidan effective delta `+0.945 s` and
+  Alafasy `+0.65 s` pass; a 9 s gap with only 0.9 s of silence still
+  fails. Proof: `npm run timing:verify-audio -- --surah 36 --check-duration`
+  → `verified 12/12`, `duration-match ±1.0s: 2/12`, `EXIT=0`. 2/12 is the
+  correct count: the other 10 honestly carry `no-word-timing`.
 - **Part 2 (`CHOSEN`: Option B)**: Derived all 114 surahs of `alafasy`
   via `tools/timing/derive-ayat-timing.ts --slug alafasy --read 123`
   using `mp3quran.net/api/v3/ayat_timing` (`read=123`, exact

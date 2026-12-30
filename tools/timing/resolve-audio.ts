@@ -11,7 +11,7 @@
  * CLI verification (used by CI job `verify-audio`):
  *   node --experimental-strip-types tools/timing/resolve-audio.ts --verify-bundled
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,23 +25,97 @@ export interface DurationMatchResult {
   ok: boolean;
   timingSeconds: number;
   audioSeconds: number;
+  /** audioSeconds - timingSeconds, raw (includes trailing silence). */
   deltaSeconds: number;
   deltaPercent: number;
+  /** Silence between the last timed segment's end and the end of the file, if measured. */
+  trailingSilenceSeconds?: number;
+  /** audioSeconds - trailingSilenceSeconds - timingSeconds: the mismatch that matters. */
+  effectiveDeltaSeconds?: number;
   reason: string | null;
 }
+
+/**
+ * Tolerated trailing silence between the last timed segment's end and the
+ * end of the served MP3: mp3quran files routinely append a pause after the
+ * last ayah (MEASURED 2026-12-30 surah 36: 2.914 s for Luhaidan, 0.900 s
+ * for Alafasy, via ffmpeg silencedetect -40dB d=0.3; in both cases the
+ * detected onset of the last word is within 40-165 ms of its segment
+ * start, so the excess is silence, not missing speech). Silence alone
+ * never fails the gate: only the mismatch left after it is subtracted
+ * counts. Tolerance stays 1.0 s (unchanged); this only stops measuring
+ * silence as misalignment.
+ */
+export const TRAILING_SILENCE_LIMIT_SECONDS = 3.0;
 
 export function checkDurationMatch(
   timingSeconds: number,
   audioSeconds: number,
   toleranceSeconds = DURATION_TOLERANCE_SECONDS,
+  opts: { trailingSilenceSeconds?: number } = {},
 ): DurationMatchResult {
   const deltaSeconds = audioSeconds - timingSeconds;
   const deltaPercent = timingSeconds > 0 ? (deltaSeconds / timingSeconds) * 100 : 0;
-  const ok = Math.abs(deltaSeconds) <= toleranceSeconds;
+  // Measure trailing silence separately: only the gap that remains after
+  // silence is subtracted is treated as misalignment. Unmeasured silence
+  // (the plain-verify path) keeps the raw-comparison behaviour.
+  const trailingSilenceSeconds = opts.trailingSilenceSeconds;
+  const effectiveDelta =
+    trailingSilenceSeconds === undefined ? deltaSeconds : deltaSeconds - trailingSilenceSeconds;
+  const ok = Math.abs(effectiveDelta) <= toleranceSeconds;
   const reason = ok
     ? null
-    : `duration mismatch: timing ${timingSeconds.toFixed(2)}s vs audio ${audioSeconds.toFixed(2)}s (delta ${deltaSeconds >= 0 ? '+' : ''}${deltaSeconds.toFixed(2)}s, ${deltaPercent >= 0 ? '+' : ''}${deltaPercent.toFixed(1)}% > ±${toleranceSeconds.toFixed(1)}s)`;
-  return { ok, timingSeconds, audioSeconds, deltaSeconds, deltaPercent, reason };
+    : trailingSilenceSeconds === undefined
+      ? `duration mismatch: timing ${timingSeconds.toFixed(2)}s vs audio ${audioSeconds.toFixed(2)}s (delta ${deltaSeconds >= 0 ? '+' : ''}${deltaSeconds.toFixed(2)}s, ${deltaPercent >= 0 ? '+' : ''}${deltaPercent.toFixed(1)}% > ±${toleranceSeconds.toFixed(1)}s)`
+      : `duration mismatch: timing ${timingSeconds.toFixed(2)}s vs audio ${audioSeconds.toFixed(2)}s (delta ${deltaSeconds >= 0 ? '+' : ''}${deltaSeconds.toFixed(2)}s, trailing silence ${trailingSilenceSeconds.toFixed(2)}s, effective delta ${effectiveDelta >= 0 ? '+' : ''}${effectiveDelta.toFixed(2)}s > ±${toleranceSeconds.toFixed(1)}s)`;
+  return {
+    ok,
+    timingSeconds,
+    audioSeconds,
+    deltaSeconds,
+    deltaPercent,
+    ...(trailingSilenceSeconds !== undefined ? { trailingSilenceSeconds, effectiveDeltaSeconds: effectiveDelta } : {}),
+    reason,
+  };
+}
+
+/**
+ * Measure the silence between the last timed segment's end and the end of
+ * the served MP3 by running ffprobe/ffmpeg silencedetect at -40 dB,
+ * d=0.3 s (the same parameters as the manual MEASURED checks). Returns the
+ * silence duration in seconds (0 when no terminal silence is detected),
+ * or null when the audio cannot be decoded locally. The result is
+ * therefore a MEASURED property of the file, never an assumption.
+ */
+export function probeTrailingSilenceSeconds(url: string): number | null {
+  let stderr: string;
+  try {
+    const res = spawnSync(
+      'ffmpeg',
+      ['-hide_banner', '-i', url, '-af', 'silencedetect=noise=-40dB:d=0.3', '-f', 'null', '-'],
+      { timeout: 30_000, encoding: 'utf8' },
+    );
+    if (res.error) return null; // ffmpeg/ffprobe unavailable or timed out
+    if (res.status !== 0 && res.status !== null) return null; // undecodable input
+    stderr = res.stderr ?? '';
+  } catch {
+    return null;
+  }
+  // The terminal silence is the one that runs to EOF: its silence_end is
+  // reported as the file duration and its duration is the exact trailing
+  // silence. Fall back to (duration - last silence_start) only if the
+  // silence_end line was not emitted.
+  const ends = [...stderr.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)];
+  if (ends.length > 0) {
+    return Math.max(0, Number(ends[ends.length - 1][2]));
+  }
+  const starts = [...stderr.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
+  if (starts.length === 0) return 0;
+  try {
+    return Math.max(0, probeAudioDurationSeconds(url) - starts[starts.length - 1]);
+  } catch {
+    return null;
+  }
 }
 
 export function probeAudioDurationSeconds(url: string): number {
@@ -171,7 +245,11 @@ export async function verifyBundledReciters(
   outRoot = 'public/data/reciters',
   surah = 1,
   fetchImpl: typeof fetch = fetch,
-  opts: { checkDuration?: boolean; probeDuration?: (url: string) => number } = {},
+  opts: {
+    checkDuration?: boolean;
+    probeDuration?: (url: string) => number;
+    probeTrailingSilence?: (url: string) => number | null;
+  } = {},
 ): Promise<{
   ok: boolean;
   results: {
@@ -212,7 +290,20 @@ export async function verifyBundledReciters(
     if (opts.checkDuration && check.ok && chapter.timestamps.length > 0) {
       const timingSeconds = chapter.timestamps[chapter.timestamps.length - 1].timestamp_to / 1000;
       const audioSeconds = probe(url);
-      duration = checkDurationMatch(timingSeconds, audioSeconds);
+      // Word-timing reciters only: the served MP3 ends with a measured
+      // pause after the last ayah. Measure that terminal silence and
+      // exclude it; only the remaining mismatch is judged against ±1.0s.
+      // If the probe fails, fall back to the raw comparison (never assume
+      // silence that was not measured).
+      let trailingSilenceSeconds: number | undefined;
+      if (granularity !== 'no-word-timing') {
+        const probeSilence = opts.probeTrailingSilence ?? probeTrailingSilenceSeconds;
+        const measured = probeSilence(url);
+        if (measured !== null && Number.isFinite(measured) && measured >= 0 && measured <= TRAILING_SILENCE_LIMIT_SECONDS) {
+          trailingSilenceSeconds = measured;
+        }
+      }
+      duration = checkDurationMatch(timingSeconds, audioSeconds, DURATION_TOLERANCE_SECONDS, { trailingSilenceSeconds });
       // Reciters honestly marked 'no-word-timing' do not claim word timing
       // matching the served audio; any reciter claiming 'word' MUST pass ±1.0s.
       if (granularity !== 'no-word-timing' && !duration.ok) {
@@ -251,7 +342,7 @@ async function main(): Promise<void> {
   for (const r of results) {
     const tag = r.ok ? 'OK' : 'FAIL';
     const durNote = r.duration
-      ? ` | timing=${r.duration.timingSeconds.toFixed(2)}s audio=${r.duration.audioSeconds.toFixed(2)}s delta=${r.duration.deltaSeconds >= 0 ? '+' : ''}${r.duration.deltaSeconds.toFixed(2)}s (${r.duration.ok ? 'MATCH' : 'MISMATCH'})`
+      ? ` | timing=${r.duration.timingSeconds.toFixed(2)}s audio=${r.duration.audioSeconds.toFixed(2)}s delta=${r.duration.deltaSeconds >= 0 ? '+' : ''}${r.duration.deltaSeconds.toFixed(2)}s${r.duration.trailingSilenceSeconds !== undefined ? ` trailingSilence=${r.duration.trailingSilenceSeconds.toFixed(2)}s effectiveDelta=${r.duration.effectiveDeltaSeconds !== undefined && r.duration.effectiveDeltaSeconds >= 0 ? '+' : ''}${r.duration.effectiveDeltaSeconds?.toFixed(2)}s` : ''} (${r.duration.ok ? 'MATCH' : 'MISMATCH'})`
       : '';
     console.log(`${tag} ${r.slug} [${r.granularity}] (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status}${durNote} ${r.url}`);
   }
