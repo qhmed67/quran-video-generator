@@ -53,9 +53,12 @@ describe('Quranic text integrity', () => {
 
   it('keeps the word tokens of a recorded Al-Fatihah verse in order', () => {
     const source = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+    // Real recorded 1:1 segments from tests/fixtures/qf/chapter-recitation-7-1.json (ms → s).
     const words = reconcileWords(source, [
-      { index: 0, startSeconds: 0, endSeconds: 6.09 },
-      { index: 1, startSeconds: 6.09, endSeconds: 10.5 },
+      { index: 0, startSeconds: 0, endSeconds: 0.58 },
+      { index: 1, startSeconds: 0.58, endSeconds: 1.409 },
+      { index: 2, startSeconds: 1.409, endSeconds: 2.502 },
+      { index: 3, startSeconds: 2.502, endSeconds: 5.84 },
     ]);
     expect(words).not.toBeNull();
     expect(words!.map((w) => w.text)).toEqual(canonicalWords(source));

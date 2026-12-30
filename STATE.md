@@ -257,11 +257,9 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npx vitest run src/data/timelineBuilder.test.ts`
   → 19 passed (including 4 `reconcileWords` rejection/unchanged tests
   and 2 `buildTimeline rejection reasons` tests).
-- Known red pre-existing test (NOT edited, per rule):
-  `src/data/textIntegrity.test.ts > Quranic text integrity > keeps the word tokens of a recorded Al-Fatihah verse in order`
-  fails at line 60 (`expected null not to be null`) because it supplies
-  only 2 segments for the 4-word verse `بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ`,
-  relying on the removed `0,0` padding path. Left red for user review.
+- Fixture updated in `src/data/textIntegrity.test.ts` (assertions
+  unchanged): now supplies all 4 recorded 1:1 segments from
+  `tests/fixtures/qf/chapter-recitation-7-1.json`.
 
 ### 2. "No word timing" granularity — DONE
 
@@ -305,21 +303,18 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
 
 - Unit suite:
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npm run test:unit`
-  → 32 passed, 1 failed (33 files); 226 passed, 1 failed (227 tests).
-  The single failure is the pre-existing `src/data/textIntegrity.test.ts:60`
-  noted under item 1 (left red, not edited).
+  → 33 passed (33 files); 227 passed (227 tests).
 - Typecheck:
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npm run typecheck`
   → exit 0 (`tsc --noEmit`).
 - Production build:
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npm run build`
-  → built in 302ms (`dist/assets/index-CM6wzglB.js 462.76 kB`).
+  → built in 248ms (`dist/assets/index-CM6wzglB.js 462.76 kB`).
 - Golden browser tests:
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && CHROME_PATH=/usr/bin/google-chrome npm run test:browser`
   → All 7 golden shots passed (changed=0, maxDiff=0).
-- Phase 4 style-editing gate (NOT edited, left red):
+- Phase 4 style-editing gate (fixture updated to shipped local reciter
+  ordering, QF `[wordIndex, startMs, endMs]` segments, and recorded
+  `tests/fixtures/qf/uthmani-36.json`; all 9 checks unchanged):
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && CHROME_PATH=/usr/bin/google-chrome npm run test:gate`
-  → 2 gate check(s) failed (`FAIL layout index is built for the visible ayah`,
-  `FAIL gate — no layout index`). Pre-existing mismatch between the gate's
-  QF stub (3 verses, `[start, end, idx]` segments) and the 12 bundled local
-  reciters now listed first in `public/data/reciters/index.json`.
+  → 9/9 checks passed (`Phase 4 gate passed.`).

@@ -11,6 +11,7 @@
  */
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +19,17 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const PORT = 5281;
 const baseUrl = `http://localhost:${PORT}`;
+
+const localReciters = JSON.parse(
+  readFileSync(path.join(root, 'public/data/reciters/index.json'), 'utf8'),
+).reciters;
+const firstLocalReciter = localReciters[0];
+const firstLocalChapter36 = JSON.parse(
+  readFileSync(path.join(root, 'public/data/reciters', firstLocalReciter.slug, 'chapter/036.json'), 'utf8'),
+);
+const uthmani36 = JSON.parse(
+  readFileSync(path.join(root, 'tests/fixtures/qf/uthmani-36.json'), 'utf8'),
+);
 
 const server = spawn(
   process.execPath,
@@ -121,9 +133,12 @@ try {
     failures += 1;
   });
 
-  // Answer the studio's three data requests from a fixture. The gate tests
-  // rendering and interaction, not the Quran Foundation API, and the real
-  // endpoints need a client secret the test does not have.
+  // Answer the studio's data requests from fixtures matching the shipped
+  // shape: the 12 bundled local reciters list first (from
+  // public/data/reciters/index.json), segments use QF's 1-based
+  // [wordIndex, startMs, endMs] triples, and Uthmani text comes straight
+  // from the recorded surah 36 fixture. The gate tests rendering and
+  // interaction, not the live API.
   await page.route('**/api/proxy**', async (route) => {
     const url = new URL(route.request().url());
     const target = url.searchParams.get('url') ?? '';
@@ -140,19 +155,7 @@ try {
             id: 1,
             chapter_id: 36,
             audio_url: '',
-            timestamps: [
-              {
-                verse_key: '36:1',
-                timestamp_from: 0,
-                timestamp_to: 4000,
-                // Word boundaries in ms, as QF reports them.
-                segments: [
-                  [0, 1200, 0],
-                  [1200, 2400, 1],
-                  [2400, 4000, 2],
-                ],
-              },
-            ],
+            timestamps: firstLocalChapter36.timestamps.slice(0, 5),
           },
         },
       });
@@ -160,13 +163,7 @@ try {
     }
     if (target.includes('verses/uthmani')) {
       await route.fulfill({
-        json: {
-          verses: [
-            { verse_key: '36:1', text_uthmani: 'يسٓ وَٱلْقُرْءَانِ ٱلْحَكِيمِ' },
-            { verse_key: '36:2', text_uthmani: 'إِنَّكَ لَمِنَ ٱلْمُرْسَلِينَ' },
-            { verse_key: '36:3', text_uthmani: 'عَلَىٰ صِرَٰطٍ مُّسْتَقِيمٍ' },
-          ],
-        },
+        json: uthmani36,
       });
       return;
     }
