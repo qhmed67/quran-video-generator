@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeChapter } from './normalize.ts';
-import { scoreChapter } from './score.ts';
+import { scoreChapter, verdictFor } from './score.ts';
 import type { CanonicalChapterFile, ExternalChapterFile } from './schema.ts';
 
 const META = {
@@ -126,10 +126,11 @@ describe('scoreChapter', () => {
     expect(s.m1Matched).toBe(2);
     expect(s.m2).toBe(1);
     expect(s.m4).toBe(1);
-    // No reference: M3 is null and the score is provisional, not PASS.
+    // No reference: M3 is null and the score is provisional. Provisional is
+    // a label only (P0.3) — the verdict comes from the bars, all met here.
     expect(s.m3MeanMs).toBeNull();
     expect(s.provisional).toBe(true);
-    expect(s.verdict).toBe('REVIEW');
+    expect(s.verdict).toBe('PASS');
     expect(s.sts).toBeCloseTo(1, 10);
   });
 
@@ -205,6 +206,40 @@ describe('scoreChapter', () => {
     const canonical: CanonicalChapterFile = normalizeChapter(clean, META);
     const s = scoreChapter(canonical, { expectedWordCounts: { '1:1': 2, '1:2': 2 } });
     expect(s.m2).toBe(1);
-    expect(s.verdict).toBe('REVIEW'); // provisional without a reference
+    // Bars all met; provisional (no reference) does not block PASS (P0.3).
+    expect(s.verdict).toBe('PASS');
+  });
+
+  it('returns FAIL when a bar is missed (P0.3)', () => {
+    const longWord = chapter([
+      {
+        verse_key: '1:1',
+        timestamp_from: 0,
+        timestamp_to: 6000,
+        segments: [
+          [1, 0, 5000],
+          [2, 5000, 6000],
+        ],
+      },
+    ]);
+    const s = scoreChapter(longWord, { expectedWordCounts: { '1:1': 2 } });
+    expect(s.m4).toBe(0.5); // 5s word exceeds the 4s duration gate
+    expect(s.verdict).toBe('FAIL');
+  });
+});
+
+describe('verdictFor (P0.3)', () => {
+  it('is REVIEW only when STS is unmeasurable', () => {
+    expect(verdictFor({ sts: null, m1: null, m2: 1, m4: 1 })).toBe('REVIEW');
+  });
+
+  it('passes at the bars and fails below any one of them', () => {
+    const base = { sts: 0.99, m1: 1, m2: 1, m4: 1 };
+    expect(verdictFor(base)).toBe('PASS');
+    expect(verdictFor({ ...base, sts: 0.94 })).toBe('FAIL');
+    expect(verdictFor({ ...base, m1: 0.97 })).toBe('FAIL');
+    expect(verdictFor({ ...base, m2: 0.99 })).toBe('FAIL');
+    expect(verdictFor({ ...base, m4: 0.98 })).toBe('FAIL');
+    expect(verdictFor({ ...base, m3MeanMs: 200, m3P95Ms: 300 })).toBe('FAIL');
   });
 });
