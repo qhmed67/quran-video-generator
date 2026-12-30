@@ -15,9 +15,10 @@
  *     [--surahs 1,36,112] [--verify-audio-sample N]
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { applyGuard } from './guard.ts';
 import { normalizeChapter } from './normalize.ts';
 import { scoreChapter } from './score.ts';
 import { formatReport } from './report.ts';
@@ -191,6 +192,14 @@ async function main(): Promise<void> {
       upstreamFlagsByVerse,
     });
 
+    // Ship guard on the normalised chapter: an ayah whose deduped
+    // segment count differs from the canonical Uthmani token count, or
+    // that fails the structural gates, degrades to ayah-level timing
+    // (flagged, named in rejectedAyahs) rather than shipping wrong text.
+    // The text is never edited to make the count fit.
+    const { chapter: guardedChapter, rejected } = applyGuard(canonical, expected);
+    Object.assign(canonical, guardedChapter);
+    canonical.rejectedAyahs = rejected;
     const score = scoreChapter(canonical, { expectedWordCounts: expected });
     canonical.qc = {
       score: score.sts,
@@ -256,8 +265,22 @@ async function main(): Promise<void> {
   };
   writeFileSync(join(slugDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
+  // Preserve reciters ingested by other tools (e.g. quran-align) so
+  // running this ingest does not erase them from the index.
+  const preserved: ReciterIndex['reciters'] = [];
+  if (existsSync(join(outRoot, 'index.json'))) {
+    try {
+      const existing = JSON.parse(readFileSync(join(outRoot, 'index.json'), 'utf8')) as ReciterIndex;
+      if (Array.isArray(existing.reciters)) {
+        for (const r of existing.reciters) if (r.slug !== slug) preserved.push(r);
+      }
+    } catch {
+      // corrupt index: start fresh
+    }
+  }
   const reciterIndex: ReciterIndex = {
     reciters: [
+      ...preserved,
       {
         slug,
         name: reciterSrc.name,

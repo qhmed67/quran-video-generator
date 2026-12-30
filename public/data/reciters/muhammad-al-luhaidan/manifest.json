@@ -5,7 +5,7 @@
   "nameArabic": "محمد اللحيدان",
   "mp3quranId": 107,
   "surahCount": 114,
-  "wordCount": 77429,
+  "wordCount": 77383,
   "hours": 25.3,
   "license": {
     "id": "CC0-1.0",
@@ -14,8 +14,8 @@
     "retrievedAt": "2026-12-30"
   },
   "qc": {
-    "minScore": 0.9833333333333333,
-    "flaggedAyahs": 1878,
+    "minScore": 0.9764235123529085,
+    "flaggedAyahs": 1881,
     "provisional": true
   },
   "generatedAt": "2026-12-30",
@@ -30,8 +30,8 @@
     {
       "surah": 2,
       "ayahs": 286,
-      "words": 6116,
-      "score": 0.994818131508779,
+      "words": 6103,
+      "score": 0.9936453163964225,
       "file": "chapter/002.json"
     },
     {
@@ -72,8 +72,8 @@
     {
       "surah": 8,
       "ayahs": 75,
-      "words": 1233,
-      "score": 0.9904947283049474,
+      "words": 1222,
+      "score": 0.9861611202036735,
       "file": "chapter/008.json"
     },
     {
@@ -107,8 +107,8 @@
     {
       "surah": 13,
       "ayahs": 43,
-      "words": 853,
-      "score": 0.984268927724311,
+      "words": 834,
+      "score": 0.9764235123529085,
       "file": "chapter/013.json"
     },
     {
@@ -275,8 +275,8 @@
     {
       "surah": 37,
       "ayahs": 182,
-      "words": 860,
-      "score": 0.9935705767101116,
+      "words": 857,
+      "score": 0.9917261851334197,
       "file": "chapter/037.json"
     },
     {

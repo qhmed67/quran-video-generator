@@ -1,0 +1,822 @@
+{
+  "schema": "qvg.timing.v1",
+  "slug": "abdul-basit-mujawwad",
+  "name": "Abdul Basit Abdul Samad (Mujawwad)",
+  "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
+  "mp3quranId": null,
+  "surahCount": 114,
+  "wordCount": 64685,
+  "hours": null,
+  "license": {
+    "id": "CC-BY-4.0",
+    "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+    "source": "cpfair/quran-align",
+    "retrievedAt": "2026-12-30"
+  },
+  "qc": {
+    "minScore": 0.6197564968283201,
+    "flaggedAyahs": 657,
+    "provisional": true
+  },
+  "generatedAt": "2026-12-30",
+  "surahs": [
+    {
+      "surah": 1,
+      "ayahs": 7,
+      "words": 26,
+      "score": 0.8424908424908425,
+      "file": "chapter/001.json"
+    },
+    {
+      "surah": 2,
+      "ayahs": 286,
+      "words": 4794,
+      "score": 0.8748148666796978,
+      "file": "chapter/002.json"
+    },
+    {
+      "surah": 3,
+      "ayahs": 200,
+      "words": 3028,
+      "score": 0.8934169969176575,
+      "file": "chapter/003.json"
+    },
+    {
+      "surah": 4,
+      "ayahs": 176,
+      "words": 2655,
+      "score": 0.8137622695885409,
+      "file": "chapter/004.json"
+    },
+    {
+      "surah": 5,
+      "ayahs": 120,
+      "words": 1942,
+      "score": 0.7929325437693101,
+      "file": "chapter/005.json"
+    },
+    {
+      "surah": 6,
+      "ayahs": 165,
+      "words": 2284,
+      "score": 0.8167688266199651,
+      "file": "chapter/006.json"
+    },
+    {
+      "surah": 7,
+      "ayahs": 206,
+      "words": 2707,
+      "score": 0.8570119060855053,
+      "file": "chapter/007.json"
+    },
+    {
+      "surah": 8,
+      "ayahs": 75,
+      "words": 1006,
+      "score": 0.8636956041528606,
+      "file": "chapter/008.json"
+    },
+    {
+      "surah": 9,
+      "ayahs": 129,
+      "words": 2087,
+      "score": 0.8618481085692283,
+      "file": "chapter/009.json"
+    },
+    {
+      "surah": 10,
+      "ayahs": 109,
+      "words": 1552,
+      "score": 0.8715753964500772,
+      "file": "chapter/010.json"
+    },
+    {
+      "surah": 11,
+      "ayahs": 123,
+      "words": 1496,
+      "score": 0.811481928321957,
+      "file": "chapter/011.json"
+    },
+    {
+      "surah": 12,
+      "ayahs": 111,
+      "words": 1405,
+      "score": 0.8527994186357176,
+      "file": "chapter/012.json"
+    },
+    {
+      "surah": 13,
+      "ayahs": 43,
+      "words": 643,
+      "score": 0.8441233558778499,
+      "file": "chapter/013.json"
+    },
+    {
+      "surah": 14,
+      "ayahs": 52,
+      "words": 727,
+      "score": 0.891008006207456,
+      "file": "chapter/014.json"
+    },
+    {
+      "surah": 15,
+      "ayahs": 99,
+      "words": 648,
+      "score": 0.9591750841750845,
+      "file": "chapter/015.json"
+    },
+    {
+      "surah": 16,
+      "ayahs": 128,
+      "words": 1705,
+      "score": 0.9239674975562073,
+      "file": "chapter/016.json"
+    },
+    {
+      "surah": 17,
+      "ayahs": 111,
+      "words": 1382,
+      "score": 0.9141916880701251,
+      "file": "chapter/017.json"
+    },
+    {
+      "surah": 18,
+      "ayahs": 110,
+      "words": 1411,
+      "score": 0.9346852651246698,
+      "file": "chapter/018.json"
+    },
+    {
+      "surah": 19,
+      "ayahs": 98,
+      "words": 948,
+      "score": 0.9743785699933982,
+      "file": "chapter/019.json"
+    },
+    {
+      "surah": 20,
+      "ayahs": 135,
+      "words": 1268,
+      "score": 0.956780387116875,
+      "file": "chapter/020.json"
+    },
+    {
+      "surah": 21,
+      "ayahs": 112,
+      "words": 1088,
+      "score": 0.9402792366946777,
+      "file": "chapter/021.json"
+    },
+    {
+      "surah": 22,
+      "ayahs": 78,
+      "words": 909,
+      "score": 0.8075583199345575,
+      "file": "chapter/022.json"
+    },
+    {
+      "surah": 23,
+      "ayahs": 118,
+      "words": 938,
+      "score": 0.8815396383698937,
+      "file": "chapter/023.json"
+    },
+    {
+      "surah": 24,
+      "ayahs": 64,
+      "words": 958,
+      "score": 0.8315446677105081,
+      "file": "chapter/024.json"
+    },
+    {
+      "surah": 25,
+      "ayahs": 77,
+      "words": 841,
+      "score": 0.9479901786679433,
+      "file": "chapter/025.json"
+    },
+    {
+      "surah": 26,
+      "ayahs": 227,
+      "words": 1217,
+      "score": 0.9089429363990553,
+      "file": "chapter/026.json"
+    },
+    {
+      "surah": 27,
+      "ayahs": 93,
+      "words": 1010,
+      "score": 0.8929521984456511,
+      "file": "chapter/027.json"
+    },
+    {
+      "surah": 28,
+      "ayahs": 88,
+      "words": 1226,
+      "score": 0.8836880221464235,
+      "file": "chapter/028.json"
+    },
+    {
+      "surah": 29,
+      "ayahs": 69,
+      "words": 896,
+      "score": 0.9024246247412009,
+      "file": "chapter/029.json"
+    },
+    {
+      "surah": 30,
+      "ayahs": 60,
+      "words": 709,
+      "score": 0.9002115655853316,
+      "file": "chapter/030.json"
+    },
+    {
+      "surah": 31,
+      "ayahs": 34,
+      "words": 380,
+      "score": 0.7211816305469557,
+      "file": "chapter/031.json"
+    },
+    {
+      "surah": 32,
+      "ayahs": 30,
+      "words": 347,
+      "score": 0.9295549151456933,
+      "file": "chapter/032.json"
+    },
+    {
+      "surah": 33,
+      "ayahs": 73,
+      "words": 999,
+      "score": 0.8666588963392617,
+      "file": "chapter/033.json"
+    },
+    {
+      "surah": 34,
+      "ayahs": 54,
+      "words": 690,
+      "score": 0.8323939881910896,
+      "file": "chapter/034.json"
+    },
+    {
+      "surah": 35,
+      "ayahs": 45,
+      "words": 644,
+      "score": 0.880089717046239,
+      "file": "chapter/035.json"
+    },
+    {
+      "surah": 36,
+      "ayahs": 83,
+      "words": 711,
+      "score": 0.9604635136890742,
+      "file": "chapter/036.json"
+    },
+    {
+      "surah": 37,
+      "ayahs": 182,
+      "words": 776,
+      "score": 0.8844289301763529,
+      "file": "chapter/037.json"
+    },
+    {
+      "surah": 38,
+      "ayahs": 88,
+      "words": 672,
+      "score": 0.9053932178932178,
+      "file": "chapter/038.json"
+    },
+    {
+      "surah": 39,
+      "ayahs": 75,
+      "words": 970,
+      "score": 0.8689576174112257,
+      "file": "chapter/039.json"
+    },
+    {
+      "surah": 40,
+      "ayahs": 85,
+      "words": 1025,
+      "score": 0.858077474892396,
+      "file": "chapter/040.json"
+    },
+    {
+      "surah": 41,
+      "ayahs": 54,
+      "words": 649,
+      "score": 0.8739989347333981,
+      "file": "chapter/041.json"
+    },
+    {
+      "surah": 42,
+      "ayahs": 53,
+      "words": 591,
+      "score": 0.7525886196511615,
+      "file": "chapter/042.json"
+    },
+    {
+      "surah": 43,
+      "ayahs": 89,
+      "words": 764,
+      "score": 0.9169877639861168,
+      "file": "chapter/043.json"
+    },
+    {
+      "surah": 44,
+      "ayahs": 59,
+      "words": 307,
+      "score": 0.8756234012403615,
+      "file": "chapter/044.json"
+    },
+    {
+      "surah": 45,
+      "ayahs": 37,
+      "words": 449,
+      "score": 0.9116454985051868,
+      "file": "chapter/045.json"
+    },
+    {
+      "surah": 46,
+      "ayahs": 35,
+      "words": 618,
+      "score": 0.9443673909693328,
+      "file": "chapter/046.json"
+    },
+    {
+      "surah": 47,
+      "ayahs": 38,
+      "words": 422,
+      "score": 0.8391951442587511,
+      "file": "chapter/047.json"
+    },
+    {
+      "surah": 48,
+      "ayahs": 29,
+      "words": 405,
+      "score": 0.8456222506030935,
+      "file": "chapter/048.json"
+    },
+    {
+      "surah": 49,
+      "ayahs": 18,
+      "words": 181,
+      "score": 0.6197564968283201,
+      "file": "chapter/049.json"
+    },
+    {
+      "surah": 50,
+      "ayahs": 45,
+      "words": 324,
+      "score": 0.8760288065843621,
+      "file": "chapter/050.json"
+    },
+    {
+      "surah": 51,
+      "ayahs": 60,
+      "words": 348,
+      "score": 0.9434865900383143,
+      "file": "chapter/051.json"
+    },
+    {
+      "surah": 52,
+      "ayahs": 49,
+      "words": 275,
+      "score": 0.8725046382189239,
+      "file": "chapter/052.json"
+    },
+    {
+      "surah": 53,
+      "ayahs": 62,
+      "words": 302,
+      "score": 0.8836430962045146,
+      "file": "chapter/053.json"
+    },
+    {
+      "surah": 54,
+      "ayahs": 55,
+      "words": 322,
+      "score": 0.9509222661396576,
+      "file": "chapter/054.json"
+    },
+    {
+      "surah": 55,
+      "ayahs": 78,
+      "words": 345,
+      "score": 0.9578595317725752,
+      "file": "chapter/055.json"
+    },
+    {
+      "surah": 56,
+      "ayahs": 96,
+      "words": 361,
+      "score": 0.9099674899969222,
+      "file": "chapter/056.json"
+    },
+    {
+      "surah": 57,
+      "ayahs": 29,
+      "words": 475,
+      "score": 0.8703206291591047,
+      "file": "chapter/057.json"
+    },
+    {
+      "surah": 58,
+      "ayahs": 22,
+      "words": 355,
+      "score": 0.7955825864276569,
+      "file": "chapter/058.json"
+    },
+    {
+      "surah": 59,
+      "ayahs": 24,
+      "words": 422,
+      "score": 0.9396063717746183,
+      "file": "chapter/059.json"
+    },
+    {
+      "surah": 60,
+      "ayahs": 13,
+      "words": 159,
+      "score": 0.6564263828414773,
+      "file": "chapter/060.json"
+    },
+    {
+      "surah": 61,
+      "ayahs": 14,
+      "words": 193,
+      "score": 0.8619541080680978,
+      "file": "chapter/061.json"
+    },
+    {
+      "surah": 62,
+      "ayahs": 11,
+      "words": 175,
+      "score": 0.9866666666666667,
+      "file": "chapter/062.json"
+    },
+    {
+      "surah": 63,
+      "ayahs": 11,
+      "words": 128,
+      "score": 0.7571022727272728,
+      "file": "chapter/063.json"
+    },
+    {
+      "surah": 64,
+      "ayahs": 18,
+      "words": 187,
+      "score": 0.8014458308575956,
+      "file": "chapter/064.json"
+    },
+    {
+      "surah": 65,
+      "ayahs": 12,
+      "words": 262,
+      "score": 0.9210135708227312,
+      "file": "chapter/065.json"
+    },
+    {
+      "surah": 66,
+      "ayahs": 12,
+      "words": 238,
+      "score": 0.9053454715219421,
+      "file": "chapter/066.json"
+    },
+    {
+      "surah": 67,
+      "ayahs": 30,
+      "words": 303,
+      "score": 0.9290429042904291,
+      "file": "chapter/067.json"
+    },
+    {
+      "surah": 68,
+      "ayahs": 52,
+      "words": 251,
+      "score": 0.8212406783123914,
+      "file": "chapter/068.json"
+    },
+    {
+      "surah": 69,
+      "ayahs": 52,
+      "words": 258,
+      "score": 0.9825581395348837,
+      "file": "chapter/069.json"
+    },
+    {
+      "surah": 70,
+      "ayahs": 44,
+      "words": 205,
+      "score": 0.9458610495195862,
+      "file": "chapter/070.json"
+    },
+    {
+      "surah": 71,
+      "ayahs": 28,
+      "words": 220,
+      "score": 0.9626623376623377,
+      "file": "chapter/071.json"
+    },
+    {
+      "surah": 72,
+      "ayahs": 28,
+      "words": 274,
+      "score": 0.9690215502259297,
+      "file": "chapter/072.json"
+    },
+    {
+      "surah": 73,
+      "ayahs": 20,
+      "words": 189,
+      "score": 0.9096119929453266,
+      "file": "chapter/073.json"
+    },
+    {
+      "surah": 74,
+      "ayahs": 56,
+      "words": 198,
+      "score": 0.9758597883597883,
+      "file": "chapter/074.json"
+    },
+    {
+      "surah": 75,
+      "ayahs": 40,
+      "words": 161,
+      "score": 0.9719202898550724,
+      "file": "chapter/075.json"
+    },
+    {
+      "surah": 76,
+      "ayahs": 31,
+      "words": 233,
+      "score": 0.9516590521020815,
+      "file": "chapter/076.json"
+    },
+    {
+      "surah": 77,
+      "ayahs": 50,
+      "words": 179,
+      "score": 0.9414338919925512,
+      "file": "chapter/077.json"
+    },
+    {
+      "surah": 78,
+      "ayahs": 40,
+      "words": 167,
+      "score": 0.9641966067864272,
+      "file": "chapter/078.json"
+    },
+    {
+      "surah": 79,
+      "ayahs": 46,
+      "words": 179,
+      "score": 0.9934823091247673,
+      "file": "chapter/079.json"
+    },
+    {
+      "surah": 80,
+      "ayahs": 42,
+      "words": 127,
+      "score": 0.9683477065366829,
+      "file": "chapter/080.json"
+    },
+    {
+      "surah": 81,
+      "ayahs": 29,
+      "words": 99,
+      "score": 0.9544293509810753,
+      "file": "chapter/081.json"
+    },
+    {
+      "surah": 82,
+      "ayahs": 19,
+      "words": 80,
+      "score": 0.9791666666666667,
+      "file": "chapter/082.json"
+    },
+    {
+      "surah": 83,
+      "ayahs": 36,
+      "words": 163,
+      "score": 0.9117814133151557,
+      "file": "chapter/083.json"
+    },
+    {
+      "surah": 84,
+      "ayahs": 25,
+      "words": 107,
+      "score": 0.9922118380062306,
+      "file": "chapter/084.json"
+    },
+    {
+      "surah": 85,
+      "ayahs": 22,
+      "words": 109,
+      "score": 0.981651376146789,
+      "file": "chapter/085.json"
+    },
+    {
+      "surah": 86,
+      "ayahs": 17,
+      "words": 57,
+      "score": 0.9334365325077398,
+      "file": "chapter/086.json"
+    },
+    {
+      "surah": 87,
+      "ayahs": 19,
+      "words": 66,
+      "score": 0.946039340776183,
+      "file": "chapter/087.json"
+    },
+    {
+      "surah": 88,
+      "ayahs": 26,
+      "words": 92,
+      "score": 0.9836956521739131,
+      "file": "chapter/088.json"
+    },
+    {
+      "surah": 89,
+      "ayahs": 30,
+      "words": 137,
+      "score": 0.9793187347931874,
+      "file": "chapter/089.json"
+    },
+    {
+      "surah": 90,
+      "ayahs": 20,
+      "words": 82,
+      "score": 0.9939024390243902,
+      "file": "chapter/090.json"
+    },
+    {
+      "surah": 91,
+      "ayahs": 15,
+      "words": 50,
+      "score": 0.9111111111111111,
+      "file": "chapter/091.json"
+    },
+    {
+      "surah": 92,
+      "ayahs": 21,
+      "words": 61,
+      "score": 0.8960447567004944,
+      "file": "chapter/092.json"
+    },
+    {
+      "surah": 93,
+      "ayahs": 11,
+      "words": 40,
+      "score": 0.9875,
+      "file": "chapter/093.json"
+    },
+    {
+      "surah": 94,
+      "ayahs": 8,
+      "words": 23,
+      "score": 0.8958333333333334,
+      "file": "chapter/094.json"
+    },
+    {
+      "surah": 95,
+      "ayahs": 8,
+      "words": 30,
+      "score": 0.7583333333333334,
+      "file": "chapter/095.json"
+    },
+    {
+      "surah": 96,
+      "ayahs": 19,
+      "words": 72,
+      "score": 0.9976851851851852,
+      "file": "chapter/096.json"
+    },
+    {
+      "surah": 97,
+      "ayahs": 5,
+      "words": 30,
+      "score": 0.9944444444444445,
+      "file": "chapter/097.json"
+    },
+    {
+      "surah": 98,
+      "ayahs": 8,
+      "words": 82,
+      "score": 0.8897357723577236,
+      "file": "chapter/098.json"
+    },
+    {
+      "surah": 99,
+      "ayahs": 8,
+      "words": 36,
+      "score": 0.976851851851852,
+      "file": "chapter/099.json"
+    },
+    {
+      "surah": 100,
+      "ayahs": 11,
+      "words": 40,
+      "score": 0.9791666666666667,
+      "file": "chapter/100.json"
+    },
+    {
+      "surah": 101,
+      "ayahs": 11,
+      "words": 36,
+      "score": 0.9907407407407408,
+      "file": "chapter/101.json"
+    },
+    {
+      "surah": 102,
+      "ayahs": 8,
+      "words": 28,
+      "score": 0.9702380952380953,
+      "file": "chapter/102.json"
+    },
+    {
+      "surah": 103,
+      "ayahs": 3,
+      "words": 14,
+      "score": 1,
+      "file": "chapter/103.json"
+    },
+    {
+      "surah": 104,
+      "ayahs": 9,
+      "words": 33,
+      "score": 0.9949494949494949,
+      "file": "chapter/104.json"
+    },
+    {
+      "surah": 105,
+      "ayahs": 5,
+      "words": 23,
+      "score": 0.9927536231884059,
+      "file": "chapter/105.json"
+    },
+    {
+      "surah": 106,
+      "ayahs": 4,
+      "words": 17,
+      "score": 0.9803921568627452,
+      "file": "chapter/106.json"
+    },
+    {
+      "surah": 107,
+      "ayahs": 7,
+      "words": 23,
+      "score": 0.8519668737060042,
+      "file": "chapter/107.json"
+    },
+    {
+      "surah": 108,
+      "ayahs": 3,
+      "words": 10,
+      "score": 1,
+      "file": "chapter/108.json"
+    },
+    {
+      "surah": 109,
+      "ayahs": 6,
+      "words": 26,
+      "score": 0.9743589743589745,
+      "file": "chapter/109.json"
+    },
+    {
+      "surah": 110,
+      "ayahs": 3,
+      "words": 19,
+      "score": 0.9912280701754386,
+      "file": "chapter/110.json"
+    },
+    {
+      "surah": 111,
+      "ayahs": 5,
+      "words": 23,
+      "score": 1,
+      "file": "chapter/111.json"
+    },
+    {
+      "surah": 112,
+      "ayahs": 4,
+      "words": 15,
+      "score": 1,
+      "file": "chapter/112.json"
+    },
+    {
+      "surah": 113,
+      "ayahs": 5,
+      "words": 23,
+      "score": 1,
+      "file": "chapter/113.json"
+    },
+    {
+      "surah": 114,
+      "ayahs": 6,
+      "words": 18,
+      "score": 0.8240740740740742,
+      "file": "chapter/114.json"
+    }
+  ]
+}

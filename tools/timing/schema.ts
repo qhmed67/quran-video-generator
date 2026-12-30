@@ -79,6 +79,12 @@ export interface CanonicalChapterFile {
   audio_url: string;
   timestamps: ChapterTimestamp[];
   qc: ChapterQc;
+  /**
+   * Ayahs dropped by the ship guard (exact canonical token count + M2 = 1.0)
+   * before this file was written. Named, never repaired. Absent for
+   * sources whose ingest did not run the guard (e.g. the CC0 ingest).
+   */
+  rejectedAyahs?: { verseKey: string; kind: string; segmentCount?: number; expectedCount?: number }[];
 }
 
 /** Shape of third-party "quran-com / QUL format" chapter files. */
