@@ -60,7 +60,37 @@ describe('validateTimeline', () => {
     expect(issues.map((i) => i.message)).toContain('non-monotonic window');
   });
 
-  it('flags a gap between verse windows', () => {
+  it('tolerates a 260 ms gap between verse windows (reciter 97, surah 36)', () => {
+    // Live QF: 36:1 ends at 7690 ms, 36:2 starts at 7950 ms — a 260 ms gap.
+    // Gaps up to 2000 ms are absorbed (normalize.ts TILE_MAX_GAP_MS); the
+    // timeline must keep word granularity, not downgrade to 'estimated'.
+    const issues = validateTimeline(
+      timelineWith([
+        {
+          verseKey: '36:1',
+          ayahNumber: 1,
+          startSeconds: 0,
+          endSeconds: 4.33,
+          uthmani: 'يس',
+          translation: '',
+          words: [{ index: 0, text: 'يس', startSeconds: 0, endSeconds: 4.33 }],
+        },
+        {
+          verseKey: '36:2',
+          ayahNumber: 2,
+          startSeconds: 4.59,
+          endSeconds: 9.45,
+          uthmani: 'وَذِى',
+          translation: '',
+          words: [{ index: 0, text: 'وَذِى', startSeconds: 4.59, endSeconds: 9.45 }],
+        },
+      ]),
+    );
+    expect(issues.map((i) => i.message)).not.toContain('gap between verse windows');
+    expect(issues).toEqual([]);
+  });
+
+  it('flags a 5 s gap between verse windows (still a downgrade)', () => {
     const issues = validateTimeline(
       timelineWith([
         {
@@ -74,8 +104,8 @@ describe('validateTimeline', () => {
         {
           verseKey: '1:2',
           ayahNumber: 2,
-          startSeconds: 2,
-          endSeconds: 3,
+          startSeconds: 6,
+          endSeconds: 7,
           uthmani: 'ق',
           translation: '',
         },
@@ -172,6 +202,44 @@ describe('buildTimeline over recorded QF fixtures', () => {
       expect(timeline.verses[0]?.endSeconds).toBeCloseTo(6.09, 10);
       expect(timeline.fade).toEqual({ inSeconds: 0.25, outSeconds: 0.25 });
       expect(timeline.verses[0]?.words).not.toBeNull();
+      expect(timeline.verses[0]?.words?.length).toBeGreaterThan(0);
+    } finally {
+      unstubQfFetch();
+    }
+  });
+
+  it('keeps word granularity for reciter 97 surah 36 despite non-contiguous verse windows', async () => {
+    // Recorded live 2026-12-30: 36:1 ends at 7690 ms, 36:2 starts at
+    // 7950 ms (260 ms gap; also 160/10/80/130 ms at the next windows).
+    // The gap check used to reject any gap over 1 ms and downgrade the
+    // whole timeline to 'estimated'; within the 2000 ms tile tolerance
+    // it must now keep 'word'.
+    stubQfFetch({
+      '/quran/verses/uthmani': QF_FIXTURES.uthmani['36'],
+      '/chapter_recitations/97/36': QF_FIXTURES.recitation97_36,
+    });
+    try {
+      const timing = await resolveTiming({ reciterId: '97', surah: 36, verses: [1, 5] });
+      expect(timing.granularity).toBe('word');
+      expect(timing.perVerse.map((v) => v.verseKey)).toEqual([
+        '36:1',
+        '36:2',
+        '36:3',
+        '36:4',
+        '36:5',
+      ]);
+      const timeline = await buildTimeline(
+        {
+          range: { surah: 36, from: 1, to: 5 },
+          reciterId: '97',
+          captions: {
+            uthmani: true,
+            translation: { enabled: false, translationId: 85, language: 'en' },
+          },
+        },
+        timing,
+      );
+      expect(timeline.meta.granularity).toBe('word');
       expect(timeline.verses[0]?.words?.length).toBeGreaterThan(0);
     } finally {
       unstubQfFetch();
