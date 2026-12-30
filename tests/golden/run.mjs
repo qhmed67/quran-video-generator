@@ -7,7 +7,7 @@
  *   npm run test:browser -- --update   # (re)write baselines
  */
 import { chromium } from 'playwright';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -16,6 +16,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const baselinesDir = path.join(root, 'tests/golden/baselines');
 const update = process.argv.includes('--update');
+// Guard (P1.1): baselines may only be rewritten behind an explicit flag
+// AND a recorded reason, so an update can never land silently again.
+const updateReason = process.argv
+  .find((a) => a.startsWith('--update-reason='))
+  ?.slice('--update-reason='.length);
+if (update && !updateReason) {
+  console.error(
+    'Refusing to update golden baselines without --update-reason="<why the new pixels are correct>".',
+  );
+  console.error('Run: npm run test:browser -- --update --update-reason="..."');
+  process.exit(2);
+}
 const PORT = 5280;
 const baseUrl = `http://localhost:${PORT}`;
 
@@ -107,6 +119,10 @@ for (const shot of results) {
   if (update) {
     await mkdir(baselinesDir, { recursive: true });
     await writeFile(baselinePath, png);
+    await appendFile(
+      path.join(baselinesDir, 'UPDATE_LOG.md'),
+      `- ${new Date().toISOString().slice(0, 10)} — ${updateReason} (shot: ${label})\n`,
+    );
     console.log(`WROTE ${baselinePath}`);
     continue;
   }
