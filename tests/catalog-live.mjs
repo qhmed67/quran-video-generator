@@ -60,7 +60,23 @@ try {
     console.error(`FAIL: expected >=2 reciters, got ${result.count}`);
     process.exit(1);
   }
-  console.log(`PASS: ${result.count} reciters listed`);
+  // Selectable: choosing a live QF reciter must load a timeline (any badge,
+  // incl. Estimated, proves resolution ran against live chapter data).
+  const qfValue = await page.evaluate(
+    () => document.querySelector('select.select').options[1].value,
+  );
+  await page.selectOption('select.select', qfValue);
+  await page.waitForTimeout(8000);
+  const selected = await page.evaluate(() => ({
+    value: document.querySelector('select.select').value,
+    badges: [...document.querySelectorAll('.badge')].map((b) => b.textContent.trim()),
+  }));
+  console.log('QF-SELECTED', JSON.stringify(selected));
+  if (selected.value !== qfValue || !selected.badges.some((b) => /^\d\d:\d\d/.test(b))) {
+    console.error('FAIL: QF reciter selection did not load a timeline');
+    process.exit(1);
+  }
+  console.log(`PASS: ${result.count} reciters listed and selectable`);
   await browser.close();
 } finally {
   server.kill('SIGKILL');
