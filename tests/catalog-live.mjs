@@ -40,10 +40,16 @@ try {
       : { args: ['--no-sandbox'] },
   );
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  await page.goto(`${baseUrl}/#/studio`, { waitUntil: 'networkidle', timeout: 90000 });
-  await page.waitForFunction(() => document.querySelector('select.select')?.options.length >= 2, {
-    timeout: 60000,
+  page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log('CONSOLE-ERROR', m.text().slice(0, 250));
   });
+  await page.goto(`${baseUrl}/#/studio`, { waitUntil: 'networkidle', timeout: 90000 });
+  await page.waitForFunction(
+    () => document.querySelector('select.select')?.options.length >= 2,
+    null,
+    { timeout: 60000 },
+  );
   const result = await page.evaluate(() => ({
     count: document.querySelector('select.select')?.options.length ?? 0,
     firstIds: [...document.querySelector('select.select').options].slice(0, 3).map((o) => o.value),

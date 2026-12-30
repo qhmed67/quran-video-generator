@@ -45,9 +45,11 @@ try {
   console.log('BROWSER_VERSION', browser.version());
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.goto(`${baseUrl}/#/studio`, { waitUntil: 'networkidle', timeout: 90000 });
-  await page.waitForFunction(() => document.querySelector('select.select')?.options.length >= 2, {
-    timeout: 60000,
-  });
+  await page.waitForFunction(
+    () => document.querySelector('select.select')?.options.length >= 2,
+    null,
+    { timeout: 60000 },
+  );
   const inputs = page.locator('input[type="number"]');
   await inputs.nth(0).fill('112');
   await inputs.nth(1).fill('1');
