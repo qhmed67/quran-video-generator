@@ -3,7 +3,7 @@ import { playClip } from './audio/engine';
 import type { ClipPlayer } from './audio/engine';
 import { resolveTiming, fetchReciterCatalog } from './data/resolver';
 import { buildTimeline } from './data/timelineBuilder';
-import type { QfChapterReciter } from './data/types';
+import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
 import {
   compareToWindow,
@@ -63,11 +63,12 @@ import type { Project } from '@qvg/core';
 
 /* ── Types & constants ── */
 
-type Aspect = '9:16' | '1:1';
+type Aspect = '9:16' | '1:1' | '4:5';
 
 const ASPECTS: Record<Aspect, { width: number; height: number }> = {
   '9:16': { width: 1080, height: 1920 },
   '1:1': { width: 1080, height: 1080 },
+  '4:5': { width: 1080, height: 1350 },
 };
 
 const TRANSLATION_ID = 131;
@@ -87,7 +88,7 @@ export default function App() {
 
   const toggleTheme = useCallback(() => setTheme((t) => flipTheme(t)), []);
 
-  const [reciters, setReciters] = useState<QfChapterReciter[]>([]);
+  const [reciters, setReciters] = useState<ReciterOption[]>([]);
   const [reciterId, setReciterId] = useState('');
   const [surah, setSurah] = useState(36);
   const [from, setFrom] = useState(1);
@@ -107,6 +108,7 @@ export default function App() {
   const [exportState, setExportState] = useState<{ label: string; ratio: number } | null>(null);
   const [exportProgress, setExportProgress] = useState(0);
   const [uthmaniFontReady, setUthmaniFontReady] = useState(true);
+  const [showSafeAreaGuides, setShowSafeAreaGuides] = useState(false);
   const [scrimEnabled, setScrimEnabled] = useState(false);
   const [wordHighlightEnabled, setWordHighlightEnabled] = useState(false);
   const [transformMode, setTransformMode] = useState(false);
@@ -206,6 +208,7 @@ export default function App() {
     startY: number;
     orig: TextBounds;
   } | null>(null);
+  const showSafeAreaGuidesRef = useRef(false);
   const scrimRef = useRef(false);
   const wordHighlightRef = useRef(false);
   const transformModeRef = useRef(false);
@@ -230,6 +233,7 @@ export default function App() {
 
   captionsRef.current = { uthmani: true, translation: translationEnabled };
   bgPresetRef.current = GRADIENT_PRESETS.find((p) => p.id === bgId) ?? GRADIENT_PRESETS[0];
+  showSafeAreaGuidesRef.current = showSafeAreaGuides;
   scrimRef.current = scrimEnabled;
   wordHighlightRef.current = wordHighlightEnabled;
   transformModeRef.current = transformMode;
@@ -388,6 +392,7 @@ export default function App() {
     aspect,
     uthmaniFontReady ? 'font' : 'fallback',
     translationEnabled ? 'tr' : '',
+    showSafeAreaGuides ? 'guides' : '',
     scrimEnabled ? 'scrim' : '',
     wordHighlightEnabled ? 'hl' : '',
     maxWordsPerScreen,
@@ -467,6 +472,7 @@ export default function App() {
               captionsOn: captionsRef.current,
               fonts: fontsRef.current,
               bounds: boundsRef.current,
+              showSafeAreaGuides: showSafeAreaGuidesRef.current,
               scrimEnabled: scrimRef.current,
               wordHighlightEnabled: wordHighlightRef.current,
               maxWordsPerScreen: maxWordsRef.current,
@@ -1024,6 +1030,7 @@ export default function App() {
   }, [timeline, playhead, isPlaying, isExporting]);
 
   const rangeLabel = `Surah ${surah} · ayah ${from}–${to}`;
+  const selectedReciter = reciters.find((r) => r.id === reciterId);
   const frameStyle = { '--ratio': size.width / size.height } as React.CSSProperties;
   const canPlay = Boolean(timeline && timeline.meta.audioUrl) && !isExporting;
   const noticeStack = error || audioWarning || notice || projectStore.message;
@@ -1118,12 +1125,18 @@ export default function App() {
                   {reciters.map((r) => (
                     <option key={r.id} value={String(r.id)}>
                       {r.name}
-                      {r.style?.name ? ` · ${r.style.name}` : ''}
+                      {r.styleName ? ` · ${r.styleName}` : ''}
                     </option>
                   ))}
                 </select>
               </span>
             </Field>
+            {selectedReciter?.localSlug && (
+              <p className="rail__note">
+                Bundled word timing · {selectedReciter.licenseId ?? 'local data'}
+                {selectedReciter.attribution ? ` · ${selectedReciter.attribution}` : ''}
+              </p>
+            )}
             <Field label="Surah" value={`1–114`}>
               <input
                 className="input"
@@ -1186,6 +1199,13 @@ export default function App() {
                 >
                   Square 1:1
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={aspect === '4:5'}
+                  onClick={() => setAspect('4:5')}
+                >
+                  Portrait 4:5
+                </button>
               </div>
             </Field>
             <Field
@@ -1245,7 +1265,7 @@ export default function App() {
         <section className="stage" aria-label="Preview">
           <div className="stage-head">
             <span className="badge">
-              {aspect === '9:16' ? '9:16' : '1:1'} ·{' '}
+              {aspect} ·{' '}
               <span className="measure">
                 {size.width}×{size.height}
               </span>
@@ -1415,6 +1435,12 @@ export default function App() {
               onChange={setWordHighlightEnabled}
               name="Word highlight"
               hint="Lights the word being recited, when word timing exists."
+            />
+            <Switch
+              checked={showSafeAreaGuides}
+              onChange={setShowSafeAreaGuides}
+              name="Safe-area guides"
+              hint="Shows the platform safe area the captions stay inside (preview only)."
             />
           </section>
 
