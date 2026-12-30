@@ -26,6 +26,28 @@ export interface EncodeResult {
   container: 'mp4' | 'webm';
 }
 
+/**
+ * Cheap, side-effect-free container probe: the button label must name the
+ * container the export will actually write. AAC (mp4a.40.2) supported means
+ * MP4 (the mux plan pairs AAC with MP4); anything else means WebM. Call once
+ * on mount; do not re-probe per export. Throws are treated as unsupported,
+ * same as the encoder path.
+ */
+export async function probeExportContainer(): Promise<'mp4' | 'webm'> {
+  if (typeof AudioEncoder === 'undefined') return 'webm';
+  try {
+    const r = await AudioEncoder.isConfigSupported({
+      codec: 'mp4a.40.2',
+      sampleRate: 44_100,
+      numberOfChannels: AUDIO_CHANNELS,
+      bitrate: AUDIO_BITRATE,
+    });
+    return r.supported ? 'mp4' : 'webm';
+  } catch {
+    return 'webm';
+  }
+}
+
 const VIDEO_BITRATE = 8_000_000;
 const AUDIO_BITRATE = 128_000;
 const AUDIO_CHANNELS = 2;
