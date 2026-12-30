@@ -1,12 +1,14 @@
 import {
   countArabicLetters,
+  LEAD_TOLERANCE_MS,
   stripAyahOrnaments,
   stripQuranicMarks,
+  TAIL_TOLERANCE_MS,
+  VERSE_GAP_TOLERANCE_MS,
   type CaptionTimeline,
   type WordSegmentSeconds,
 } from '@qvg/core';
 import { fetchQfTranslation, fetchQfUthmani } from './sources';
-import { LEAD_TOLERANCE_MS, TAIL_TOLERANCE_MS } from '../../tools/timing/score.ts';
 import type { RawWordSegmentSeconds, TimelineRequest, TimingResolution } from './types';
 
 export interface ValidationIssue {
@@ -48,17 +50,24 @@ export function validateTimeline(t: CaptionTimeline): ValidationIssue[] {
     if (!(v.endSeconds > v.startSeconds)) {
       issues.push({ verseKey: v.verseKey, message: 'non-monotonic window' });
     }
-    if (i > 0 && Math.abs(t.verses[i - 1].endSeconds - v.startSeconds) > 0.001) {
+    // Verse windows are not contiguous: live QF (reciter 97, surah 36)
+    // has gaps of 260/160/10/80/130 ms between consecutive windows.
+    // Absorb gaps up to VERSE_GAP_TOLERANCE_MS (2000 ms, the threshold
+    // tools/timing/normalize.ts already uses) instead of rejecting
+    // them; a gap beyond that is still a downgrade. Overlaps and
+    // non-monotonic windows are still flagged above.
+    if (i > 0 && v.startSeconds - t.verses[i - 1].endSeconds > VERSE_GAP_TOLERANCE_MS / 1000) {
       issues.push({ verseKey: v.verseKey, message: 'gap between verse windows' });
     }
     if (v.words) {
       wordVerseCount += 1;
       for (const w of v.words) {
         // Real QF word segments lead their verse start by 65-1245 ms and
-        // may trail its end slightly. Share the harness's tolerances
-        // (LEAD_TOLERANCE_MS/TAIL_TOLERANCE_MS, in ms) rather than a
-        // strict containment test, so the client and the harness agree.
-        // A segment 2 s outside the window is still a violation.
+        // may trail its end slightly. Share the tolerances from @qvg/core
+        // (LEAD_TOLERANCE_MS/TAIL_TOLERANCE_MS, in ms) with the harness
+        // rather than a strict containment test, so client and harness
+        // judge the same data identically. A segment 2 s outside the
+        // window is still a violation.
         if (
           w.startSeconds < v.startSeconds - LEAD_TOLERANCE_MS / 1000 ||
           w.endSeconds > v.endSeconds + TAIL_TOLERANCE_MS / 1000

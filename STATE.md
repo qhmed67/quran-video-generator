@@ -177,6 +177,36 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   `PLAYBACK {"duration":10.6,...}`, `PASS: button, filename and ffprobe agree`.
   AAC-in-MP4 / Safari still UNKNOWN (AAC unsupported in this browser).
 
+## STEP 1b — verse-gap check + constants into @qvg/core (fix/step1b-verse-gap)
+
+- CHOSEN (gap): absorb gaps up to 2000 ms (threshold now
+  `VERSE_GAP_TOLERANCE_MS` in `packages/core/src/time.ts`, same as
+  `normalize.ts`'s `TILE_MAX_GAP_MS`). The check is a threshold, not a
+  demotion to a warning: gaps over 2000 ms still downgrade, overlaps and
+  non-monotonic windows still flag, so the validator keeps teeth. A
+  warning would have hidden real discontinuities. Positive gaps only;
+  the old `Math.abs(...) > 0.001` also flagged overlaps, which is now
+  handled by the non-monotonic check.
+- MEASURED (gap): live `api.quran.com/api/v4/chapter_recitations/97/36?segments=true`
+  → 36:1 ends 7690, 36:2 starts 7950 (260 ms); next gaps 160/10/80/130 ms.
+  Recorders 2, 7, 6 are contiguous (gap 0); reciter 10 overlaps (-9 ms).
+  Recorded fixture `tests/fixtures/qf/chapter-recitation-97-36.json`
+  (2026-12-30) + `uthmani-36.json`.
+- Red-first, MEASURED: 260 ms-gap unit test (was flagged) and a
+  reciter-97 `buildTimeline` integration test (granularity was
+  `estimated`); both green after the fix. A 5 s-gap test still downgrades.
+  `npx vitest run src/data/timelineBuilder.test.ts` → 12 passed.
+- CHOSEN (constants): `LEAD_TOLERANCE_MS` / `TAIL_TOLERANCE_MS` moved to
+  `packages/core/src/time.ts`, re-exported from `@qvg/core`.
+  `src/data/timelineBuilder.ts` imports them from `@qvg/core` (no
+  `tools/` import in app source); `tools/timing/score.ts` imports them
+  via `../../packages/core/src/time.ts` because the package root uses
+  extensionless imports that `node --experimental-strip-types` cannot
+  resolve. No scoring module lands in the client bundle anymore.
+- Suite, MEASURED: 29 files / 196 tests, golden 7/7, gate, build; lint
+  27 warnings / 0 errors (unchanged). `npm run timing:report` still 110
+  PASS (constants unchanged in value).
+
 ## Not fixed / blocked / unknown (follow-up)
 
 - M3 is unmeasured everywhere: every STS is provisional and M3 bars
@@ -195,9 +225,10 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   onset checks cover only ayah-initial words at 10 ms resolution.
 - QF timelines can still downgrade to "Estimated timing" via the strict
   word-window validator (observed: reciter 97 badge after selection,
-  duration loaded). STEP 1 tolerates 1.5 s lead / 0.5 s tail, but the
-  validator's remaining strictness may still downgrade some QF
-  timelines; re-check reciter 97 in the browser before claiming fixed.
+  duration loaded). STEP 1 tolerates 1.5 s lead / 0.5 s tail, and STEP 1b
+  (below) absorbs verse gaps up to 2000 ms, so reciter 97 surah 36 keeps
+  word granularity on recorded data; the live browser check for reciter 97
+  is still outstanding (UNKNOWN).
 - Line-balance ratio < 1.35: proven on samples only, not all 6,236 verses.
 - Font subsetting experiment: not done (outside this task list).
 - Golden `UPDATE_LOG.md` starts with this pass; the Phases 0–2 rewrite
