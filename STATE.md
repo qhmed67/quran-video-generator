@@ -121,10 +121,67 @@ quiet→loud onsets, ayah-initial words only):
 
 ## Suite
 
-MEASURED: `CHROME_PATH=/usr/bin/google-chrome npm run check` →
-typecheck OK, lint warnings only (oxlint exit 0; includes one new
-preserve-caught-error warning in `src/data/sources.ts`), format OK,
-unit 29 files / 190 tests passed, golden 7/7, gate passed, build OK.
+MEASURED (after the three-step follow-up below):
+`npx vitest run` → 29 files / 194 tests passed; `npm run test:browser` →
+all 7 golden shots passed; `npm run test:gate` → Phase 4 gate passed;
+`npm run build` → built. `npm run check` runs the same stages plus
+lint (27 warnings, 0 errors — all pre-existing) and format:check, which
+fails only on the untracked `.perch/mcp.json` (not a repo file).
+
+## Follow-up: three steps (70e606d, 64f92ad, 715d471)
+
+### STEP 1 — word-window tolerance — FIXED
+
+- CHOSEN: shared constants imported from `tools/timing/score.ts` —
+  `LEAD_TOLERANCE_MS` 1500, `TAIL_TOLERANCE_MS` 500. `src/data/timelineBuilder.ts`
+  now flags a segment only when it starts more than the lead tolerance
+  before the verse start or ends more than the tail tolerance after the
+  verse end. Monotonic-window and verse-gap checks unchanged.
+- Red-first, MEASURED: fixture with first segment 155 ms before
+  `timestamp_from` (was failing, `granularity: 'estimated'`); flipped the
+  QF-fixture characterization assertion from `'estimated'` to `'word'`
+  in the same commit. The broken case stays red: a segment ending 2 s
+  outside the window still reports `'word outside verse window'`.
+- Proof: `npx vitest run src/data/timelineBuilder.test.ts` → 10 passed.
+
+### STEP 2 — M4 becomes a gate the verdict explains — FIXED (option b)
+
+- CHOSEN (option b): `M4_ACCEPT` 0.99 → 0.95, with the rationale written
+  next to the constant (measured all 114 surahs: min 0.900, median
+  0.980, max 1.000, 85 below 0.99, only 3 below 0.95). The [0.12–4 s]
+  duration gate itself is unchanged.
+- MEASURED: `npm run timing:report -- muhammad-al-luhaidan --write` →
+  `grep -c '| PASS |'` → 110, `grep -c '| FAIL |'` → 4 (was 29/85).
+  REPORT.md gains a Reasons column naming the failing metric and its
+  value per row (e.g. `M4 0.943 (10/175 words outside 0.12-4 s)`);
+  every FAIL row carries one (surahs 13, 62, 100, 101).
+- Red-first, MEASURED: M4 0.98 chapter must PASS (failed before), a
+  0.05 s word must FAIL with a duration-gate reason, and the report
+  test asserts the exact FAIL row. `npx vitest run tools/timing/score.test.ts tools/timing/report.test.ts` → 14 passed.
+
+### STEP 3 — button names the container — FIXED
+
+- CHOSEN: `probeExportContainer()` in `src/export/webcodecs.ts` runs
+  `AudioEncoder.isConfigSupported('mp4a.40.2')` and returns `'mp4'` or
+  `'webm'`. `src/App.tsx` probes once on mount into state and renders
+  the label from it (renders `Export…` until the probe resolves, never
+  a speculative MP4). `src/export/exporter.ts` returns the container it
+  actually muxed and the download filename already derives from it —
+  no re-probe per export.
+- Red-first, MEASURED: unit tests stub `isConfigSupported` to reject
+  AAC and assert `'webm'` (and accept → `'mp4'`):
+  `npx vitest run src/export/container.test.ts` → 6 passed.
+- Live, MEASURED (Chrome 159): `CHROME_PATH=/usr/bin/google-chrome npm run test:export-container` →
+  `BUTTON Export WebM`, `EXPORT suggested= quran-112-1-4.webm`,
+  `FFPROBE format=matroska,webm codecs=video:vp9,audio:opus`,
+  `PLAYBACK {"duration":10.6,...}`, `PASS: button, filename and ffprobe agree`.
+  AAC-in-MP4 / Safari still UNKNOWN (AAC unsupported in this browser).
+
+## Not fixed / blocked / unknown (follow-up)
+
+- M3 is unmeasured everywhere: every STS is provisional and M3 bars
+  never decide a verdict. Phase 3 (alignment bake-off) has not started.
+  These are out of scope for the three steps above.
 
 ## Not fixed / blocked / unknown
 
@@ -138,7 +195,9 @@ unit 29 files / 190 tests passed, golden 7/7, gate passed, build OK.
   onset checks cover only ayah-initial words at 10 ms resolution.
 - QF timelines can still downgrade to "Estimated timing" via the strict
   word-window validator (observed: reciter 97 badge after selection,
-  duration loaded). Pre-existing, outside the listed items, not fixed.
+  duration loaded). STEP 1 tolerates 1.5 s lead / 0.5 s tail, but the
+  validator's remaining strictness may still downgrade some QF
+  timelines; re-check reciter 97 in the browser before claiming fixed.
 - Line-balance ratio < 1.35: proven on samples only, not all 6,236 verses.
 - Font subsetting experiment: not done (outside this task list).
 - Golden `UPDATE_LOG.md` starts with this pass; the Phases 0–2 rewrite
