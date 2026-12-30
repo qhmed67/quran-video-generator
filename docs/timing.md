@@ -1,9 +1,12 @@
 # Word timing data & layout
 
-Implements Phases 0–2 of the timing-and-layout plan: a scoring harness,
-a safe-area layout system, and bundled word-level timing for
-Muhammad Al-Luhaidan. Phases 3+ (CTC alignment bake-off, Qatami) are
-not implemented here.
+Implements Phases 0–3 (data-only) of the timing-and-layout plan: a
+scoring harness, a safe-area layout system, and bundled word-level
+timing for 12 reciters (CC0 Al-Luhaidan + 11 CC-BY quran-align
+reciters). **No aligner runs in this project**: there is no torch,
+torchaudio, transformers, or onnx dependency, no model weight
+download, and no local transcription or inference. Timing comes only
+from published datasets and APIs.
 
 ## Layout (`src/render/layoutFrame.ts`, `src/render/layout.ts`)
 
@@ -45,7 +48,17 @@ it is hotlinked at the recorded provider URL through the existing proxy.
 
 Client: `src/data/localTimings.ts` + a local branch in `resolveTiming`.
 Local reciters list first in the dropdown; ayahs flagged `needs_review`
-degrade to verse-level timing for that ayah alone. QF behaviour is
+degrade to verse-level timing for that ayah alone. In `reconcileWords`
+(`src/data/timelineBuilder.ts`), missing words are never padded with
+`0,0` and extra words are never truncated: any count or index mismatch
+rejects the ayah outright, drops its word timing, and records the
+reason in `timeline.meta.rejectedAyahs` (e.g.
+`"36:12 rejected: 13 tokens in file, 14 in canonical text"`).
+
+Granularity (`TimingGranularity` in `@qvg/core`) has four values:
+`'word' | 'ayah' | 'estimated' | 'no-word-timing'`. Reciters or chapters
+without word timing data resolve to `'no-word-timing'` (studio badge:
+`"No word timing"`) — never to `'estimated'`. QF behaviour is
 unchanged otherwise.
 
 ## Scoring harness (`tools/timing/`)
@@ -75,7 +88,8 @@ there with the evidence. Duration gate unchanged.
 
 - Source: `its3li/quran-word-timings`, licence CC0-1.0 (source claim),
   method external forced alignment; audio mp3quran `muhammad-luhaidan/r1`
-  (id 107). 114 files, 77,429 word timings, ~2.4 MB JSON.
+  (id 107). 114 files, 77,383 word timings (measured from
+  `public/data/reciters/muhammad-al-luhaidan/manifest.json`), ~2.4 MB JSON.
 - Measured at ingest: M1 and M2 = 1.000 on surahs 1, 36, 112 (94/94
   ayahs after dedupe, matching the plan's hand count); full table in
   `public/data/reciters/muhammad-al-luhaidan/REPORT.md`. All scores are
@@ -94,14 +108,39 @@ there with the evidence. Duration gate unchanged.
 
 ## Word timing by reciter (honest table)
 
-| Reciter | Surahs covered | Timing source | Licence | Attribution | Boundary check (measured) |
-|---|---|---|---|---|---|
-| Muhammad Al-Luhaidan (bundled) | 114/114 | its3li/quran-word-timings (upstream forced alignment) | CC0-1.0 (source's dedication) | None required (CC0); source credited in every file's `license.source` | `python3 tools/timing/check-boundary.py <036.mp3> 4180` → offset 0 ms (36:1 word 1); 10300 → +30 ms (36:2); 13720 → +30 ms (36:3); 001.mp3 @5400 → 0 ms. 10 ms frames, pause→speech onsets only |
-| QF chapter reciters (14 listed live, e.g. Mishary Rashid Alafasy) | Per-surah via API, not bundled | Quran Foundation v4 `chapter_recitations` via **Route B: `api.quran.com/api/v4`** (chosen over the authenticated host, which returns HTTP 400 `Missing required authentication headers` with no credentials — measured; `VITE_QF_API_BASE` can still override to it) | UNKNOWN — not named in API responses measured 2026-12-30; streamed at runtime, never redistributed | UNKNOWN | Mishari 1:2 word 1: expected 6025 ms, detected onset 6180 ms (offset +155 ms), same tool on the provider MP3 |
+No aligner runs in this project. Word timing exists only where a
+published dataset or API provides it.
 
-No other reciter ships bundled timing data. A reciter is not added
-until its timing licence can be named; QF rows above exist only as
-live API selections, so no licence is claimed for them here.
+| Reciter | Word timing exists? | Source | Licence | Fetch date |
+|---|---|---|---|---|
+| Abdul Basit Abdul Samad (Mujawwad) (`abdul-basit-mujawwad`) | Yes (114/114 surahs, 64,685 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Abdul Basit Abdul Samad (Murattal) (`abdul-basit-murattal`) | Yes (114/114 surahs, 76,620 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Abu Bakr al-Shatri (`abu-bakr-al-shaatri`) | Yes (114/114 surahs, 76,289 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Hani ar-Rifai (`hani-ar-rifai`) | Yes (114/114 surahs, 76,340 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Mahmoud Khalil Al-Husary (`husary`) | Yes (114/114 surahs, 76,763 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Mahmoud Khalil Al-Husary (Muallim) (`husary-muallim`) | Yes (114/114 surahs, 76,472 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Mishari Rashid al-`Afasy (`alafasy`) | Yes (114/114 surahs, 76,325 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Mohammad al-Tablaway (`mohammad-al-tablaway`) | Yes (114/114 surahs, 75,974 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Mohammed Al-Lohaidan (`muhammad-al-luhaidan`) | Yes (114/114 surahs, 77,383 words) | `its3li/quran-word-timings` | CC0-1.0 (source dedication) | 2026-12-30 |
+| Muhammad Siddiq al-Minshawi (Mujawwad) (`minshawy-mujawwad`) | Yes (114/114 surahs, 65,203 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Muhammad Siddiq al-Minshawi (Murattal) (`minshawy-murattal`) | Yes (114/114 surahs, 76,241 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Saood ash-Shuraym (`saood-ash-shuraym`) | Yes (114/114 surahs, 76,395 words) | `cpfair/quran-align` (release-2016-11-24) | CC-BY-4.0 | 2026-12-30 |
+| Abdurrahmaan as-Sudais (`cpfair/quran-align`) | No (skipped: file in 2016-11-24 release is a crash dump, not valid JSON) | `cpfair/quran-align` | CC-BY-4.0 | 2026-12-30 |
+| QF chapter reciters (14 listed live via Route B, e.g. Mishary Rashid Alafasy) | Yes (per-surah via API; not bundled) | `api.quran.com/api/v4` `chapter_recitations` (Route B, no auth) | UNKNOWN — not named in API responses measured | 2026-12-30 (live) |
+| Reciters with no word segments in API / local data (e.g. Qatami / unaligned reciters) | No (`no-word-timing`) | None | N/A | N/A |
+
+Boundary checks (10 ms frames, pause→speech onsets only,
+`tools/timing/check-boundary.py`):
+
+- Al-Luhaidan: `036.mp3 @4180` → offset 0 ms (36:1 word 1); `@10300` → +30 ms (36:2); `@13720` → +30 ms (36:3); `001.mp3 @5400` → 0 ms.
+- QF Mishari 1:2 word 1: expected 6025 ms, detected onset 6180 ms (offset +155 ms) on the provider MP3.
+
+Attribution for `cpfair/quran-align` rows: `Word timings by Collin Fair (quran-align), CC-BY-4.0`
+(recorded in each file's `license.attribution`). Details on the ship
+guard and Qatami out-of-scope note are in [`docs/reciters.md`](reciters.md).
+No reciter is added until its timing licence can be named; QF rows
+above exist only as live API selections, so no licence is claimed for
+them here.
 
 ## Adding a reciter
 

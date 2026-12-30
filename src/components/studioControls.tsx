@@ -53,6 +53,7 @@ export const GRANULARITY_LABEL: Record<TimingGranularity, string> = {
   word: 'Word timing',
   ayah: 'Ayah timing',
   estimated: 'Estimated timing',
+  'no-word-timing': 'No word timing',
 };
 
 /** Resolver warnings are internal codes; the studio speaks in sentences. */
@@ -63,6 +64,8 @@ const WARNING_COPY: Record<string, string> = {
     'This reciter has no chapter audio for this surah.',
   'no verified timing source; captions are estimated':
     'Caption timing is estimated rather than taken from a verified timing source.',
+  'no word timing data available; captions have no word timing':
+    'No word timing data is available for this reciter; nothing is estimated.',
 };
 
 function buildNotice(warnings: string[], hasAudio: boolean): string | null {

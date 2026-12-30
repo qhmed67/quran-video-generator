@@ -181,13 +181,15 @@ function resolutionFromChapter(
   }
 
   return {
-    granularity: hasSegments ? 'word' : 'ayah',
+    granularity: hasSegments ? 'word' : 'no-word-timing',
     sourceChain: hasSegments ? [sourceChainWord] : [sourceChainAyah],
     perVerse,
     wordSegments: hasSegments ? wordSegments : null,
     audioUrl: proxiedUrl(chapter.audioUrl),
     clipStartOffsetSeconds: msToSeconds(clipStartMs),
-    warnings,
+    warnings: hasSegments
+      ? warnings
+      : [...warnings, 'no word timing data available; captions have no word timing'],
   };
 }
 
@@ -220,7 +222,7 @@ export async function resolveTiming(req: {
       );
       if (resolution) return resolution;
     }
-    return estimatedResolution(range, [
+    return noWordTimingResolution([
       `Bundled timing data for this reciter was unavailable for surah ${range.surah}.`,
     ]);
   }
@@ -251,31 +253,22 @@ export async function resolveTiming(req: {
     }
   }
 
-  return estimatedResolution(range, warnings);
+  return noWordTimingResolution(warnings);
 }
 
-function estimatedResolution(range: VerseRange, warnings: string[]): TimingResolution {
+/**
+ * Resolution when no word timing exists. Nothing without word data may
+ * reach an estimated path: we do not invent 4-second verse windows or
+ * claim precision we do not have.
+ */
+function noWordTimingResolution(warnings: string[]): TimingResolution {
   return {
-    granularity: 'estimated',
-    sourceChain: ['estimated:even-split'],
-    perVerse: estimatePerVerse(range),
+    granularity: 'no-word-timing',
+    sourceChain: ['no-word-timing'],
+    perVerse: [],
     wordSegments: null,
     audioUrl: '',
     clipStartOffsetSeconds: 0,
-    warnings: [...warnings, 'no verified timing source; captions are estimated'],
+    warnings: [...warnings, 'no word timing data available; captions have no word timing'],
   };
-}
-
-function estimatePerVerse(range: VerseRange): {
-  verseKey: string;
-  startSeconds: number;
-  endSeconds: number;
-}[] {
-  const count = range.to - range.from + 1;
-  const perVerseSeconds = 4;
-  return Array.from({ length: count }, (_, i) => ({
-    verseKey: `${range.surah}:${range.from + i}`,
-    startSeconds: i * perVerseSeconds,
-    endSeconds: (i + 1) * perVerseSeconds,
-  }));
 }

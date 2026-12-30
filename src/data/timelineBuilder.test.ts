@@ -19,6 +19,153 @@ describe('reconcileWords', () => {
     expect(reconcileWords('ق ۝١', [])).toBeNull();
     expect(reconcileWords('ق ۝١', [{ index: 0, startSeconds: 1, endSeconds: 0 }])).toBeNull();
   });
+
+  // Reject, do not repair: the Uthmani text is canonical. A timing file
+  // whose token count differs from the text is rejected outright, never
+  // padded with 0,0 placeholders or truncated to fit.
+  it('rejects an ayah when one word is missing from the timing file', () => {
+    // Canonical 36:12 tokenises to 14 words with the app tokenizer (the
+    // ۚ token is stripped). A file carrying 13 segments is one word short.
+    const text = 'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const segs = Array.from({ length: 13 }, (_, i) => ({
+      index: i,
+      startSeconds: i * 0.5,
+      endSeconds: i * 0.5 + 0.4,
+    }));
+    const out = reconcileWords(text, segs);
+    expect(out).toBeNull();
+  });
+
+  it('rejects an ayah when one word is extra in the timing file', () => {
+    const text =
+      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const segs = Array.from({ length: 15 }, (_, i) => ({
+      index: i,
+      startSeconds: i * 0.5,
+      endSeconds: i * 0.5 + 0.4,
+    }));
+    expect(reconcileWords(text, segs)).toBeNull();
+  });
+
+  it('rejects an ayah when a segment index is missing even if the count matches', () => {
+    // 14 segments, but indices run 1..14 — index 0 has no timing. Padding
+    // it with 0,0 would claim precision that does not exist.
+    const text =
+      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const segs = Array.from({ length: 14 }, (_, k) => ({
+      index: k + 1,
+      startSeconds: k * 0.5,
+      endSeconds: k * 0.5 + 0.4,
+    }));
+    expect(reconcileWords(text, segs)).toBeNull();
+  });
+
+  it('keeps a correctly-counted ayah unchanged, with every segment intact', () => {
+    const text =
+      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const segs = Array.from({ length: 14 }, (_, i) => ({
+      index: i,
+      startSeconds: i * 0.5,
+      endSeconds: i * 0.5 + 0.4,
+    }));
+    const out = reconcileWords(text, segs);
+    expect(out).not.toBeNull();
+    expect(out).toHaveLength(14);
+    expect(out!.map((w) => w.index)).toEqual(segs.map((s) => s.index));
+    expect(out!.map((w) => [w.startSeconds, w.endSeconds])).toEqual(
+      segs.map((s) => [s.startSeconds, s.endSeconds]),
+    );
+  });
+});
+
+describe('buildTimeline rejection reasons', () => {
+  it('records a rejection reason naming the ayah and both token counts when a word is missing', async () => {
+    const text =
+      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    stubQfFetch({
+      '/quran/verses/uthmani': { verses: [{ verse_key: '36:12', text_uthmani: text }] },
+    });
+    try {
+      const segs = Array.from({ length: 13 }, (_, i) => ({
+        index: i,
+        startSeconds: i * 0.5,
+        endSeconds: i * 0.5 + 0.4,
+      }));
+      const tl = await buildTimeline(
+        {
+          range: { surah: 36, from: 12, to: 12 },
+          reciterId: 'test',
+          captions: {
+            uthmani: true,
+            translation: { enabled: false, translationId: 85, language: 'en' },
+          },
+        },
+        {
+          granularity: 'word',
+          sourceChain: ['local:test:word'],
+          perVerse: [{ verseKey: '36:12', startSeconds: 0, endSeconds: 7 }],
+          wordSegments: { '36:12': segs },
+          audioUrl: 'https://example/036.mp3',
+          clipStartOffsetSeconds: 0,
+          warnings: [],
+        },
+      );
+      expect(tl.verses[0]?.words).toBeNull();
+      expect(tl.meta.granularity).toBe('ayah');
+      expect(tl.meta.rejectedAyahs).toEqual([
+        {
+          verseKey: '36:12',
+          reason: '36:12 rejected: 13 tokens in file, 14 in canonical text',
+        },
+      ]);
+    } finally {
+      unstubQfFetch();
+    }
+  });
+
+  it('records a rejection reason naming both counts when a word is extra', async () => {
+    const text =
+      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    stubQfFetch({
+      '/quran/verses/uthmani': { verses: [{ verse_key: '36:12', text_uthmani: text }] },
+    });
+    try {
+      const segs = Array.from({ length: 15 }, (_, i) => ({
+        index: i,
+        startSeconds: i * 0.5,
+        endSeconds: i * 0.5 + 0.4,
+      }));
+      const tl = await buildTimeline(
+        {
+          range: { surah: 36, from: 12, to: 12 },
+          reciterId: 'test',
+          captions: {
+            uthmani: true,
+            translation: { enabled: false, translationId: 85, language: 'en' },
+          },
+        },
+        {
+          granularity: 'word',
+          sourceChain: ['local:test:word'],
+          perVerse: [{ verseKey: '36:12', startSeconds: 0, endSeconds: 8 }],
+          wordSegments: { '36:12': segs },
+          audioUrl: 'https://example/036.mp3',
+          clipStartOffsetSeconds: 0,
+          warnings: [],
+        },
+      );
+      expect(tl.verses[0]?.words).toBeNull();
+      expect(tl.meta.granularity).toBe('ayah');
+      expect(tl.meta.rejectedAyahs).toEqual([
+        {
+          verseKey: '36:12',
+          reason: '36:12 rejected: 15 tokens in file, 14 in canonical text',
+        },
+      ]);
+    } finally {
+      unstubQfFetch();
+    }
+  });
 });
 
 describe('validateTimeline', () => {

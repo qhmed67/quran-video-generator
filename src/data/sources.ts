@@ -65,7 +65,7 @@ export async function fetchQfChapterAudio(
     return data.audio_file;
   } catch (err) {
     // Not silent: logged with the upstream body, and resolveTiming turns
-    // the null into a user-visible warning + estimated fallback.
+    // the null into a user-visible warning + no-word-timing fallback.
     console.warn(
       `chapter audio unavailable for reciter ${reciterId} surah ${chapter}: ${(err as Error).message}`,
     );

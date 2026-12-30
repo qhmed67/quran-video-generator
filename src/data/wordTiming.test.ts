@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GRANULARITY_LABEL } from '../components/studioControls';
 import { clearLocalTimingsCache } from './localTimings';
 import {
   clearReciterCatalogCache,
   fetchReciterCatalog,
   markNoWordTiming,
   probeWordTiming,
+  resolveTiming,
 } from './resolver';
+import { buildTimeline } from './timelineBuilder';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -134,5 +137,148 @@ describe('word-timing evidence (proven by fetch, never guessed)', () => {
     // A 'word' verdict never overwrites the proven mark.
     markNoWordTiming('161', { status: 'word' });
     expect(catalog.options.find((o) => o.id === '161')?.wordTiming?.status).toBe('none');
+  });
+});
+
+describe('no-word-timing granularity (never estimated)', () => {
+  const UTHMANI_36_1 = {
+    verses: [{ verse_key: '36:1', text_uthmani: 'يسٓ' }],
+  };
+
+  it('resolves a reciter with no word segments to no-word-timing', async () => {
+    stubFetch({
+      '/data/reciters/index.json': () => json(CATALOG),
+      '/resources/chapter_reciters': () =>
+        json({ reciters: [{ id: 161, name: 'Khalifah Al Tunaiji', style: { name: 'Murattal' } }] }),
+      '/chapter_recitations/161/36': () =>
+        json({
+          audio_file: {
+            id: 161,
+            chapter_id: 36,
+            audio_url: 'https://example/036.mp3',
+            timestamps: [
+              { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: null },
+            ],
+          },
+        }),
+      '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+    });
+    const timing = await resolveTiming({ reciterId: '161', surah: 36, verses: [1, 1] });
+    expect(timing.granularity).toBe('no-word-timing');
+    expect(timing.wordSegments).toBeNull();
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: 1, to: 1 },
+        reciterId: '161',
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
+      },
+      timing,
+    );
+    expect(timeline.meta.granularity).toBe('no-word-timing');
+    expect(timeline.meta.granularity).not.toBe('estimated');
+  });
+
+  it('never yields an estimated timeline for any reciter without word data', async () => {
+    const cases: { name: string; reciterId: string; routes: Record<string, () => Response> }[] = [
+      {
+        name: 'local chapter missing',
+        reciterId: 'muhammad-al-luhaidan',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/data/reciters/muhammad-al-luhaidan/chapter/036.json': () => json({}, 404),
+          '/resources/chapter_reciters': () => json({ reciters: [] }),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+      {
+        name: 'local empty timestamps',
+        reciterId: 'muhammad-al-luhaidan',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/data/reciters/muhammad-al-luhaidan/chapter/036.json': () =>
+            json({ schema: 'qvg.timing.v1', surah: 36, audio_url: 'https://example/036.mp3', timestamps: [] }),
+          '/resources/chapter_reciters': () => json({ reciters: [] }),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+      {
+        name: 'local timestamps without segments',
+        reciterId: 'muhammad-al-luhaidan',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/data/reciters/muhammad-al-luhaidan/chapter/036.json': () =>
+            json({
+              schema: 'qvg.timing.v1',
+              surah: 36,
+              audio_url: 'https://example/036.mp3',
+              timestamps: [{ verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [] }],
+            }),
+          '/resources/chapter_reciters': () => json({ reciters: [] }),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+      {
+        name: 'QF chapter audio unavailable',
+        reciterId: '161',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/resources/chapter_reciters': () =>
+            json({ reciters: [{ id: 161, name: 'Test QF', style: { name: 'Murattal' } }] }),
+          '/chapter_recitations/161/36': () => json({ message: 'not found' }, 404),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+      {
+        name: 'QF empty timestamps',
+        reciterId: '161',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/resources/chapter_reciters': () =>
+            json({ reciters: [{ id: 161, name: 'Test QF', style: { name: 'Murattal' } }] }),
+          '/chapter_recitations/161/36': () =>
+            json({
+              audio_file: { id: 161, chapter_id: 36, audio_url: 'https://example/036.mp3', timestamps: [] },
+            }),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+      {
+        name: 'unknown non-numeric reciter',
+        reciterId: 'qatami',
+        routes: {
+          '/data/reciters/index.json': () => json(CATALOG),
+          '/resources/chapter_reciters': () => json({ reciters: [] }),
+          '/quran/verses/uthmani': () => json(UTHMANI_36_1),
+        },
+      },
+    ];
+
+    for (const c of cases) {
+      stubFetch(c.routes);
+      const timing = await resolveTiming({ reciterId: c.reciterId, surah: 36, verses: [1, 1] });
+      expect(timing.granularity, c.name).toBe('no-word-timing');
+      expect(timing.granularity, c.name).not.toBe('estimated');
+      expect(timing.sourceChain, c.name).not.toContain('estimated:even-split');
+      const timeline = await buildTimeline(
+        {
+          range: { surah: 36, from: 1, to: 1 },
+          reciterId: c.reciterId,
+          captions: {
+            uthmani: true,
+            translation: { enabled: false, translationId: 85, language: 'en' },
+          },
+        },
+        timing,
+      );
+      expect(timeline.meta.granularity, c.name).toBe('no-word-timing');
+      expect(timeline.meta.granularity, c.name).not.toBe('estimated');
+    }
+  });
+
+  it('labels no-word-timing as "No word timing" in studio controls', () => {
+    expect((GRANULARITY_LABEL as Record<string, string>)['no-word-timing']).toBe('No word timing');
   });
 });

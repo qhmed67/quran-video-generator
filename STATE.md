@@ -233,3 +233,93 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
 - Font subsetting experiment: not done (outside this task list).
 - Golden `UPDATE_LOG.md` starts with this pass; the Phases 0–2 rewrite
   predates the log (documented retroactively in `baselines/README.md`).
+
+## Phase 3 data-only: reject-do-not-repair, no-word-timing, docs
+
+### 1. Reject, do not repair — DONE
+
+- Status: DONE. Tag: CHOSEN (rule) + MEASURED (tests).
+- Removed the `startSeconds: 0, endSeconds: 0` padding path in
+  `src/data/timelineBuilder.ts` (`reconcileWords`). Any count mismatch,
+  duplicate index, missing index, or non-positive duration returns `null`.
+  Added `canonicalTokenCount` and `tokenCountRejectionReason`
+  (format: `"36:12 rejected: 13 tokens in file, 14 in canonical text"` —
+  note: canonical `36:12` tokenizes to 14 words with the app tokenizer
+  because `ۚ` is stripped, not 15).
+- `buildTimeline` keeps the verse window, sets `words: null`, degrades
+  `'word'` granularity to `'ayah'`, and records the rejection reason on
+  `timeline.meta.rejectedAyahs` (optional field added to
+  `packages/core/src/timeline.ts` and `docs/schemas/caption-timeline.json`).
+  When segment count equals canonical count but indices are invalid or
+  non-contiguous, the reason is
+  `"<verseKey> rejected: invalid or non-contiguous word segments"`.
+- Red-first proof, MEASURED:
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npx vitest run src/data/timelineBuilder.test.ts`
+  → 19 passed (including 4 `reconcileWords` rejection/unchanged tests
+  and 2 `buildTimeline rejection reasons` tests).
+- Known red pre-existing test (NOT edited, per rule):
+  `src/data/textIntegrity.test.ts > Quranic text integrity > keeps the word tokens of a recorded Al-Fatihah verse in order`
+  fails at line 60 (`expected null not to be null`) because it supplies
+  only 2 segments for the 4-word verse `بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ`,
+  relying on the removed `0,0` padding path. Left red for user review.
+
+### 2. "No word timing" granularity — DONE
+
+- Status: DONE. Tag: CHOSEN (design) + MEASURED (tests).
+- Added `'no-word-timing'` as the fourth `TimingGranularity` value in
+  `packages/core/src/timeline.ts`, added to
+  `docs/schemas/caption-timeline.json` (`granularity.enum` and
+  `words.description`), and added optional `granularity` to
+  `CanonicalChapterFile` in `tools/timing/schema.ts`.
+- Replaced `estimatedResolution` in `src/data/resolver.ts` with
+  `noWordTimingResolution` (`granularity: 'no-word-timing'`,
+  `sourceChain: ['no-word-timing']`, `perVerse: []`, `wordSegments: null`,
+  `audioUrl: ''`). When a chapter has timestamps but zero word segments
+  in range, `resolutionFromChapter` returns `granularity: 'no-word-timing'`
+  with real ayah windows and audio preserved. Nothing without word data
+  can reach the estimated path.
+- Updated `GRANULARITY_LABEL` and `WARNING_COPY` in
+  `src/components/studioControls.tsx` (`'no-word-timing': 'No word timing'`)
+  and rendered `<span className="badge badge--warn">No word timing</span>`
+  in `src/App.tsx` stage head.
+- Red-first proof, MEASURED:
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npx vitest run src/data/wordTiming.test.ts`
+  → 8 passed (all 3 new tests failed red before implementation:
+  `resolves a reciter with no word segments to no-word-timing`,
+  `never yields an estimated timeline for any reciter without word data`,
+  `labels no-word-timing as "No word timing" in studio controls`).
+
+### 3. Docs (`docs/timing.md`, `STATE.md`) — DONE
+
+- Status: DONE. Tag: MEASURED.
+- `docs/timing.md` now lists all 12 bundled reciters (exact counts from
+  `public/data/reciters/*/manifest.json`), Sudais (skipped crash dump),
+  QF live API reciters (licence UNKNOWN), and reciters without word
+  segments (`no-word-timing`), with source, licence, and fetch date,
+  plus an explicit statement that no aligner runs in this project.
+- No ML/aligner dependency check, MEASURED:
+  `grep -rnE "torch|torchaudio|transformers|onnx" package.json packages/*/package.json`
+  → `NONE FOUND`.
+
+### 4. Verification — MEASURED
+
+- Unit suite:
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npm run test:unit`
+  → 32 passed, 1 failed (33 files); 226 passed, 1 failed (227 tests).
+  The single failure is the pre-existing `src/data/textIntegrity.test.ts:60`
+  noted under item 1 (left red, not edited).
+- Typecheck:
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npm run typecheck`
+  → exit 0 (`tsc --noEmit`).
+- Production build:
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && npm run build`
+  → built in 302ms (`dist/assets/index-CM6wzglB.js 462.76 kB`).
+- Golden browser tests:
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && CHROME_PATH=/usr/bin/google-chrome npm run test:browser`
+  → All 7 golden shots passed (changed=0, maxDiff=0).
+- Phase 4 style-editing gate (NOT edited, left red):
+  `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && CHROME_PATH=/usr/bin/google-chrome npm run test:gate`
+  → 2 gate check(s) failed (`FAIL layout index is built for the visible ayah`,
+  `FAIL gate — no layout index`). Pre-existing mismatch between the gate's
+  QF stub (3 verses, `[start, end, idx]` segments) and the 12 bundled local
+  reciters now listed first in `public/data/reciters/index.json`.
