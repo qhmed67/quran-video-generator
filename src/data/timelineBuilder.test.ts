@@ -114,6 +114,38 @@ describe('validateTimeline', () => {
     expect(issues.map((i) => i.message)).toContain('gap between verse windows');
   });
 
+  it('flags an overlap: verse 2 starting 300 ms before verse 1 ends', () => {
+    // Overlaps are violations independent of the gap tolerance: a verse
+    // starting before its predecessor ends is a downgrade, not an
+    // absorbed gap. Contrast the 260 ms gap test above, which stays
+    // word-granularity. The overlap message is what buildTimeline
+    // turns into 'estimated' via validateTimeline.
+    const issues = validateTimeline(
+      timelineWith([
+        {
+          verseKey: '36:1',
+          ayahNumber: 1,
+          startSeconds: 0,
+          endSeconds: 4.33,
+          uthmani: 'يس',
+          translation: '',
+          words: [{ index: 0, text: 'يس', startSeconds: 0, endSeconds: 4.33 }],
+        },
+        {
+          verseKey: '36:2',
+          ayahNumber: 2,
+          startSeconds: 4.03,
+          endSeconds: 9.45,
+          uthmani: 'وَذِى',
+          translation: '',
+          words: [{ index: 0, text: 'وَذِى', startSeconds: 4.03, endSeconds: 9.45 }],
+        },
+      ]),
+    );
+    expect(issues.map((i) => i.message)).toContain('verse windows overlap');
+    expect(issues.length).toBeGreaterThan(0);
+  });
+
   it('flags a word that falls outside its verse window', () => {
     const issues = validateTimeline(
       timelineWith([

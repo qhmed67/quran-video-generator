@@ -54,10 +54,18 @@ export function validateTimeline(t: CaptionTimeline): ValidationIssue[] {
     // has gaps of 260/160/10/80/130 ms between consecutive windows.
     // Absorb gaps up to VERSE_GAP_TOLERANCE_MS (2000 ms, the threshold
     // tools/timing/normalize.ts already uses) instead of rejecting
-    // them; a gap beyond that is still a downgrade. Overlaps and
-    // non-monotonic windows are still flagged above.
-    if (i > 0 && v.startSeconds - t.verses[i - 1].endSeconds > VERSE_GAP_TOLERANCE_MS / 1000) {
-      issues.push({ verseKey: v.verseKey, message: 'gap between verse windows' });
+    // them; a gap beyond that is still a downgrade.
+    // Overlaps are a separate, unconditional check: a verse starting
+    // more than 1 ms before the previous one ends is a violation,
+    // independent of the gap tolerance (the gap branch only fires on a
+    // positive gap). Non-monotonic windows are flagged above.
+    if (i > 0) {
+      const prevEnd = t.verses[i - 1].endSeconds;
+      if (v.startSeconds < prevEnd - 0.001) {
+        issues.push({ verseKey: v.verseKey, message: 'verse windows overlap' });
+      } else if (v.startSeconds - prevEnd > VERSE_GAP_TOLERANCE_MS / 1000) {
+        issues.push({ verseKey: v.verseKey, message: 'gap between verse windows' });
+      }
     }
     if (v.words) {
       wordVerseCount += 1;
