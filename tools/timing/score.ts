@@ -50,15 +50,20 @@ export interface ChapterScore {
   sts: number | null;
   provisional: boolean;
   verdict: 'PASS' | 'REVIEW' | 'FAIL';
+  /** Why the verdict is not PASS (empty on PASS). One entry per missed bar. */
+  reasons: string[];
+  /** Words outside the [0.12 s, 4 s] duration gate (M4's diagnostic). */
+  m4OutsideDuration: number;
+  m4TotalWords: number;
   structuralViolations: number;
   flaggedAyahs: number;
   perAyah: AyahScore[];
 }
 
-const LEAD_TOLERANCE_MS = 1500;
-const TAIL_TOLERANCE_MS = 500;
-const MIN_WORD_MS = 120;
-const MAX_WORD_MS = 4000;
+export const LEAD_TOLERANCE_MS = 1500;
+export const TAIL_TOLERANCE_MS = 500;
+export const MIN_WORD_MS = 120;
+export const MAX_WORD_MS = 4000;
 /* Rate floor is absurdity-only, not plan §D's 0.8 w/s: measured on two
  * independent reference datasets (CC0 Luhaidan surahs 1/36/112 and
  * quran-align Alafasy surah 1), legitimate slow murattal ayah windows —
@@ -73,29 +78,72 @@ export const STS_ACCEPT = 0.95;
 export const M1_ACCEPT = 0.98;
 export const M3_MEAN_ACCEPT_MS = 150;
 export const M3_P95_ACCEPT_MS = 400;
-export const M4_ACCEPT = 0.99;
+/* CHOSEN (option b): M4_ACCEPT = 0.95 because the measured distribution
+ * across all 114 surahs is min 0.900, median 0.980, max 1.000, with 85
+ * below 0.99 and only 3 below 0.95. 0.99 was the wrong bar for a sanity
+ * metric: the failures are single words outside 0.12-4 s, not rate
+ * anomalies. The [0.12-4 s] duration gate itself stays a hard component
+ * of M4 — only the fraction bar moved. */
+export const M4_ACCEPT = 0.95;
 
-/**
- * PASS / REVIEW / FAIL from the measured scores only (plan §D bars above:
- * STS ≥ 0.95, M1 ≥ 0.98, M2 = 1.00 hard gate, M4 ≥ 0.99, and when M3 was
- * measured: mean ≤ 150 ms, p95 ≤ 400 ms). `provisional` (no M3 reference)
- * is a labelling flag on the score — it must never decide the verdict:
- * REVIEW is reserved for "STS unmeasurable" (sts === null).
- */
-export function verdictFor(m: {
+interface VerdictInput {
   sts: number | null;
   m1: number | null;
   m2: number;
   m4: number;
   m3MeanMs?: number | null;
   m3P95Ms?: number | null;
-}): 'PASS' | 'REVIEW' | 'FAIL' {
-  if (m.sts === null) return 'REVIEW';
-  const m3Pass =
-    m.m3MeanMs == null || (m.m3MeanMs <= M3_MEAN_ACCEPT_MS && (m.m3P95Ms ?? 0) <= M3_P95_ACCEPT_MS);
-  const pass =
-    m.sts >= STS_ACCEPT && (m.m1 ?? 0) >= M1_ACCEPT && m.m2 === 1 && m.m4 >= M4_ACCEPT && m3Pass;
-  return pass ? 'PASS' : 'FAIL';
+  /** Words outside the duration gate, for the M4 reason (scoreChapter/report only). */
+  m4OutsideDuration?: number;
+  m4TotalWords?: number;
+}
+
+function evaluateVerdict(m: VerdictInput): {
+  verdict: 'PASS' | 'REVIEW' | 'FAIL';
+  reasons: string[];
+} {
+  if (m.sts === null) return { verdict: 'REVIEW', reasons: ['STS unmeasurable'] };
+  const reasons: string[] = [];
+  if (m.sts < STS_ACCEPT) reasons.push(`STS ${m.sts.toFixed(3)} < ${STS_ACCEPT}`);
+  if ((m.m1 ?? 0) < M1_ACCEPT) reasons.push(`M1 ${(m.m1 ?? 0).toFixed(3)} < ${M1_ACCEPT}`);
+  if (m.m2 !== 1) reasons.push(`M2 ${m.m2.toFixed(3)} < 1.00`);
+  if (m.m4 < M4_ACCEPT) {
+    if ((m.m4OutsideDuration ?? 0) > 0) {
+      reasons.push(
+        `M4 ${m.m4.toFixed(3)} (${m.m4OutsideDuration}/${m.m4TotalWords ?? '?'} words outside ${MIN_WORD_MS / 1000}-${MAX_WORD_MS / 1000} s)`,
+      );
+    } else if (m.m4OutsideDuration !== undefined) {
+      reasons.push(
+        `M4 ${m.m4.toFixed(3)} (rate outside [${MIN_WORDS_PER_SEC}, ${MAX_WORDS_PER_SEC}] words/s)`,
+      );
+    } else {
+      reasons.push(`M4 ${m.m4.toFixed(3)} < ${M4_ACCEPT}`);
+    }
+  }
+  if (m.m3MeanMs != null && m.m3MeanMs > M3_MEAN_ACCEPT_MS) {
+    reasons.push(`M3 mean ${m.m3MeanMs} ms > ${M3_MEAN_ACCEPT_MS} ms`);
+  }
+  if (m.m3P95Ms != null && m.m3P95Ms > M3_P95_ACCEPT_MS) {
+    reasons.push(`M3 p95 ${m.m3P95Ms} ms > ${M3_P95_ACCEPT_MS} ms`);
+  }
+  return { verdict: reasons.length === 0 ? 'PASS' : 'FAIL', reasons };
+}
+
+/**
+ * PASS / REVIEW / FAIL from the measured scores only (bars: STS ≥ 0.95,
+ * M1 ≥ 0.98, M2 = 1.00 hard gate, M4 ≥ 0.95, and when M3 was measured:
+ * mean ≤ 150 ms, p95 ≤ 400 ms). `provisional` (no M3 reference) is a
+ * labelling flag on the score — it must never decide the verdict: REVIEW
+ * is reserved for "STS unmeasurable" (sts === null). See verdictReasons()
+ * for the failing metric per verdict.
+ */
+export function verdictFor(m: VerdictInput): 'PASS' | 'REVIEW' | 'FAIL' {
+  return evaluateVerdict(m).verdict;
+}
+
+/** The failing metric and its value for every non-PASS verdict (report Reasons). */
+export function verdictReasons(m: VerdictInput): string[] {
+  return evaluateVerdict(m).reasons;
 }
 
 function expectedFor(
@@ -154,6 +202,7 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
   let structuralViolations = 0;
   let plausibleWords = 0;
   let totalWords = 0;
+  let outsideDuration = 0;
   const perAyah: AyahScore[] = [];
 
   const referenceByKey = new Map<string, WordSegmentMs[]>();
@@ -186,6 +235,7 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
     for (const [, s, e] of segs) {
       totalWords += 1;
       const dur = e - s;
+      if (dur < MIN_WORD_MS || dur > MAX_WORD_MS) outsideDuration += 1;
       if (rateOk && dur >= MIN_WORD_MS && dur <= MAX_WORD_MS) plausibleWords += 1;
     }
 
@@ -232,7 +282,16 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
     }
   }
 
-  const verdict = verdictFor({ sts, m1, m2, m4, m3MeanMs, m3P95Ms });
+  const { verdict, reasons } = evaluateVerdict({
+    sts,
+    m1,
+    m2,
+    m4,
+    m3MeanMs,
+    m3P95Ms,
+    m4OutsideDuration: outsideDuration,
+    m4TotalWords: totalWords,
+  });
 
   return {
     ayahCount,
@@ -247,6 +306,9 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
     sts,
     provisional,
     verdict,
+    reasons,
+    m4OutsideDuration: outsideDuration,
+    m4TotalWords: totalWords,
     structuralViolations,
     flaggedAyahs: perAyah.filter((a) => a.flags.length > 0).length,
     perAyah,

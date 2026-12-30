@@ -15,8 +15,10 @@ export interface ExportOptions {
 
 export interface ExportResult {
   blob: Blob;
+  /** Backwards-compatible alias: container === 'mp4'. */
   directMp4: boolean;
   hasAudio: boolean;
+  /** Container actually muxed — the download filename derives from this. */
   container: 'mp4' | 'webm';
 }
 

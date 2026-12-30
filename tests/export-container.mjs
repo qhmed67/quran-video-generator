@@ -55,9 +55,25 @@ try {
   await inputs.nth(1).fill('1');
   await inputs.nth(2).fill('4');
   await page.waitForTimeout(5000);
+  // The button must name the container the export will actually write
+  // (probed once on mount). Wait for the probed label, then click it.
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll('button')].some((b) =>
+        /^Export (MP4|WebM)$/.test(b.textContent?.trim() ?? ''),
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  const buttonLabel = await page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .find((b) => /^Export (MP4|WebM)$/.test(b.textContent?.trim() ?? ''))
+      ?.textContent?.trim(),
+  );
+  console.log('BUTTON', buttonLabel);
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 300000 }),
-    page.click('button:has-text("Export MP4")'),
+    page.click('button:has-text("Export")'),
   ]);
   copyFileSync(await download.path(), outFile);
   console.log('EXPORT suggested=', download.suggestedFilename(), 'saved=', outFile);
@@ -117,7 +133,18 @@ try {
     console.error('FAIL: no video stream');
     process.exit(1);
   }
-  console.log('PASS: valid codec/container pair');
+  // Button text and ffprobe must agree on the same run.
+  const buttonWantsMp4 = buttonLabel === 'Export MP4';
+  if (buttonWantsMp4 !== isMp4) {
+    console.error(`FAIL: button said "${buttonLabel}" but ffprobe found ${format}`);
+    process.exit(1);
+  }
+  const suggested = download.suggestedFilename();
+  if (suggested.endsWith('.mp4') !== isMp4 || suggested.endsWith('.webm') !== isWebm) {
+    console.error(`FAIL: suggested filename "${suggested}" does not match ${format}`);
+    process.exit(1);
+  }
+  console.log(`PASS: button, filename and ffprobe agree (${format})`);
 } finally {
   server.kill('SIGKILL');
 }

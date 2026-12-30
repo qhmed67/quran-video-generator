@@ -86,9 +86,12 @@ describe('formatReport verdicts (P0.3)', () => {
     } as unknown as ReciterManifest;
 
     const out = formatReport(manifest, [pass, fail]);
-    expect(out).toMatch(/\| 1 \| 1\.000\* \| 1\.000 \| 1\.000 \| — \| 0 \| PASS \|/);
-    expect(out).toMatch(/\| 2 \| 0\.958\* \| 1\.000 \| 1\.000 \| — \| 0 \| FAIL \|/);
+    expect(out).toMatch(/\| 1 \| 1\.000\* \| 1\.000 \| 1\.000 \| — \| 0 \| PASS \| — \|/);
+    // Every FAIL row carries a non-empty Reasons entry naming the failing bar.
+    expect(out).toMatch(
+      /\| 2 \| 0\.958\* \| 1\.000 \| 1\.000 \| — \| 0 \| FAIL \| M4 0\.500 \(1\/2 words outside 0\.12-4 s\) \|/,
+    );
     // Thresholds are written next to the numbers they came from.
-    expect(out).toContain('PASS = STS ≥ 0.95, M1 ≥ 0.98, M2 = 1.00, M4 ≥ 0.99');
+    expect(out).toContain('PASS = STS ≥ 0.95, M1 ≥ 0.98, M2 = 1.00, M4 ≥ 0.95');
   });
 });
