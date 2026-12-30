@@ -92,6 +92,17 @@ there with the evidence. Duration gate unchanged.
   author's claim; for anything commercial, get the reciter/provider's
   written permission. QUL data is not redistributed anywhere here.
 
+## Word timing by reciter (honest table)
+
+| Reciter | Surahs covered | Timing source | Licence | Attribution | Boundary check (measured) |
+|---|---|---|---|---|---|
+| Muhammad Al-Luhaidan (bundled) | 114/114 | its3li/quran-word-timings (upstream forced alignment) | CC0-1.0 (source's dedication) | None required (CC0); source credited in every file's `license.source` | `python3 tools/timing/check-boundary.py <036.mp3> 4180` → offset 0 ms (36:1 word 1); 10300 → +30 ms (36:2); 13720 → +30 ms (36:3); 001.mp3 @5400 → 0 ms. 10 ms frames, pause→speech onsets only |
+| QF chapter reciters (14 listed live, e.g. Mishary Rashid Alafasy) | Per-surah via API, not bundled | Quran Foundation v4 `chapter_recitations` (authenticated host, public-mirror fallback) | UNKNOWN — not named in API responses measured 2026-12-30; streamed at runtime, never redistributed | UNKNOWN | Mishari 1:2 word 1: expected 6025 ms, detected onset 6180 ms (offset +155 ms), same tool on the provider MP3 |
+
+No other reciter ships bundled timing data. A reciter is not added
+until its timing licence can be named; QF rows above exist only as
+live API selections, so no licence is claimed for them here.
+
 ## Adding a reciter
 
 1. Obtain word timings with a redistributable licence (CC0/CC-BY).
