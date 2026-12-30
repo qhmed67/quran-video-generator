@@ -143,4 +143,29 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
     expect(good.ok).toBe(true);
     expect(good.reason).toBeNull();
   });
+
+  it('subtracts measured trailing silence before judging the ±1.0 s gate', () => {
+    // Luhaidan surah 36 (MEASURED): timing 857.74s, audio 861.60s,
+    // terminal silence 2.91499s -> effective delta +0.94s -> within 1.0s.
+    const luhaidan = checkDurationMatch(857.74, 861.60, 1.0, { trailingSilenceSeconds: 2.91499 });
+    expect(luhaidan.ok).toBe(true);
+    expect(luhaidan.deltaSeconds).toBeCloseTo(3.86, 2);
+    expect(luhaidan.effectiveDeltaSeconds).toBeCloseTo(0.945, 3);
+    expect(luhaidan.trailingSilenceSeconds).toBeCloseTo(2.91499, 4);
+    // Alafasy surah 36 (MEASURED): timing 1058.262s, audio 1059.813878s,
+    // terminal silence 0.89966s -> effective delta +0.65s -> within 1.0s.
+    const alafasy = checkDurationMatch(1058.262, 1059.813878, 1.0, { trailingSilenceSeconds: 0.89966 });
+    expect(alafasy.ok).toBe(true);
+    expect(alafasy.effectiveDeltaSeconds).toBeCloseTo(0.65, 2);
+  });
+
+  it('still rejects a real mismatch even after subtracting terminal silence', () => {
+    // 9 s gap with only 0.9 s of measured terminal silence leaves 8.1 s
+    // of misalignment: the gate must still fail, and say so.
+    const bad = checkDurationMatch(1000.0, 1009.0, 1.0, { trailingSilenceSeconds: 0.9 });
+    expect(bad.ok).toBe(false);
+    expect(bad.effectiveDeltaSeconds).toBeCloseTo(8.1, 3);
+    expect(bad.reason).toContain('trailing silence 0.90s');
+    expect(bad.reason).toContain('effective delta +8.10s');
+  });
 });
