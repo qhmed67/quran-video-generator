@@ -8,6 +8,7 @@
  * score is marked `provisional`, and the verdict is REVIEW — a number that
  * was not measured is not a number.
  */
+import { LEAD_TOLERANCE_MS, TAIL_TOLERANCE_MS } from '../../packages/core/src/time.ts';
 import { dedupeSegments, ayahNumberOf } from './schema.ts';
 import type { ChapterTimestamp, WordSegmentMs } from './schema.ts';
 
@@ -60,8 +61,9 @@ export interface ChapterScore {
   perAyah: AyahScore[];
 }
 
-export const LEAD_TOLERANCE_MS = 1500;
-export const TAIL_TOLERANCE_MS = 500;
+/* LEAD_TOLERANCE_MS / TAIL_TOLERANCE_MS are shared with the app via
+ * @qvg/core (packages/core/src/time.ts) — imported, not redefined here,
+ * so the client and the harness cannot drift apart. */
 export const MIN_WORD_MS = 120;
 export const MAX_WORD_MS = 4000;
 /* Rate floor is absurdity-only, not plan §D's 0.8 w/s: measured on two

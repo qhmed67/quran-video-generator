@@ -31,8 +31,13 @@ function readJson<T>(relativePath: string): T {
 export const QF_FIXTURES = {
   reciters: readJson<QfRecitersResponse>('../fixtures/qf/chapter-reciters.en.json'),
   recitation: readJson<QfChapterRecitationResponse>('../fixtures/qf/chapter-recitation-7-1.json'),
+  /** Reciter 97, surah 36: verse windows are not contiguous (260 ms gap at 36:1 -> 36:2). */
+  recitation97_36: readJson<QfChapterRecitationResponse>(
+    '../fixtures/qf/chapter-recitation-97-36.json',
+  ),
   uthmani: {
     '1': readJson<QfUthmaniResponse>('../fixtures/qf/uthmani-1.json'),
+    '36': readJson<QfUthmaniResponse>('../fixtures/qf/uthmani-36.json'),
     '108': readJson<QfUthmaniResponse>('../fixtures/qf/uthmani-108.json'),
     '112': readJson<QfUthmaniResponse>('../fixtures/qf/uthmani-112.json'),
     '114': readJson<QfUthmaniResponse>('../fixtures/qf/uthmani-114.json'),
