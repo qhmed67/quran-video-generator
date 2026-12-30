@@ -10,8 +10,11 @@ export type { FontSet } from './fonts';
 export {
   clampSeconds,
   compareToWindow,
+  LEAD_TOLERANCE_MS,
   msToSeconds,
   secondsToMs,
+  TAIL_TOLERANCE_MS,
+  VERSE_GAP_TOLERANCE_MS,
   type WindowCompare,
 } from './time';
 export type {
