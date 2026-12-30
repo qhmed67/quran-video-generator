@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   audioUrlForSurah,
+  checkDurationMatch,
+  DURATION_TOLERANCE_SECONDS,
   MOSHAF_ID_BY_SLUG,
   resolveMoshafServer,
   verifyAudioUrl,
@@ -129,5 +131,16 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
     const report = await verifyBundledReciters('public/data/reciters', 1, stubFetch);
     expect(report.ok).toBe(false);
     expect(report.results.find((r) => r.slug === 'alafasy')?.status).toBe(404);
+  });
+
+  it('rejects a timing/audio duration mismatch of 9 s (tolerance 1.0 s, red-first)', () => {
+    expect(DURATION_TOLERANCE_SECONDS).toBe(1.0);
+    const bad = checkDurationMatch(1000.0, 1009.0);
+    expect(bad.ok).toBe(false);
+    expect(bad.deltaSeconds).toBeCloseTo(9.0, 3);
+    expect(bad.reason).toContain('9.00');
+    const good = checkDurationMatch(1000.0, 1000.8);
+    expect(good.ok).toBe(true);
+    expect(good.reason).toBeNull();
   });
 });

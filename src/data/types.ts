@@ -72,6 +72,8 @@ export interface QfChapterTimestamp {
 /** Canonical local chapter file (`qvg.timing.v1`), plan §C.1. */
 export interface LocalChapterFile {
   schema?: string;
+  granularity?: TimingGranularity;
+  wordTimingReason?: string | null;
   surah: number;
   audio_url: string;
   timestamps: QfChapterTimestamp[];

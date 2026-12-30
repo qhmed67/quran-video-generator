@@ -1,147 +1,43 @@
 {
   "reciters": [
     {
-      "slug": "abdul-basit-mujawwad",
-      "name": "Abdul Basit Abdul Samad (Mujawwad)",
-      "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
-      "mp3quranId": 51,
+      "slug": "muhammad-al-luhaidan",
+      "name": "Mohammed Al-Lohaidan",
+      "nameArabic": "محمد اللحيدان",
+      "mp3quranId": 107,
       "license": {
-        "id": "CC-BY-4.0",
-        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
-        "source": "cpfair/quran-align",
+        "id": "CC0-1.0",
+        "attribution": null,
+        "source": "its3li/quran-word-timings",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "abdul-basit-mujawwad/manifest.json",
-      "mp3quranMoshafId": 51,
+      "manifest": "muhammad-al-luhaidan/manifest.json",
+      "mp3quranMoshafId": 107,
       "audio": {
         "provider": "mp3quran",
-        "reciterId": 51,
-        "moshafId": 51,
-        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mojawwad",
-        "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/",
-        "verifiedSurah": 1,
-        "verifiedStatus": 200,
-        "verifiedAt": "2026-12-30"
-      }
-    },
-    {
-      "slug": "abdul-basit-murattal",
-      "name": "Abdul Basit Abdul Samad (Murattal)",
-      "nameArabic": "عبد الباسط عبد الصمد (مرتل)",
-      "mp3quranId": 51,
-      "license": {
-        "id": "CC-BY-4.0",
-        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
-        "source": "cpfair/quran-align",
-        "retrievedAt": "2026-12-30"
-      },
-      "manifest": "abdul-basit-murattal/manifest.json",
-      "mp3quranMoshafId": 53,
-      "audio": {
-        "provider": "mp3quran",
-        "reciterId": 51,
-        "moshafId": 53,
+        "reciterId": 107,
+        "moshafId": 107,
         "moshafName": "Rewayat Hafs A'n Assem - Murattal",
-        "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
+        "server": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/",
         "verifiedSurah": 1,
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
-      }
-    },
-    {
-      "slug": "abu-bakr-al-shaatri",
-      "name": "Abu Bakr al-Shatri",
-      "nameArabic": "أبو بكر الشاطري",
-      "mp3quranId": 4,
-      "license": {
-        "id": "CC-BY-4.0",
-        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
-        "source": "cpfair/quran-align",
-        "retrievedAt": "2026-12-30"
       },
-      "manifest": "abu-bakr-al-shaatri/manifest.json",
-      "mp3quranMoshafId": 4,
-      "audio": {
-        "provider": "mp3quran",
-        "reciterId": 4,
-        "moshafId": 4,
-        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
-        "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
-        "verifiedSurah": 1,
-        "verifiedStatus": 200,
-        "verifiedAt": "2026-12-30"
-      }
-    },
-    {
-      "slug": "hani-ar-rifai",
-      "name": "Hani ar-Rifai",
-      "nameArabic": "هاني الرفاعي",
-      "mp3quranId": 89,
-      "license": {
-        "id": "CC-BY-4.0",
-        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
-        "source": "cpfair/quran-align",
-        "retrievedAt": "2026-12-30"
-      },
-      "manifest": "hani-ar-rifai/manifest.json",
-      "mp3quranMoshafId": 89,
-      "audio": {
-        "provider": "mp3quran",
-        "reciterId": 89,
-        "moshafId": 89,
-        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
-        "server": "https://cdn.mp3quran.net/audio/hani-rifai/r1/",
-        "verifiedSurah": 1,
-        "verifiedStatus": 200,
-        "verifiedAt": "2026-12-30"
-      }
-    },
-    {
-      "slug": "husary",
-      "name": "Mahmoud Khalil Al-Husary",
-      "nameArabic": "محمود خليل الحصري",
-      "mp3quranId": 118,
-      "license": {
-        "id": "CC-BY-4.0",
-        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
-        "source": "cpfair/quran-align",
-        "retrievedAt": "2026-12-30"
-      },
-      "manifest": "husary/manifest.json",
-      "mp3quranMoshafId": 118,
-      "audio": {
-        "provider": "mp3quran",
-        "reciterId": 118,
-        "moshafId": 118,
-        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
-        "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/",
-        "verifiedSurah": 1,
-        "verifiedStatus": 200,
-        "verifiedAt": "2026-12-30"
-      }
-    },
-    {
-      "slug": "husary-muallim",
-      "name": "Mahmoud Khalil Al-Husary (Muallim)",
-      "nameArabic": "محمود خليل الحصري (معلم)",
-      "mp3quranId": 118,
-      "license": {
-        "id": "CC-BY-4.0",
-        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
-        "source": "cpfair/quran-align",
-        "retrievedAt": "2026-12-30"
-      },
-      "manifest": "husary-muallim/manifest.json",
-      "mp3quranMoshafId": 332,
-      "audio": {
-        "provider": "mp3quran",
-        "reciterId": 118,
-        "moshafId": 332,
-        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mo'lim",
-        "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/",
-        "verifiedSurah": 1,
-        "verifiedStatus": 200,
-        "verifiedAt": "2026-12-30"
+      "granularity": "word",
+      "wordTiming": {
+        "status": "word",
+        "kind": "measured",
+        "method": "external forced alignment (its3li/quran-word-timings CC0-1.0) matching mp3quran moshaf 107",
+        "reference": "onset checks via tools/timing/check-boundary.py: 036.mp3 @4180 (0ms), @10300 (+30ms), @13720 (+30ms); 001.mp3 @5400 (0ms). No full M3 word reference.",
+        "reason": null,
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 857.74,
+          "audioSeconds": 861.6,
+          "deltaSeconds": 3.86,
+          "deltaPercent": 0.45,
+          "checkedAt": "2026-12-30"
+        }
       }
     },
     {
@@ -166,6 +62,262 @@
         "verifiedSurah": 1,
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
+      },
+      "granularity": "word",
+      "wordTiming": {
+        "status": "word",
+        "kind": "derived",
+        "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=123) windows; scale min=0.5711 median=1.0188 max=3.6711",
+        "reference": "api.quran.com/api/v4/chapter_recitations/7/36 (cross-check only: scaled mean 212.0 ms / p95 974.0 ms; shift-only mean 157.8 ms / p95 855.0 ms; NOT verified)",
+        "reason": null,
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 1058.26,
+          "audioSeconds": 1059.81,
+          "deltaSeconds": 1.55,
+          "deltaPercent": 0.15,
+          "checkedAt": "2026-12-30"
+        }
+      }
+    },
+    {
+      "slug": "abdul-basit-mujawwad",
+      "name": "Abdul Basit Abdul Samad (Mujawwad)",
+      "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
+      "mp3quranId": 51,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "abdul-basit-mujawwad/manifest.json",
+      "mp3quranMoshafId": 51,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 51,
+        "moshafId": 51,
+        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mojawwad",
+        "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (1683.76s) does not match served mp3quran audio (2109.29s): delta +425.53s (+25.3%); per-ayah scale 0.503–2.162 (med 0.977). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 1683.76,
+          "audioSeconds": 2109.29,
+          "deltaSeconds": 425.53,
+          "deltaPercent": 25.3,
+          "checkedAt": "2026-12-30"
+        }
+      }
+    },
+    {
+      "slug": "abdul-basit-murattal",
+      "name": "Abdul Basit Abdul Samad (Murattal)",
+      "nameArabic": "عبد الباسط عبد الصمد (مرتل)",
+      "mp3quranId": 51,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "abdul-basit-murattal/manifest.json",
+      "mp3quranMoshafId": 53,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 51,
+        "moshafId": 53,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044–1.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 745.28,
+          "audioSeconds": 872.05,
+          "deltaSeconds": 126.77,
+          "deltaPercent": 17.0,
+          "checkedAt": "2026-12-30"
+        }
+      }
+    },
+    {
+      "slug": "abu-bakr-al-shaatri",
+      "name": "Abu Bakr al-Shatri",
+      "nameArabic": "أبو بكر الشاطري",
+      "mp3quranId": 4,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "abu-bakr-al-shaatri/manifest.json",
+      "mp3quranMoshafId": 4,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 4,
+        "moshafId": 4,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (778.64s) does not match served mp3quran audio (776.33s): delta -2.31s (-0.3%); total -0.3% looks close, but per-ayah scale is 0.704–1.356 (med 0.975, diff recording). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 778.64,
+          "audioSeconds": 776.33,
+          "deltaSeconds": -2.31,
+          "deltaPercent": -0.3,
+          "checkedAt": "2026-12-30"
+        }
+      }
+    },
+    {
+      "slug": "hani-ar-rifai",
+      "name": "Hani ar-Rifai",
+      "nameArabic": "هاني الرفاعي",
+      "mp3quranId": 89,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "hani-ar-rifai/manifest.json",
+      "mp3quranMoshafId": 89,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 89,
+        "moshafId": 89,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/hani-rifai/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (788.49s) does not match served mp3quran audio (864.08s): delta +75.59s (+9.6%); per-ayah scale 0.986–2.225 (med 1.008). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 788.49,
+          "audioSeconds": 864.08,
+          "deltaSeconds": 75.59,
+          "deltaPercent": 9.6,
+          "checkedAt": "2026-12-30"
+        }
+      }
+    },
+    {
+      "slug": "husary",
+      "name": "Mahmoud Khalil Al-Husary",
+      "nameArabic": "محمود خليل الحصري",
+      "mp3quranId": 118,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "husary/manifest.json",
+      "mp3quranMoshafId": 118,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 118,
+        "moshafId": 118,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (1188.37s) does not match served mp3quran audio (1430.63s): delta +242.26s (+20.4%); per-ayah scale 0.866–1.160 (med 1.018). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 1188.37,
+          "audioSeconds": 1430.63,
+          "deltaSeconds": 242.26,
+          "deltaPercent": 20.4,
+          "checkedAt": "2026-12-30"
+        }
+      }
+    },
+    {
+      "slug": "husary-muallim",
+      "name": "Mahmoud Khalil Al-Husary (Muallim)",
+      "nameArabic": "محمود خليل الحصري (معلم)",
+      "mp3quranId": 118,
+      "license": {
+        "id": "CC-BY-4.0",
+        "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
+        "source": "cpfair/quran-align",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "husary-muallim/manifest.json",
+      "mp3quranMoshafId": 332,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 118,
+        "moshafId": 332,
+        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mo'lim",
+        "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (1107.89s) does not match served mp3quran audio (1592.50s): delta +484.61s (+43.7%); per-ayah scale 0.580–1.271 (med 1.032). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 1107.89,
+          "audioSeconds": 1592.5,
+          "deltaSeconds": 484.61,
+          "deltaPercent": 43.7,
+          "checkedAt": "2026-12-30"
+        }
       }
     },
     {
@@ -190,30 +342,22 @@
         "verifiedSurah": 1,
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
-      }
-    },
-    {
-      "slug": "muhammad-al-luhaidan",
-      "name": "Mohammed Al-Lohaidan",
-      "nameArabic": "محمد اللحيدان",
-      "mp3quranId": 107,
-      "license": {
-        "id": "CC0-1.0",
-        "attribution": null,
-        "source": "its3li/quran-word-timings",
-        "retrievedAt": "2026-12-30"
       },
-      "manifest": "muhammad-al-luhaidan/manifest.json",
-      "mp3quranMoshafId": 107,
-      "audio": {
-        "provider": "mp3quran",
-        "reciterId": 107,
-        "moshafId": 107,
-        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
-        "server": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/",
-        "verifiedSurah": 1,
-        "verifiedStatus": 200,
-        "verifiedAt": "2026-12-30"
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (829.37s) does not match served mp3quran audio (896.53s): delta +67.16s (+8.1%); per-ayah scale 0.921–1.197 (med 1.055). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 829.37,
+          "audioSeconds": 896.53,
+          "deltaSeconds": 67.16,
+          "deltaPercent": 8.1,
+          "checkedAt": "2026-12-30"
+        }
       }
     },
     {
@@ -238,6 +382,22 @@
         "verifiedSurah": 1,
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (1514.45s) does not match served mp3quran audio (1904.38s): delta +389.93s (+25.7%); per-ayah scale 0.593–2.313 (med 1.064). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 1514.45,
+          "audioSeconds": 1904.38,
+          "deltaSeconds": 389.93,
+          "deltaPercent": 25.7,
+          "checkedAt": "2026-12-30"
+        }
       }
     },
     {
@@ -262,6 +422,22 @@
         "verifiedSurah": 1,
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (862.77s) does not match served mp3quran audio (952.67s): delta +89.90s (+10.4%); per-ayah scale 1.020–1.201 (med 1.060). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 862.77,
+          "audioSeconds": 952.67,
+          "deltaSeconds": 89.9,
+          "deltaPercent": 10.4,
+          "checkedAt": "2026-12-30"
+        }
       }
     },
     {
@@ -286,6 +462,22 @@
         "verifiedSurah": 1,
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
+      },
+      "granularity": "no-word-timing",
+      "wordTiming": {
+        "status": "no-word-timing",
+        "kind": "none",
+        "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+        "reference": null,
+        "reason": "Surah 36 timing (569.97s) does not match served mp3quran audio (617.20s): delta +47.23s (+8.3%); per-ayah scale 0.983–2.004 (med 1.028). Marked no-word-timing until derived and waveform-checked.",
+        "durationCheck": {
+          "surah": 36,
+          "timingSeconds": 569.97,
+          "audioSeconds": 617.2,
+          "deltaSeconds": 47.23,
+          "deltaPercent": 8.3,
+          "checkedAt": "2026-12-30"
+        }
       }
     }
   ]

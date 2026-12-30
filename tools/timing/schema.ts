@@ -21,6 +21,8 @@ export interface ChapterTimestamp {
   timestamp_to: number;
   segments: WordSegmentMs[] | null;
   flags?: string[];
+  /** Per-ayah scale factor when derived from ayat_timing (Part 2 Option B). */
+  scaleFactor?: number;
   /**
    * Verbatim flag strings from the upstream dataset's detail file.
    * Documented upstream meanings (its3li/quran-word-timings README):
@@ -97,6 +99,26 @@ export interface ExternalChapterFile {
   verse_timings: ChapterTimestamp[];
 }
 
+export interface DurationCheckMeta {
+  surah: number;
+  timingSeconds: number;
+  audioSeconds: number;
+  deltaSeconds: number;
+  deltaPercent: number;
+  checkedAt: string;
+}
+
+export interface WordTimingMeta {
+  status: 'word' | 'no-word-timing';
+  /** 'measured' = from a timing dataset matching this audio; 'derived' = scaled/shifted via ayat_timing; 'none' = no word timing claimed. */
+  kind: 'measured' | 'derived' | 'none';
+  method: string;
+  /** Reference dataset/check measured against, or null when unverified/derived. */
+  reference: string | null;
+  reason: string | null;
+  durationCheck?: DurationCheckMeta;
+}
+
 export interface VerifiedAudioSource {
   provider: 'mp3quran';
   reciterId: number;
@@ -116,6 +138,8 @@ export interface ReciterManifest {
   nameArabic?: string;
   mp3quranId: number | null;
   mp3quranMoshafId?: number | null;
+  granularity?: 'word' | 'ayah' | 'estimated' | 'no-word-timing';
+  wordTiming?: WordTimingMeta;
   audio?: VerifiedAudioSource;
   surahCount: number;
   wordCount: number;
@@ -140,6 +164,8 @@ export interface ReciterIndex {
     nameArabic?: string;
     mp3quranId: number | null;
     mp3quranMoshafId?: number | null;
+    granularity?: 'word' | 'ayah' | 'estimated' | 'no-word-timing';
+    wordTiming?: WordTimingMeta;
     audio?: VerifiedAudioSource;
     license: CanonicalChapterFile['license'];
     manifest: string;
