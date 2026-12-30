@@ -178,7 +178,8 @@ export function scoreChapter(file: ScorableChapter, opts: ScoreOptions = {}): Ch
     const flags = [...new Set([...(t.flags ?? []), ...problems])].sort();
     perAyah.push({ verseKey: t.verse_key, flags, structuralOk });
 
-    // M4: per-word duration in [0.12s, 4s] and ayah rate in [0.8, 6] words/s.
+    // M4: per-word duration in [0.12s, 4s] and ayah rate in [0.3, 6] words/s
+    // (floor recalibrated from the plan's 0.8 — see MIN_WORDS_PER_SEC note).
     const ayahSeconds = Math.max(0, (t.timestamp_to - t.timestamp_from) / 1000);
     const rate = ayahSeconds > 0 && segs.length > 0 ? segs.length / ayahSeconds : 0;
     const rateOk = rate >= MIN_WORDS_PER_SEC && rate <= MAX_WORDS_PER_SEC;
