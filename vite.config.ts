@@ -119,6 +119,20 @@ function devProxy(env: Record<string, string>): Plugin {
             }
           }
           const upstream = await fetch(target.toString(), { headers: upstreamHeaders });
+          if (!upstream.ok) {
+            const text = await upstream.text();
+            console.error(
+              `[api/proxy] upstream ${upstream.status} for ${target.toString()}: ${text.slice(0, 500)}`,
+            );
+            res.statusCode = upstream.status;
+            res.setHeader(
+              'Content-Type',
+              upstream.headers.get('content-type') ?? 'application/json',
+            );
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            res.end(text);
+            return;
+          }
           const body = upstream.body;
           if (!body) {
             res.statusCode = upstream.status;
