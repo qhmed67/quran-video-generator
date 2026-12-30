@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type CropAspect = '1:1' | '9:16';
+export type CropAspect = '1:1' | '9:16' | '4:5';
 
 export interface CropRect {
   x: number;
@@ -10,7 +10,7 @@ export interface CropRect {
 }
 
 function aspectValue(a: CropAspect): number {
-  return a === '9:16' ? 9 / 16 : 1;
+  return a === '9:16' ? 9 / 16 : a === '4:5' ? 4 / 5 : 1;
 }
 
 function initCrop(imgW: number, imgH: number, aspect: CropAspect): CropRect {
@@ -229,6 +229,13 @@ export default function CropModal({
               onClick={() => switchAspect('1:1')}
             >
               1:1
+            </button>
+            <button
+              type="button"
+              aria-pressed={aspect === '4:5'}
+              onClick={() => switchAspect('4:5')}
+            >
+              4:5
             </button>
           </div>
         </div>

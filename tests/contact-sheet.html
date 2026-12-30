@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Layout contact sheet</title>
+    <style>
+      body {
+        margin: 0;
+        background: #101010;
+        color: #ddd;
+        font:
+          12px system-ui,
+          sans-serif;
+      }
+    </style>
+    <link rel="stylesheet" href="/src/index.css" />
+    <style>
+      @font-face {
+        font-family: 'KFGQPC HAFS Uthmanic Script';
+        src: url('/fonts/KFGQPC-Uthmanic-HAFS.otf') format('opentype');
+        font-weight: 400 700;
+        font-display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="status">rendering…</p>
+    <script type="module" src="/tests/contact-sheet.ts"></script>
+  </body>
+</html>

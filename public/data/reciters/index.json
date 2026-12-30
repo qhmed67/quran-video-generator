@@ -1,0 +1,17 @@
+{
+  "reciters": [
+    {
+      "slug": "muhammad-al-luhaidan",
+      "name": "Mohammed Al-Lohaidan",
+      "nameArabic": "محمد اللحيدان",
+      "mp3quranId": 107,
+      "license": {
+        "id": "CC0-1.0",
+        "attribution": null,
+        "source": "its3li/quran-word-timings",
+        "retrievedAt": "2026-12-30"
+      },
+      "manifest": "muhammad-al-luhaidan/manifest.json"
+    }
+  ]
+}

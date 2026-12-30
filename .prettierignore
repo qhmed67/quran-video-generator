@@ -5,6 +5,7 @@ public/ffmpeg
 public/ffmpeg-st
 tests/fixtures
 tests/golden/baselines
+public/data/reciters
 package-lock.json
 *.md
 redesign video creator

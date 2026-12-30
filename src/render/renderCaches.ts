@@ -17,6 +17,7 @@ import {
 import type { FontSet } from './fonts';
 import type { HorizontalAlign, RowLayout, WordDef } from './layout';
 import { layoutTextBlock, rowHeightFor } from './layout';
+import { minLegibleFontSize } from './layoutFrame';
 import type { TextBounds } from './renderFrame';
 
 const VERTICAL_SAFETY_PAD = 12;
@@ -31,6 +32,8 @@ export interface UthmaniTextMeasure {
 export interface UthmaniLayout extends UthmaniTextMeasure {
   rows: RowLayout[];
   blockTopRel: number;
+  /** Ink box relative to the caption box (before `blockTopRel` is applied to y). */
+  ink?: import('./layout').InkBox;
 }
 
 export interface ScratchCanvas {
@@ -141,9 +144,12 @@ export function computeUthmaniLayout(
   }
 
   const rowGap = Math.round(boxH * 0.02);
-  const marginX = Math.round(boxW * 0.04);
-  const initialFont = Math.round(boxH * 0.17);
-  const minFont = Math.max(8, Math.round(boxH * 0.05));
+  const marginX = Math.round(boxW * 0.02);
+  // Base size derives from the content width (§A.3); the layout ladder then
+  // grows short verses and steps long ones down to the legible floor.
+  const contentWidth = Math.max(1, boxW - marginX * 2);
+  const initialFont = Math.max(8, Math.round(contentWidth / 8));
+  const minFont = minLegibleFontSize(contentWidth);
 
   const fitted = layoutTextBlock({
     ctx,
@@ -158,13 +164,31 @@ export function computeUthmaniLayout(
     fixedFont: atMinFont ? true : undefined,
     align,
     fontFamily: fonts.uthmani,
+    fontReady: fonts.uthmaniLoaded,
   });
 
   const rowCount = fitted.rows.length;
-  const fittedRowHeight = rowHeightFor(fitted.fontSize);
+  const fittedRowHeight = rowHeightFor(fitted.fontSize, {
+    ctx,
+    fontFamily: fonts.uthmani,
+    fontReady: fonts.uthmaniLoaded,
+  });
   const blockHeight = rowCount * fittedRowHeight + Math.max(0, rowCount - 1) * rowGap;
   const availableHeight = boxH - 2 * VERTICAL_SAFETY_PAD;
-  const blockTopRel = VERTICAL_SAFETY_PAD + (availableHeight - blockHeight) / 2;
+  let blockTopRel = VERTICAL_SAFETY_PAD + (availableHeight - blockHeight) / 2;
+
+  // Centre the *ink* (§A.4), biased 4% of the box height above centre so a
+  // long verse never crowds the caption zone at the bottom of the screen.
+  const ink = fitted.ink;
+  if (ink && Number.isFinite(ink.top) && Number.isFinite(ink.bottom)) {
+    const inkCentre = (ink.top + ink.bottom) / 2;
+    const targetCentre = boxH * 0.46;
+    blockTopRel += targetCentre - (blockTopRel + inkCentre);
+    const inkHeight = ink.bottom - ink.top;
+    if (inkHeight <= boxH) {
+      blockTopRel = Math.min(Math.max(blockTopRel, -ink.top), boxH - ink.bottom);
+    }
+  }
 
   return {
     rows: fitted.rows,
@@ -173,6 +197,7 @@ export function computeUthmaniLayout(
     width: fitted.blockWidth,
     height: blockHeight,
     blockTopRel,
+    ink: fitted.ink,
   };
 }
 

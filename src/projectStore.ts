@@ -27,7 +27,7 @@ export interface StudioSnapshot {
   surah: number;
   from: number;
   to: number;
-  aspect: '9:16' | '1:1';
+  aspect: '9:16' | '1:1' | '4:5';
   bgId: string;
   rules: StyleRule[];
   annotations: Annotation[];

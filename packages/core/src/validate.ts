@@ -100,7 +100,7 @@ export const projectSchema = z.object({
     fromAyah: z.number().int().min(1),
     toAyah: z.number().int().min(1),
   }),
-  format: z.enum(['9:16', '1:1']),
+  format: z.enum(['9:16', '1:1', '4:5']),
   background: z
     .object({
       preset: z.string().min(1).max(40),

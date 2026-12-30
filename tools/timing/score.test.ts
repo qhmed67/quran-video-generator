@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeChapter } from './normalize.ts';
+import { scoreChapter } from './score.ts';
+import type { CanonicalChapterFile, ExternalChapterFile } from './schema.ts';
+
+const META = {
+  reciter: {
+    slug: 'test-reciter',
+    name: 'Test Reciter',
+    mp3quranId: 1,
+    style: 'murattal',
+    qiraa: 'hafs',
+  },
+  license: { id: 'CC0-1.0', attribution: null, source: 'test', retrievedAt: '2026-12-30' },
+  provenance: {
+    method: 'external',
+    tool: null,
+    version: null,
+    generatedAt: null,
+    alignerConfidence: null,
+  },
+  audio: { url: 'https://example.test/001.mp3', sha256: 'abc', durationMs: 20000, bytes: null },
+};
+
+function chapter(verseTimings: ExternalChapterFile['verse_timings']): ExternalChapterFile {
+  return { surah: 1, audio_url: META.audio.url, verse_timings: verseTimings };
+}
+
+describe('normalizeChapter', () => {
+  it('tiles windows, dedupes repeats and clamps segments into the window', () => {
+    const out = normalizeChapter(
+      chapter([
+        {
+          verse_key: '1:1',
+          timestamp_from: 1000,
+          timestamp_to: 5000,
+          segments: [
+            [1, 900, 2000],
+            [2, 2000, 3000],
+            [2, 3100, 3500],
+          ],
+        },
+        {
+          verse_key: '1:2',
+          timestamp_from: 5800,
+          timestamp_to: 9000,
+          segments: [
+            [1, 5900, 7000],
+            [2, 7000, 9500],
+          ],
+        },
+      ]),
+      META,
+    );
+    // 800 ms gap absorbed into verse 1.
+    expect(out.timestamps[1].timestamp_from).toBe(5000);
+    // Repeat of word 2 collapsed to first-start / last-end and flagged.
+    expect(out.timestamps[0].segments).toEqual([
+      [1, 1000, 2000],
+      [2, 2000, 3500],
+    ]);
+    expect(out.timestamps[0].flags).toContain('repeated');
+    // Segment end clamped to the verse window.
+    expect(out.timestamps[1].segments).toEqual([
+      [1, 5900, 7000],
+      [2, 7000, 9000],
+    ]);
+    expect(out.audio_url).toBe(META.audio.url);
+    expect(out.schema).toBe('qvg.timing.v1');
+  });
+
+  it('is idempotent', () => {
+    const once = normalizeChapter(
+      chapter([
+        {
+          verse_key: '1:1',
+          timestamp_from: 1000,
+          timestamp_to: 5000,
+          segments: [
+            [1, 900, 2000],
+            [2, 2000, 2000],
+            [2, 2100, 3500],
+            [3, 3400, 6000],
+          ],
+        },
+        {
+          verse_key: '1:2',
+          timestamp_from: 8000,
+          timestamp_to: 12000,
+          segments: [[1, 8100, 9000]],
+        },
+      ]),
+      META,
+    );
+    const twice = normalizeChapter(once, META);
+    expect(twice.timestamps).toEqual(once.timestamps);
+    expect(twice.qc.structuralViolations).toBe(once.qc.structuralViolations);
+  });
+});
+
+describe('scoreChapter', () => {
+  const clean = chapter([
+    {
+      verse_key: '1:1',
+      timestamp_from: 1000,
+      timestamp_to: 3000,
+      segments: [
+        [1, 1000, 2000],
+        [2, 2000, 3000],
+      ],
+    },
+    {
+      verse_key: '1:2',
+      timestamp_from: 3000,
+      timestamp_to: 5000,
+      segments: [
+        [1, 3000, 4000],
+        [2, 4000, 5000],
+      ],
+    },
+  ]);
+
+  it('scores a clean file with known counts', () => {
+    const s = scoreChapter(clean, { expectedWordCounts: { '1:1': 2, '1:2': 2 } });
+    expect(s.m1).toBe(1);
+    expect(s.m1Matched).toBe(2);
+    expect(s.m2).toBe(1);
+    expect(s.m4).toBe(1);
+    // No reference: M3 is null and the score is provisional, not PASS.
+    expect(s.m3MeanMs).toBeNull();
+    expect(s.provisional).toBe(true);
+    expect(s.verdict).toBe('REVIEW');
+    expect(s.sts).toBeCloseTo(1, 10);
+  });
+
+  it('measures boundary error against an identical reference as 0', () => {
+    const s = scoreChapter(clean, {
+      expectedWordCounts: { '1:1': 2, '1:2': 2 },
+      reference: clean,
+    });
+    expect(s.m3MeanMs).toBe(0);
+    expect(s.m3P95Ms).toBe(0);
+    expect(s.m3Samples).toBe(8);
+    expect(s.provisional).toBe(false);
+    expect(s.verdict).toBe('PASS');
+  });
+
+  it('measures a shifted reference', () => {
+    const shifted: ExternalChapterFile = {
+      surah: 1,
+      audio_url: META.audio.url,
+      verse_timings: clean.verse_timings.map((t) => ({
+        ...t,
+        segments:
+          t.segments?.map(([wi, a, b]) => [wi, a + 100, b + 100] as [number, number, number]) ??
+          null,
+      })),
+    };
+    const s = scoreChapter(clean, {
+      expectedWordCounts: { '1:1': 2, '1:2': 2 },
+      reference: shifted,
+    });
+    expect(s.m3MeanMs).toBe(100);
+    expect(s.sts).toBeCloseTo(0.3 + 0.2 + 0.4 * 0.75 + 0.1, 10);
+  });
+
+  it('fails structural gates for zero-length and overlapping segments', () => {
+    const bad = chapter([
+      {
+        verse_key: '1:1',
+        timestamp_from: 0,
+        timestamp_to: 4000,
+        segments: [
+          [1, 0, 0],
+          [2, 1000, 2500],
+          [3, 2000, 3000],
+        ],
+      },
+    ]);
+    const s = scoreChapter(bad, { expectedWordCounts: { '1:1': 3 } });
+    expect(s.m2).toBe(0);
+    expect(s.structuralViolations).toBe(1);
+    expect(s.perAyah[0].flags).toContain('zero-length-segment');
+    expect(s.perAyah[0].flags).toContain('overlapping-segments');
+  });
+
+  it('counts token mismatches in M1 even when repeats dedupe to a match', () => {
+    const repeated = chapter([
+      {
+        verse_key: '36:1',
+        timestamp_from: 4000,
+        timestamp_to: 10000,
+        segments: [
+          [1, 4000, 5000],
+          [1, 5200, 6000],
+        ],
+      },
+    ]);
+    const s = scoreChapter(repeated, { expectedWordCounts: { '36:1': 1 } });
+    expect(s.m1).toBe(1);
+    expect(s.m1Matched).toBe(1);
+  });
+
+  it('keeps a canonical file scorable after normalisation', () => {
+    const canonical: CanonicalChapterFile = normalizeChapter(clean, META);
+    const s = scoreChapter(canonical, { expectedWordCounts: { '1:1': 2, '1:2': 2 } });
+    expect(s.m2).toBe(1);
+    expect(s.verdict).toBe('REVIEW'); // provisional without a reference
+  });
+});
