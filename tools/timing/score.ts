@@ -55,8 +55,8 @@ export interface ChapterScore {
   perAyah: AyahScore[];
 }
 
-const LEAD_TOLERANCE_MS = 1500;
-const TAIL_TOLERANCE_MS = 500;
+export const LEAD_TOLERANCE_MS = 1500;
+export const TAIL_TOLERANCE_MS = 500;
 const MIN_WORD_MS = 120;
 const MAX_WORD_MS = 4000;
 /* Rate floor is absurdity-only, not plan §D's 0.8 w/s: measured on two
