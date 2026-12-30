@@ -3,7 +3,7 @@
   "slug": "abu-bakr-al-shaatri",
   "name": "Abu Bakr al-Shatri",
   "nameArabic": "أبو بكر الشاطري",
-  "mp3quranId": null,
+  "mp3quranId": 4,
   "surahCount": 114,
   "wordCount": 76289,
   "hours": null,
@@ -818,5 +818,16 @@
       "score": 1,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 4,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 4,
+    "moshafId": 4,
+    "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+    "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }

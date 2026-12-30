@@ -77,6 +77,23 @@ function buildNotice(warnings: string[], hasAudio: boolean): string | null {
 }
 
 /**
+ * Why Export is disabled, or null when Export may proceed.
+ * A control that can only produce a failure must not be clickable.
+ */
+export function exportDisabledReason(state: {
+  hasTimeline: boolean;
+  isExporting: boolean;
+  audioUrl: string;
+  audioLoadError: string | null;
+}): string | null {
+  if (!state.hasTimeline) return 'Load a recitation range first.';
+  if (state.isExporting) return 'Export is already running.';
+  if (!state.audioUrl) return 'No audio is available for this recitation.';
+  if (state.audioLoadError) return `Export disabled: ${state.audioLoadError}.`;
+  return null;
+}
+
+/**
  * The frame the stage shows at rest. The player sits at 0, inside the first
  * verse's fade-in, so the stage would render an empty canvas. The middle of
  * the selected range is a real frame of the video and usually representative.

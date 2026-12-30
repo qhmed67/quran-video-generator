@@ -4,105 +4,193 @@
       "slug": "abdul-basit-mujawwad",
       "name": "Abdul Basit Abdul Samad (Mujawwad)",
       "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
-      "mp3quranId": null,
+      "mp3quranId": 51,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "abdul-basit-mujawwad/manifest.json"
+      "manifest": "abdul-basit-mujawwad/manifest.json",
+      "mp3quranMoshafId": 51,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 51,
+        "moshafId": 51,
+        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mojawwad",
+        "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "abdul-basit-murattal",
       "name": "Abdul Basit Abdul Samad (Murattal)",
       "nameArabic": "عبد الباسط عبد الصمد (مرتل)",
-      "mp3quranId": null,
+      "mp3quranId": 51,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "abdul-basit-murattal/manifest.json"
+      "manifest": "abdul-basit-murattal/manifest.json",
+      "mp3quranMoshafId": 53,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 51,
+        "moshafId": 53,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "abu-bakr-al-shaatri",
       "name": "Abu Bakr al-Shatri",
       "nameArabic": "أبو بكر الشاطري",
-      "mp3quranId": null,
+      "mp3quranId": 4,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "abu-bakr-al-shaatri/manifest.json"
+      "manifest": "abu-bakr-al-shaatri/manifest.json",
+      "mp3quranMoshafId": 4,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 4,
+        "moshafId": 4,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "hani-ar-rifai",
       "name": "Hani ar-Rifai",
       "nameArabic": "هاني الرفاعي",
-      "mp3quranId": null,
+      "mp3quranId": 89,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "hani-ar-rifai/manifest.json"
+      "manifest": "hani-ar-rifai/manifest.json",
+      "mp3quranMoshafId": 89,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 89,
+        "moshafId": 89,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/hani-rifai/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "husary",
       "name": "Mahmoud Khalil Al-Husary",
       "nameArabic": "محمود خليل الحصري",
-      "mp3quranId": null,
+      "mp3quranId": 118,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "husary/manifest.json"
+      "manifest": "husary/manifest.json",
+      "mp3quranMoshafId": 118,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 118,
+        "moshafId": 118,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "husary-muallim",
       "name": "Mahmoud Khalil Al-Husary (Muallim)",
       "nameArabic": "محمود خليل الحصري (معلم)",
-      "mp3quranId": null,
+      "mp3quranId": 118,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "husary-muallim/manifest.json"
+      "manifest": "husary-muallim/manifest.json",
+      "mp3quranMoshafId": 332,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 118,
+        "moshafId": 332,
+        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mo'lim",
+        "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "alafasy",
       "name": "Mishari Rashid al-`Afasy",
       "nameArabic": "مشاري راشد العفاسي",
-      "mp3quranId": null,
+      "mp3quranId": 123,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "alafasy/manifest.json"
+      "manifest": "alafasy/manifest.json",
+      "mp3quranMoshafId": 123,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 123,
+        "moshafId": 123,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "mohammad-al-tablaway",
       "name": "Mohammad al-Tablaway",
       "nameArabic": "محمد الطبلاوي",
-      "mp3quranId": null,
+      "mp3quranId": 106,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "mohammad-al-tablaway/manifest.json"
+      "manifest": "mohammad-al-tablaway/manifest.json",
+      "mp3quranMoshafId": 106,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 106,
+        "moshafId": 106,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "muhammad-al-luhaidan",
@@ -115,46 +203,90 @@
         "source": "its3li/quran-word-timings",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "muhammad-al-luhaidan/manifest.json"
+      "manifest": "muhammad-al-luhaidan/manifest.json",
+      "mp3quranMoshafId": 107,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 107,
+        "moshafId": 107,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "minshawy-mujawwad",
       "name": "Muhammad Siddiq al-Minshawi (Mujawwad)",
       "nameArabic": "محمد صديق المنشاوي (مجوّد)",
-      "mp3quranId": null,
+      "mp3quranId": 112,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "minshawy-mujawwad/manifest.json"
+      "manifest": "minshawy-mujawwad/manifest.json",
+      "mp3quranMoshafId": 113,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 112,
+        "moshafId": 113,
+        "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mojawwad",
+        "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "minshawy-murattal",
       "name": "Muhammad Siddiq al-Minshawi (Murattal)",
       "nameArabic": "محمد صديق المنشاوي (مرتل)",
-      "mp3quranId": null,
+      "mp3quranId": 112,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "minshawy-murattal/manifest.json"
+      "manifest": "minshawy-murattal/manifest.json",
+      "mp3quranMoshafId": 112,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 112,
+        "moshafId": 112,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     },
     {
       "slug": "saood-ash-shuraym",
       "name": "Saood ash-Shuraym",
       "nameArabic": "سعود الشريم",
-      "mp3quranId": null,
+      "mp3quranId": 31,
       "license": {
         "id": "CC-BY-4.0",
         "attribution": "Word timings by Collin Fair (quran-align), CC-BY-4.0",
         "source": "cpfair/quran-align",
         "retrievedAt": "2026-12-30"
       },
-      "manifest": "saood-ash-shuraym/manifest.json"
+      "manifest": "saood-ash-shuraym/manifest.json",
+      "mp3quranMoshafId": 31,
+      "audio": {
+        "provider": "mp3quran",
+        "reciterId": 31,
+        "moshafId": 31,
+        "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+        "server": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/",
+        "verifiedSurah": 1,
+        "verifiedStatus": 200,
+        "verifiedAt": "2026-12-30"
+      }
     }
   ]
 }

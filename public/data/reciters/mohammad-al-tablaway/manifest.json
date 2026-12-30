@@ -3,7 +3,7 @@
   "slug": "mohammad-al-tablaway",
   "name": "Mohammad al-Tablaway",
   "nameArabic": "محمد الطبلاوي",
-  "mp3quranId": null,
+  "mp3quranId": 106,
   "surahCount": 114,
   "wordCount": 75974,
   "hours": null,
@@ -818,5 +818,16 @@
       "score": 0.95,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 106,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 106,
+    "moshafId": 106,
+    "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+    "server": "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }

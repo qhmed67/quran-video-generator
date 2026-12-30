@@ -56,6 +56,7 @@ import {
   posterTimeOf,
   Switch,
   GRANULARITY_LABEL,
+  exportDisabledReason,
 } from './components/studioControls';
 import { useUndoShortcuts } from './render/undoShortcuts';
 import { useProjectStore } from './projectStore';
@@ -101,6 +102,7 @@ export default function App() {
   const [timeline, setTimeline] = useState<CaptionTimeline | null>(null);
   const [granularity, setGranularity] = useState<TimingGranularity | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [audioLoadError, setAudioLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [audioWarning, setAudioWarning] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -300,6 +302,7 @@ export default function App() {
       const seq = ++buildSeq.current;
       setIsLoading(true);
       setError(null);
+      setAudioLoadError(null);
       try {
         const resolution = await resolveTiming({ reciterId: rid, surah: s, verses: [f, t] });
         const tl = await buildTimeline(
@@ -368,6 +371,7 @@ export default function App() {
       : undefined;
 
   useEffect(() => {
+    setAudioLoadError(null);
     if (!clipUrl) return;
     let cancelled = false;
     const load = playClip(clipUrl, clipStart, clipEnd);
@@ -381,9 +385,15 @@ export default function App() {
         p.element.addEventListener('ended', () => setIsPlaying(false));
         playerRef.current = p;
         reportedTimeRef.current = 0;
+        setAudioLoadError(null);
         setPlayhead(0);
       })
-      .catch((err) => setError((err as Error).message));
+      .catch((err) => {
+        if (cancelled) return;
+        const msg = (err as Error).message;
+        setAudioLoadError(msg);
+        setError(msg);
+      });
     return () => {
       cancelled = true;
       if (playerLoadRef.current === load) playerLoadRef.current = null;
@@ -815,7 +825,9 @@ export default function App() {
         p.element.addEventListener('ended', () => setIsPlaying(false));
         playerRef.current = p;
       } catch (err) {
-        setError((err as Error).message);
+        const msg = (err as Error).message;
+        setAudioLoadError(msg);
+        setError(msg);
         return;
       }
     }
@@ -963,6 +975,10 @@ export default function App() {
       setError('No audio is available for this recitation, so the video cannot include sound.');
       return;
     }
+    if (audioLoadError) {
+      setError(`Export disabled: ${audioLoadError}.`);
+      return;
+    }
     setIsExporting(true);
     setExportProgress(0);
     setExportState({ label: 'Preparing', ratio: 0 });
@@ -1025,7 +1041,7 @@ export default function App() {
       setExportProgress(0);
       setExportState(null);
     }
-  }, []);
+  }, [audioLoadError]);
 
   useEffect(() => {
     if (!audioWarning) return;
@@ -1052,7 +1068,13 @@ export default function App() {
   const rangeLabel = `Surah ${surah} · ayah ${from}–${to}`;
   const selectedReciter = reciters.find((r) => r.id === reciterId);
   const frameStyle = { '--ratio': size.width / size.height } as React.CSSProperties;
-  const canPlay = Boolean(timeline && timeline.meta.audioUrl) && !isExporting;
+  const exportBlockReason = exportDisabledReason({
+    hasTimeline: Boolean(timeline),
+    isExporting,
+    audioUrl: timeline?.meta.audioUrl ?? '',
+    audioLoadError,
+  });
+  const canPlay = Boolean(timeline && timeline.meta.audioUrl && !audioLoadError) && !isExporting;
   const noticeStack = error || audioWarning || notice || projectStore.message;
 
   return (
@@ -1636,11 +1658,17 @@ export default function App() {
           </div>
 
           <div className="transport__actions">
+            {audioLoadError && (
+              <span className="rail__note" role="alert">
+                Export disabled: {audioLoadError}
+              </span>
+            )}
             <button
               type="button"
               className="btn btn--primary"
               onClick={handleExport}
-              disabled={!timeline || isExporting || !timeline.meta.audioUrl}
+              disabled={exportBlockReason !== null}
+              title={exportBlockReason ?? undefined}
             >
               <ExportIcon />
               {isExporting

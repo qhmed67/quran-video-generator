@@ -53,6 +53,7 @@ export interface CanonicalChapterFile {
     name: string;
     nameArabic?: string;
     mp3quranId: number | null;
+    mp3quranMoshafId?: number | null;
     style: string;
     qiraa: string;
   };
@@ -96,6 +97,17 @@ export interface ExternalChapterFile {
   verse_timings: ChapterTimestamp[];
 }
 
+export interface VerifiedAudioSource {
+  provider: 'mp3quran';
+  reciterId: number;
+  moshafId: number;
+  moshafName: string;
+  server: string;
+  verifiedSurah: number;
+  verifiedStatus: number;
+  verifiedAt: string;
+}
+
 /** Per-reciter manifest (plan §C.4). */
 export interface ReciterManifest {
   schema: 'qvg.timing.v1';
@@ -103,6 +115,8 @@ export interface ReciterManifest {
   name: string;
   nameArabic?: string;
   mp3quranId: number | null;
+  mp3quranMoshafId?: number | null;
+  audio?: VerifiedAudioSource;
   surahCount: number;
   wordCount: number;
   hours: number | null;
@@ -125,6 +139,8 @@ export interface ReciterIndex {
     name: string;
     nameArabic?: string;
     mp3quranId: number | null;
+    mp3quranMoshafId?: number | null;
+    audio?: VerifiedAudioSource;
     license: CanonicalChapterFile['license'];
     manifest: string;
   }[];

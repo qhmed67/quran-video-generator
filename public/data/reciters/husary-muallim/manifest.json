@@ -3,7 +3,7 @@
   "slug": "husary-muallim",
   "name": "Mahmoud Khalil Al-Husary (Muallim)",
   "nameArabic": "محمود خليل الحصري (معلم)",
-  "mp3quranId": null,
+  "mp3quranId": 118,
   "surahCount": 114,
   "wordCount": 76472,
   "hours": null,
@@ -818,5 +818,16 @@
       "score": 1,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 332,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 118,
+    "moshafId": 332,
+    "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mo'lim",
+    "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }

@@ -3,7 +3,7 @@
   "slug": "abdul-basit-mujawwad",
   "name": "Abdul Basit Abdul Samad (Mujawwad)",
   "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
-  "mp3quranId": null,
+  "mp3quranId": 51,
   "surahCount": 114,
   "wordCount": 64685,
   "hours": null,
@@ -818,5 +818,16 @@
       "score": 0.8240740740740742,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 51,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 51,
+    "moshafId": 51,
+    "moshafName": "Rewayat Hafs A'n Assem - Almusshaf Al Mojawwad",
+    "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }

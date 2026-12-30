@@ -39,12 +39,19 @@ import { normalizeChapter } from './normalize.ts';
 import { scoreChapter } from './score.ts';
 import { formatReport } from './report.ts';
 import { appWordCount } from './schema.ts';
+import {
+  audioUrlForSurah,
+  fetchMp3QuranReciters,
+  resolveMoshafServer,
+  verifyAudioUrl,
+} from './resolve-audio.ts';
 import type {
   CanonicalChapterFile,
   ChapterTimestamp,
   ExternalChapterFile,
   ReciterIndex,
   ReciterManifest,
+  VerifiedAudioSource,
   WordSegmentMs,
 } from './schema.ts';
 
@@ -66,8 +73,8 @@ export interface ReciterSpec {
   slug: string;
   name: string;
   nameArabic: string | null;
-  /** quranicaudio.com folder slug for the audio URL. */
-  audioSlug: string;
+  /** mp3quran moshaf_id — matched by ID, never by name (null if skipped). */
+  mp3quranMoshafId: number | null;
   style: string;
 }
 
@@ -78,7 +85,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'abdul-basit-mujawwad',
     name: 'Abdul Basit Abdul Samad (Mujawwad)',
     nameArabic: 'عبد الباسط عبد الصمد (مجوّد)',
-    audioSlug: 'qdc/abdul_baset/mujawwad',
+    mp3quranMoshafId: 51,
     style: 'mujawwad',
   },
   {
@@ -86,7 +93,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'abdul-basit-murattal',
     name: 'Abdul Basit Abdul Samad (Murattal)',
     nameArabic: 'عبد الباسط عبد الصمد (مرتل)',
-    audioSlug: 'qdc/abdul_baset/murattal',
+    mp3quranMoshafId: 53,
     style: 'murattal',
   },
   {
@@ -94,7 +101,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'abdurrahmaan-as-sudais',
     name: 'Abdur-Rahman as-Sudais',
     nameArabic: 'عبد الرحمن السديس',
-    audioSlug: 'qdc/abdurrahmaan_as_sudais/murattal',
+    mp3quranMoshafId: null,
     style: 'murattal',
   },
   {
@@ -102,7 +109,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'abu-bakr-al-shaatri',
     name: 'Abu Bakr al-Shatri',
     nameArabic: 'أبو بكر الشاطري',
-    audioSlug: 'qdc/abu_bakr_shatri/murattal',
+    mp3quranMoshafId: 4,
     style: 'murattal',
   },
   {
@@ -110,7 +117,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'alafasy',
     name: 'Mishari Rashid al-`Afasy',
     nameArabic: 'مشاري راشد العفاسي',
-    audioSlug: 'qdc/mishari_al_afasy/murattal',
+    mp3quranMoshafId: 123,
     style: 'murattal',
   },
   {
@@ -118,7 +125,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'hani-ar-rifai',
     name: 'Hani ar-Rifai',
     nameArabic: 'هاني الرفاعي',
-    audioSlug: 'qdc/hani_ar_rifai/murattal',
+    mp3quranMoshafId: 89,
     style: 'murattal',
   },
   {
@@ -126,7 +133,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'husary',
     name: 'Mahmoud Khalil Al-Husary',
     nameArabic: 'محمود خليل الحصري',
-    audioSlug: 'qdc/khalil_al_husary/murattal',
+    mp3quranMoshafId: 118,
     style: 'murattal',
   },
   {
@@ -134,7 +141,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'husary-muallim',
     name: 'Mahmoud Khalil Al-Husary (Muallim)',
     nameArabic: 'محمود خليل الحصري (معلم)',
-    audioSlug: 'qdc/khalil_al_husary/muallim',
+    mp3quranMoshafId: 332,
     style: 'muallim',
   },
   {
@@ -142,7 +149,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'minshawy-mujawwad',
     name: 'Muhammad Siddiq al-Minshawi (Mujawwad)',
     nameArabic: 'محمد صديق المنشاوي (مجوّد)',
-    audioSlug: 'qdc/siddiq_minshawi/mujawwad',
+    mp3quranMoshafId: 113,
     style: 'mujawwad',
   },
   {
@@ -150,7 +157,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'minshawy-murattal',
     name: 'Muhammad Siddiq al-Minshawi (Murattal)',
     nameArabic: 'محمد صديق المنشاوي (مرتل)',
-    audioSlug: 'qdc/siddiq_minshawi/murattal',
+    mp3quranMoshafId: 112,
     style: 'murattal',
   },
   {
@@ -158,7 +165,7 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'mohammad-al-tablaway',
     name: 'Mohammad al-Tablaway',
     nameArabic: 'محمد الطبلاوي',
-    audioSlug: 'qdc/mohammad_al_tablaway/murattal',
+    mp3quranMoshafId: 106,
     style: 'murattal',
   },
   {
@@ -166,15 +173,14 @@ export const QURAN_ALIGN_RECITERS: ReciterSpec[] = [
     slug: 'saood-ash-shuraym',
     name: 'Saood ash-Shuraym',
     nameArabic: 'سعود الشريم',
-    audioSlug: 'qdc/saud_ash-shuraym/murattal',
+    mp3quranMoshafId: 31,
     style: 'murattal',
   },
 ];
 
-/** Audio URL for a surah, in the format quranicaudio.com serves. */
-export function quranAlignAudioUrl(spec: ReciterSpec, surah: number): string {
-  const pad = surah < 10 ? `00${surah}` : surah < 100 ? `0${surah}` : `${surah}`;
-  return `https://download.quranicaudio.com/quran/${spec.audioSlug}/${pad}.mp3`;
+/** Audio URL for a surah from a verified mp3quran moshaf server base. */
+export function quranAlignAudioUrl(serverBase: string, surah: number): string {
+  return audioUrlForSurah(serverBase, surah);
 }
 
 /**
@@ -198,7 +204,7 @@ export function quranAlignAudioUrl(spec: ReciterSpec, surah: number): string {
 export function entriesToChapter(
   entries: QuranAlignEntry[],
   surah: number,
-  spec: ReciterSpec,
+  serverBase: string,
 ): ExternalChapterFile {
   const timestamps: ChapterTimestamp[] = [];
   let prevTo = 0;
@@ -230,7 +236,7 @@ export function entriesToChapter(
   }
   return {
     surah,
-    audio_url: quranAlignAudioUrl(spec, surah),
+    audio_url: quranAlignAudioUrl(serverBase, surah),
     verse_timings: timestamps,
   };
 }
@@ -300,6 +306,7 @@ async function main(): Promise<void> {
   }
 
   const surahs = onlySurahs.length > 0 ? onlySurahs : Array.from({ length: 114 }, (_, i) => i + 1);
+  const mp3QuranReciters = await fetchMp3QuranReciters();
   const countsBySurah = new Map<number, Map<string, number>>();
   for (const s of surahs) countsBySurah.set(s, await fetchUthmaniCounts(s));
 
@@ -314,6 +321,31 @@ async function main(): Promise<void> {
       console.log(`SKIPPED ${spec.slug}: unparseable upstream file`);
       continue;
     }
+    if (spec.mp3quranMoshafId === null) {
+      skipped.push(`${spec.slug} (no verified mp3quran moshaf_id)`);
+      console.log(`SKIPPED ${spec.slug}: no verified mp3quran moshaf_id`);
+      continue;
+    }
+    const resolved = resolveMoshafServer(mp3QuranReciters, spec.mp3quranMoshafId);
+    const probeSurah = surahs[0];
+    const probeUrl = quranAlignAudioUrl(resolved.server, probeSurah);
+    const probe = await verifyAudioUrl(probeUrl);
+    if (!probe.ok) {
+      throw new Error(
+        `audio verification failed for ${spec.slug} (moshaf ${resolved.moshafId}): ${probeUrl} -> HTTP ${probe.status}`,
+      );
+    }
+    const verifiedAudio: VerifiedAudioSource = {
+      provider: 'mp3quran',
+      reciterId: resolved.reciterId,
+      moshafId: resolved.moshafId,
+      moshafName: resolved.moshafName,
+      server: resolved.server,
+      verifiedSurah: probeSurah,
+      verifiedStatus: probe.status,
+      verifiedAt: retrievedAt,
+    };
+
     const entries = parsed as QuranAlignEntry[];
     const slugDir = join(outRoot, spec.slug);
     const chapterDir = join(slugDir, 'chapter');
@@ -325,7 +357,7 @@ async function main(): Promise<void> {
     let totalRejected = 0;
 
     for (const surah of surahs) {
-      const external = entriesToChapter(entries, surah, spec);
+      const external = entriesToChapter(entries, surah, resolved.server);
       if (external.verse_timings.length === 0) continue;
       const expected = countsBySurah.get(surah)!;
       const canonical = normalizeChapter(external, {
@@ -333,7 +365,8 @@ async function main(): Promise<void> {
           slug: spec.slug,
           name: spec.name,
           nameArabic: spec.nameArabic ?? undefined,
-          mp3quranId: null,
+          mp3quranId: resolved.reciterId,
+          mp3quranMoshafId: resolved.moshafId,
           style: spec.style,
           qiraa: 'hafs',
         },
@@ -390,7 +423,9 @@ async function main(): Promise<void> {
       slug: spec.slug,
       name: spec.name,
       nameArabic: spec.nameArabic ?? undefined,
-      mp3quranId: null,
+      mp3quranId: resolved.reciterId,
+      mp3quranMoshafId: resolved.moshafId,
+      audio: verifiedAudio,
       surahCount: files.length,
       wordCount: totalWords,
       hours: null,
@@ -411,7 +446,9 @@ async function main(): Promise<void> {
       slug: spec.slug,
       name: spec.name,
       nameArabic: spec.nameArabic ?? undefined,
-      mp3quranId: null,
+      mp3quranId: resolved.reciterId,
+      mp3quranMoshafId: resolved.moshafId,
+      audio: verifiedAudio,
       license,
       manifest: `${spec.slug}/manifest.json`,
     });

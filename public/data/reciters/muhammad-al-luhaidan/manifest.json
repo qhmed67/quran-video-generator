@@ -818,5 +818,16 @@
       "score": 0.9916666666666667,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 107,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 107,
+    "moshafId": 107,
+    "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+    "server": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }
