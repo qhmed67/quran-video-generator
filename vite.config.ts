@@ -1,5 +1,4 @@
 import { Buffer } from 'node:buffer';
-import { Readable } from 'node:stream';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -133,12 +132,12 @@ function devProxy(env: Record<string, string>): Plugin {
             res.end(text);
             return;
           }
-          const body = upstream.body;
-          if (!body) {
-            res.statusCode = upstream.status;
-            res.end(Buffer.from(await upstream.arrayBuffer()));
-            return;
-          }
+          // Buffer, don't pipe: Readable.fromWeb(...).pipe(res) truncated
+          // bodies at ~516 bytes in this dev server (measured: catalog
+          // JSON failed with "Unterminated string at position 516"),
+          // silently corrupting every larger proxied response. Dev-only
+          // buffering is fine; production streams via Response body.
+          const buf = Buffer.from(await upstream.arrayBuffer());
           res.statusCode = upstream.status;
           res.setHeader(
             'Content-Type',
@@ -154,18 +153,8 @@ function devProxy(env: Record<string, string>): Plugin {
           if (contentRange) res.setHeader('Content-Range', contentRange);
           const acceptRanges = upstream.headers.get('accept-ranges');
           if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
-          const contentLength = upstream.headers.get('content-length');
-          if (contentLength) res.setHeader('Content-Length', contentLength);
-          const readable = Readable.fromWeb(
-            body as unknown as import('node:stream/web').ReadableStream,
-          );
-          readable.on('error', () => {
-            if (!res.writableEnded) res.destroy();
-          });
-          res.on('close', () => {
-            readable.destroy();
-          });
-          readable.pipe(res);
+          res.setHeader('Content-Length', String(buf.length));
+          res.end(buf);
         } catch {
           res.statusCode = 502;
           res.end('upstream failed');
