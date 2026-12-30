@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { entriesToChapter, quranAlignAudioUrl } from './ingest-quran-align.ts';
 import type { QuranAlignEntry } from './ingest-quran-align.ts';
 
-const spec = {
-  file: 'Alafasy_128kbps.json',
-  slug: 'alafasy',
-  name: 'Mishari Rashid al-`Afasy',
-  nameArabic: null,
-  audioSlug: 'qdc/mishari_al_afasy/murattal',
-  style: 'murattal',
-};
+const SERVER_BASE = 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/';
 
 describe('entriesToChapter: ayah-relative spans become absolute', () => {
   it('tiles ayahs contiguously and shifts segments by the same delta', () => {
@@ -24,7 +17,7 @@ describe('entriesToChapter: ayah-relative spans become absolute', () => {
         ],
       },
     ];
-    const ch = entriesToChapter(entries, 36, spec);
+    const ch = entriesToChapter(entries, 36, SERVER_BASE);
     expect(ch.verse_timings[0]).toEqual({
       verse_key: '36:1',
       timestamp_from: 120,
@@ -47,13 +40,13 @@ describe('entriesToChapter: ayah-relative spans become absolute', () => {
     const ch = entriesToChapter(
       [{ surah: 36, ayah: 1, segments: [[0, 2, 120, 4598]] }],
       36,
-      spec,
+      SERVER_BASE,
     );
     expect(ch.verse_timings[0].segments).toEqual([[1, 120, 4598]]);
   });
 
   it('maps an empty entry to a null-segment timestamp', () => {
-    const ch = entriesToChapter([{ surah: 36, ayah: 1, segments: [] }], 36, spec);
+    const ch = entriesToChapter([{ surah: 36, ayah: 1, segments: [] }], 36, SERVER_BASE);
     expect(ch.verse_timings[0]).toEqual({
       verse_key: '36:1',
       timestamp_from: 0,
@@ -62,11 +55,11 @@ describe('entriesToChapter: ayah-relative spans become absolute', () => {
     });
   });
 
-  it('builds zero-padded audio URLs', () => {
-    expect(quranAlignAudioUrl(spec, 1)).toBe(
-      'https://download.quranicaudio.com/quran/qdc/mishari_al_afasy/murattal/001.mp3',
+  it('builds zero-padded audio URLs from the verified moshaf server base', () => {
+    expect(quranAlignAudioUrl(SERVER_BASE, 1)).toBe(
+      'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/001.mp3',
     );
-    expect(quranAlignAudioUrl(spec, 36)).toContain('/036.mp3');
-    expect(quranAlignAudioUrl(spec, 114)).toContain('/114.mp3');
+    expect(quranAlignAudioUrl(SERVER_BASE, 36)).toContain('/036.mp3');
+    expect(quranAlignAudioUrl(SERVER_BASE, 114)).toContain('/114.mp3');
   });
 });

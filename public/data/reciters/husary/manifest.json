@@ -3,7 +3,7 @@
   "slug": "husary",
   "name": "Mahmoud Khalil Al-Husary",
   "nameArabic": "محمود خليل الحصري",
-  "mp3quranId": null,
+  "mp3quranId": 118,
   "surahCount": 114,
   "wordCount": 76763,
   "hours": null,
@@ -818,5 +818,16 @@
       "score": 0.9916666666666667,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 118,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 118,
+    "moshafId": 118,
+    "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+    "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }

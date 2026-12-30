@@ -318,3 +318,29 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   `tests/fixtures/qf/uthmani-36.json`; all 9 checks unchanged):
   `export PATH="$HOME/.nvm/versions/node/v22.23.5/bin:$PATH" && CHROME_PATH=/usr/bin/google-chrome npm run test:gate`
   → 9/9 checks passed (`Phase 4 gate passed.`).
+
+## Audio URL resolution fix (mp3quran moshaf IDs + Export guard)
+
+- Status: DONE. Tag: MEASURED + CHOSEN.
+- Root cause: `tools/timing/ingest-quran-align.ts` constructed
+  `download.quranicaudio.com/quran/qdc/...` URLs that returned HTTP 404.
+- Fix (`tools/timing/resolve-audio.ts`): resolved all 12 bundled
+  reciters strictly by numeric `mp3quran` `moshaf_id` (never by name),
+  verified HTTP 200 on surah 1 before updating `index.json`, every
+  `manifest.json`, and all `12 × 114 = 1,368` chapter JSON files.
+  Shared-reciter-id pairs stay distinct: Husary `118` vs Muallim `332`
+  (rid `118`), Minshawy Murattal `112` vs Mujawwad `113` (rid `112`),
+  Abdul Basit Mujawwad `51` vs Murattal `53` (rid `51`).
+- CI guard: added `verify-audio` job in `.github/workflows/ci.yml`
+  running `npm run timing:verify-audio` (requests surah 1 for every
+  bundled reciter, fails on any status other than 200).
+- Export guard: `src/App.tsx` tracks `audioLoadError` from `playClip`
+  failures, disables Export via `exportDisabledReason`, and displays
+  `"Export disabled: audio failed to load"`.
+- Duration sync caveat (`MEASURED` via `ffprobe` on surah 1):
+  Al-Luhaidan matches (`43.80 s` vs `43.81 s`, `+0.01 s`); the 11
+  `quran-align` reciters are ayah-relative spans tiled without
+  inter-ayah pauses, so chapter durations are shorter than the full
+  mp3quran surah MP3s (e.g. Alafasy `+8.92 s`, Minshawy Mujawwad
+  `+82.78 s`). Word-level sync accuracy against mp3quran MP3s for those
+  11 reciters is `UNKNOWN` until an M3 reference check is run.

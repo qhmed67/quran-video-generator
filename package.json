@@ -24,6 +24,7 @@
     "timing:ingest": "node --experimental-strip-types tools/timing/ingest.ts",
     "timing:report": "node --experimental-strip-types tools/timing/report.ts",
     "timing:score": "node --experimental-strip-types tools/timing/score-cli.ts",
+    "timing:verify-audio": "node --experimental-strip-types tools/timing/resolve-audio.ts --verify-bundled",
     "layout:contact-sheet": "node tests/contact-sheet.mjs",
     "test:catalog-live": "node tests/catalog-live.mjs",
     "test:export-container": "node tests/export-container.mjs"

@@ -3,7 +3,7 @@
   "slug": "saood-ash-shuraym",
   "name": "Saood ash-Shuraym",
   "nameArabic": "سعود الشريم",
-  "mp3quranId": null,
+  "mp3quranId": 31,
   "surahCount": 114,
   "wordCount": 76395,
   "hours": null,
@@ -818,5 +818,16 @@
       "score": 1,
       "file": "chapter/114.json"
     }
-  ]
+  ],
+  "mp3quranMoshafId": 31,
+  "audio": {
+    "provider": "mp3quran",
+    "reciterId": 31,
+    "moshafId": 31,
+    "moshafName": "Rewayat Hafs A'n Assem - Murattal",
+    "server": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/",
+    "verifiedSurah": 1,
+    "verifiedStatus": 200,
+    "verifiedAt": "2026-12-30"
+  }
 }
