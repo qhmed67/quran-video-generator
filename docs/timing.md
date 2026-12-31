@@ -278,38 +278,6 @@ discovery: the studio's Word highlight switch defaults **off**, so an
 export made without enabling it paints plain ayah-level text for
 every verse — the script enables it, as a user would.
 
-### Derivation variants: the same method on surahs 1, 36 and 112 (`MEASURED`)
-
-Surah 36 is the long sample; surahs 1 and 112 are the two short ones the
-app ships most often. The same unmodified `tools/timing/derive-ayat-timing.ts`
-was run on scratch copies of Luhaidan's chapters 1 and 112 with
-`--read 107` (the shipped CC0 data untouched), then scored with
-`npm run timing:score` against the CC0 chapter. Sample sizes are small
-on the short surahs — 58 boundaries on surah 1, 30 on surah 112 — so
-read those two as direction, not as a tight estimate.
-
-| Surah | Boundaries | M3 mean | M3 p95 | Boundaries > 400 ms | Words | Words > 400 ms | Ayah-initial mean / p95 | Mid-ayah mean / p95 | M1 | M2 | M4 | STS | Verdict |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 58 | **800.3 ms** | **3801 ms** | 20 | 29 | 10 | 777.3 / 4877 ms (n=14) | 807.6 / 3714 ms (n=44) | 1.000 | 1.000 | 0.966 | 0.597 | FAIL |
-| 36 | 1450 | 208.5 ms | 445 ms | 143 | 725 | 92 | 55.8 / 250 ms (n=166) | 228.3 / 457 ms (n=1284) | 1.000 | 1.000 | 0.959 | 0.787 | FAIL |
-| 112 | 30 | 271.0 ms | 799 ms | 5 | 15 | 3 | 73.2 / 192 ms (n=8) | 342.9 / 898 ms (n=22) | 1.000 | 1.000 | 1.000 | 0.729 | FAIL |
-
-Two things this shows that surah 36 alone could not.
-
-1. **Surah 1 is far worse than the others, and not because of mid-ayah
-   squeeze.** Its ayah-initial boundaries are as bad as its mid-ayah ones
-   (777 ms versus 808 ms), where on 36 and 112 ayah-initial is the good
-   case (56 ms and 73 ms). A proportional squeeze inside the ayah cannot
-   produce that: the whole window is displaced. The likely cause is a
-   window mismatch on the shortest surah — the basmala and the first
-   ayah's `ayat_timing` entry do not line up the way the derivation
-   assumes — and it is not fixed here. Until it is, surah 1 is the worst
-   case for the derived reciters, not surah 36.
-2. **The method's error is surah-dependent, so the single 208.5/445 ms
-   figure understates it.** Anything quoting the derivation's accuracy
-   should quote the range 208.5-800.3 ms mean, not the surah-36 number
-   alone.
-
 ### Part 2 choice — Option B (`CHOSEN`), and why not Option A
 
 - **Option A (`everyayah.com` per-ayah MP3s)**: all 11 folders return HTTP 200 on `036001.mp3`, but switching requires refactoring `CaptionTimeline`, `resolveTiming`, `src/audio/engine.ts` (gapless multi-file playback), and `src/export/exporter.ts` (fetching/decoding/concatenating up to 286 MP3s per surah). Per-ayah MP3s still carry `+0.15 s` to `+0.95 s` trailing silence (`MEASURED` on Alafasy `36:1..83`).
