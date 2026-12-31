@@ -54,6 +54,7 @@ import {
   timingBadgeLabel,
   exportDisabledReason,
   exportTimingStatement,
+  exportFileName,
   wordHighlightHint,
 } from './components/studioControls';
 import { useUndoShortcuts } from './render/undoShortcuts';
@@ -1046,7 +1047,13 @@ export default function App() {
       setNotice(exportTimingStatement(result.wordHighlighted ? 'word-highlight' : 'ayah-level'));
       downloadBlob(
         result.blob,
-        `quran-${tl.meta.surah}-${tl.meta.versesFrom}-${tl.meta.versesTo}.${result.container === 'webm' ? 'webm' : 'mp4'}`,
+        exportFileName({
+          surah: tl.meta.surah,
+          from: tl.meta.versesFrom,
+          to: tl.meta.versesTo,
+          container: result.container === 'webm' ? 'webm' : 'mp4',
+          wordHighlighted: result.wordHighlighted,
+        }),
       );
     } catch (err) {
       setError((err as Error).message);

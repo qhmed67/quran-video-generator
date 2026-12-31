@@ -123,6 +123,24 @@ export function exportTimingStatement(mode: ExportTimingMode): string {
 }
 
 /**
+ * The download name states the mode, because the container cannot: WebM
+ * written by the bundled muxer carries no tags, and the file is what the
+ * user opens weeks later. The suffix is part of the name, not a decoration -
+ * quran-36-1-5-word.webm and quran-36-1-5-ayah.webm say which captions the
+ * file actually has.
+ */
+export function exportFileName(opts: {
+  surah: number;
+  from: number;
+  to: number;
+  container: 'webm' | 'mp4';
+  wordHighlighted: boolean;
+}): string {
+  const mode = opts.wordHighlighted ? 'word' : 'ayah';
+  return `quran-${opts.surah}-${opts.from}-${opts.to}-${mode}.${opts.container}`;
+}
+
+/**
  * The Word highlight switch is on by default whenever the selected reciter
  * has word timing for the selected range, and off with a visible reason when
  * it does not, so nobody exports a file expecting a highlight that the data
