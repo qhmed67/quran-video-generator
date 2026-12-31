@@ -3,7 +3,7 @@
     {
       "slug": "muhammad-al-luhaidan",
       "name": "Mohammed Al-Lohaidan",
-      "nameArabic": "محمد اللحيدان",
+      "nameArabic": "\u0645\u062d\u0645\u062f \u0627\u0644\u0644\u062d\u064a\u062f\u0627\u0646",
       "mp3quranId": 107,
       "license": {
         "id": "CC0-1.0",
@@ -43,7 +43,7 @@
     {
       "slug": "abdul-basit-mujawwad",
       "name": "Abdul Basit Abdul Samad (Mujawwad)",
-      "nameArabic": "عبد الباسط عبد الصمد (مجوّد)",
+      "nameArabic": "\u0639\u0628\u062f \u0627\u0644\u0628\u0627\u0633\u0637 \u0639\u0628\u062f \u0627\u0644\u0635\u0645\u062f (\u0645\u062c\u0648\u0651\u062f)",
       "mp3quranId": 51,
       "license": {
         "id": "CC-BY-4.0",
@@ -75,7 +75,7 @@
     {
       "slug": "abu-bakr-al-shaatri",
       "name": "Abu Bakr al-Shatri",
-      "nameArabic": "أبو بكر الشاطري",
+      "nameArabic": "\u0623\u0628\u0648 \u0628\u0643\u0631 \u0627\u0644\u0634\u0627\u0637\u0631\u064a",
       "mp3quranId": 4,
       "license": {
         "id": "CC-BY-4.0",
@@ -107,7 +107,7 @@
     {
       "slug": "hani-ar-rifai",
       "name": "Hani ar-Rifai",
-      "nameArabic": "هاني الرفاعي",
+      "nameArabic": "\u0647\u0627\u0646\u064a \u0627\u0644\u0631\u0641\u0627\u0639\u064a",
       "mp3quranId": 89,
       "license": {
         "id": "CC-BY-4.0",
@@ -139,7 +139,7 @@
     {
       "slug": "husary",
       "name": "Mahmoud Khalil Al-Husary",
-      "nameArabic": "محمود خليل الحصري",
+      "nameArabic": "\u0645\u062d\u0645\u0648\u062f \u062e\u0644\u064a\u0644 \u0627\u0644\u062d\u0635\u0631\u064a",
       "mp3quranId": 118,
       "license": {
         "id": "CC-BY-4.0",
@@ -159,19 +159,19 @@
         "verifiedStatus": 200,
         "verifiedAt": "2026-12-30"
       },
-      "granularity": "word",
+      "granularity": "no-word-timing",
       "wordTiming": {
-        "status": "word",
-        "kind": "derived",
+        "status": "no-word-timing",
+        "kind": "none",
         "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=118) windows; scale min=0.6613 median=1.0287 max=42.4138. Method validated on Luhaidan surah 36 vs CC0 ground truth (same derive code path, mp3quran read=107): full word-level M3 mean 208.5 ms / p95 445 ms over 725 words (92 words >400 ms) - outside the 150/400 ms bars. Mid-ayah accuracy NOT verified; per-reciter checks cover ayah-initial onsets only.",
-        "reference": "tools/timing/check-boundary.py on served surah-36 MP3 (moshaf read=118): 5 ayah-initial onsets [36:1 +90 ms, 36:23 +20 ms, 36:44 +70 ms, 36:65 +20 ms, 36:81 +40 ms]; mean |offset| 48.0 ms, p95 90 ms (M3 bars 150 ms mean / 400 ms p95). Derived, not verified. Mid-ayah accuracy: method-level validation on Luhaidan (CC0 reference, surah 36) measured M3 mean 208.5 ms / p95 445 ms - derived timings must not be presented as M3-verified.",
-        "reason": null
+        "reference": null,
+        "reason": "Derived word timing withdrawn 2026-12-31: the derivation was measured against Luhaidan's CC0 ground truth and misses the M3 bars on every surah tested - 208.5 ms mean / 445 ms p95 on surah 36, 271.0 / 799 on surah 112, 314.3 / 1203 on surah 1 (after fixing a basmala window mapping bug; before it, surah 1 read 800.3). Visible drift, not rounding. The reciter stays available with ayah-level captions; the raw derived segments are kept on disk and are not served as word timing."
       }
     },
     {
       "slug": "husary-muallim",
       "name": "Mahmoud Khalil Al-Husary (Muallim)",
-      "nameArabic": "محمود خليل الحصري (معلم)",
+      "nameArabic": "\u0645\u062d\u0645\u0648\u062f \u062e\u0644\u064a\u0644 \u0627\u0644\u062d\u0635\u0631\u064a (\u0645\u0639\u0644\u0645)",
       "mp3quranId": 118,
       "license": {
         "id": "CC-BY-4.0",
@@ -203,7 +203,7 @@
     {
       "slug": "alafasy",
       "name": "Mishari Rashid al-`Afasy",
-      "nameArabic": "مشاري راشد العفاسي",
+      "nameArabic": "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a",
       "mp3quranId": 123,
       "license": {
         "id": "CC-BY-4.0",
@@ -235,7 +235,7 @@
     {
       "slug": "mohammad-al-tablaway",
       "name": "Mohammad al-Tablaway",
-      "nameArabic": "محمد الطبلاوي",
+      "nameArabic": "\u0645\u062d\u0645\u062f \u0627\u0644\u0637\u0628\u0644\u0627\u0648\u064a",
       "mp3quranId": 106,
       "license": {
         "id": "CC-BY-4.0",
@@ -267,7 +267,7 @@
     {
       "slug": "minshawy-mujawwad",
       "name": "Muhammad Siddiq al-Minshawi (Mujawwad)",
-      "nameArabic": "محمد صديق المنشاوي (مجوّد)",
+      "nameArabic": "\u0645\u062d\u0645\u062f \u0635\u062f\u064a\u0642 \u0627\u0644\u0645\u0646\u0634\u0627\u0648\u064a (\u0645\u062c\u0648\u0651\u062f)",
       "mp3quranId": 112,
       "license": {
         "id": "CC-BY-4.0",
@@ -299,7 +299,7 @@
     {
       "slug": "minshawy-murattal",
       "name": "Muhammad Siddiq al-Minshawi (Murattal)",
-      "nameArabic": "محمد صديق المنشاوي (مرتل)",
+      "nameArabic": "\u0645\u062d\u0645\u062f \u0635\u062f\u064a\u0642 \u0627\u0644\u0645\u0646\u0634\u0627\u0648\u064a (\u0645\u0631\u062a\u0644)",
       "mp3quranId": 112,
       "license": {
         "id": "CC-BY-4.0",
@@ -331,7 +331,7 @@
     {
       "slug": "saood-ash-shuraym",
       "name": "Saood ash-Shuraym",
-      "nameArabic": "سعود الشريم",
+      "nameArabic": "\u0633\u0639\u0648\u062f \u0627\u0644\u0634\u0631\u064a\u0645",
       "mp3quranId": 31,
       "license": {
         "id": "CC-BY-4.0",
@@ -363,7 +363,7 @@
     {
       "slug": "abdul-basit-murattal",
       "name": "Abdul Basit Abdul Samad (Murattal)",
-      "nameArabic": "عبد الباسط عبد الصمد (مرتل)",
+      "nameArabic": "\u0639\u0628\u062f \u0627\u0644\u0628\u0627\u0633\u0637 \u0639\u0628\u062f \u0627\u0644\u0635\u0645\u062f (\u0645\u0631\u062a\u0644)",
       "mp3quranId": 51,
       "license": {
         "id": "CC-BY-4.0",
@@ -389,7 +389,7 @@
         "kind": "none",
         "method": "none (Option B derivation attempted 2026-12-31, failed the waveform check, reverted)",
         "reference": null,
-        "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044–1.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked. Derived 2026-12-31 via Option B (ayat_timing read=53) and waveform-checked on the served surah-36 MP3: five ayah-initial onsets were +961, -1154, +1174, +799 and -1013 ms (sign-flipping, over 1 s), far outside the M3 bars of 150 ms mean / 400 ms p95. Derivation reverted; raw quran-align segments preserved on disk, not served as word timing.",
+        "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044\u20131.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked. Derived 2026-12-31 via Option B (ayat_timing read=53) and waveform-checked on the served surah-36 MP3: five ayah-initial onsets were +961, -1154, +1174, +799 and -1013 ms (sign-flipping, over 1 s), far outside the M3 bars of 150 ms mean / 400 ms p95. Derivation reverted; raw quran-align segments preserved on disk, not served as word timing.",
         "durationCheck": {
           "surah": 36,
           "timingSeconds": 745.28,
