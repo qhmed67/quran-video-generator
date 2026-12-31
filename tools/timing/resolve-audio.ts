@@ -262,6 +262,8 @@ export async function verifyBundledReciters(
     url: string;
     status: number;
     duration?: DurationMatchResult;
+    /** Set when the reciter's timing is from a different recording. */
+    durationExemption?: string;
     ok: boolean;
   }[];
 }> {
@@ -327,6 +329,12 @@ export async function verifyBundledReciters(
       url,
       status: check.status,
       ...(duration ? { duration } : {}),
+      ...(alignedToServedAudio
+        ? {}
+        : {
+            durationExemption:
+              'timing comes from a different recording than the audio served; there is nothing to compare it against, so the duration check does not apply',
+          }),
       ok: check.ok && durationOk,
     });
   }
@@ -354,7 +362,8 @@ async function main(): Promise<void> {
     const durNote = r.duration
       ? ` | timing=${r.duration.timingSeconds.toFixed(2)}s audio=${r.duration.audioSeconds.toFixed(2)}s delta=${r.duration.deltaSeconds >= 0 ? '+' : ''}${r.duration.deltaSeconds.toFixed(2)}s${r.duration.trailingSilenceSeconds !== undefined ? ` trailingSilence=${r.duration.trailingSilenceSeconds.toFixed(2)}s effectiveDelta=${r.duration.effectiveDeltaSeconds !== undefined && r.duration.effectiveDeltaSeconds >= 0 ? '+' : ''}${r.duration.effectiveDeltaSeconds?.toFixed(2)}s` : ''} (${r.duration.ok ? 'MATCH' : 'MISMATCH'})`
       : '';
-    console.log(`${tag} ${r.slug} [${r.granularity}] (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status}${durNote} ${r.url}`);
+    const exemptNote = r.durationExemption ? ` | EXEMPT: ${r.durationExemption}` : '';
+    console.log(`${tag} ${r.slug} [${r.granularity}] (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status}${durNote}${exemptNote} ${r.url}`);
   }
   const passed = results.filter((r) => r.ok).length;
   const durMatched = results.filter((r) => r.duration?.ok).length;
