@@ -579,3 +579,17 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   the studio Word highlight switch defaults OFF — an export without
   enabling it paints plain text for every verse; the script enables
   it first, as a user would.
+
+### Build note (31 Dec): `vite build` and the default out dir
+
+`npm run build` (and `npx vite build`) fails in this sandbox with
+`ENOTEMPTY: directory not empty, rmdir '.../dist/data/reciters'` while
+emptying the out dir. It is the filesystem, not the code: the same
+pathology that makes `git reset --hard` and `rm -rf` on the bundled data
+tree take minutes or fail. Build with an out dir outside the repo tree:
+
+```bash
+npx vite build --outDir /tmp/dist-build --emptyOutDir   # ~4-9 s
+```
+
+Do not chase it in the build config.
