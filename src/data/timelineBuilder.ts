@@ -225,7 +225,32 @@ export async function buildTimeline(
     fade: { inSeconds: 0.25, outSeconds: 0.25 },
   };
 
+  // Per-verse structural defects (a word running outside its verse window, a
+  // non-monotonic verse, an overlap) drop THAT verse to ayah level and are
+  // counted, exactly like an ingest rejection. They must not downgrade the
+  // whole timeline: that made a reciter read "Word timing" at 36:1-5 and
+  // "Ayah timing" at 36:83 because QF's own data has one bad word at 36:27,
+  // and it made the studio claim the reciter had no word timing at all when
+  // it has 737 segments for the surah.
   const issues = validateTimeline(timeline);
+  const structuralAyahs: { verseKey: string; reason: string }[] = [];
+  // Only a word that runs outside its OWN verse window is that ayah's defect.
+  // Overlapping verse windows and non-monotonic windows are defects of the
+  // timeline's ordering, which no per-verse count can express, so they still
+  // downgrade the whole timeline below.
+  const PER_VERSE_ISSUES = new Set(['word outside verse window']);
+  for (const issue of issues) {
+    if (!PER_VERSE_ISSUES.has(issue.message)) continue;
+    const verse = verses.find((v) => v.verseKey === issue.verseKey);
+    if (verse && verse.words) {
+      verse.words = null;
+      structuralAyahs.push({
+        verseKey: issue.verseKey,
+        reason: `${issue.verseKey} at ayah level in this range: ${issue.message}`,
+      });
+    }
+  }
+  const remainingIssues = validateTimeline(timeline);
   // Merge ingest rejections (carried by the resolver) with the ones this
   // build just made, one entry per ayah, restricted to verses actually
   // built. The chapter file's reason wins on overlap: it names the
@@ -233,6 +258,9 @@ export async function buildTimeline(
   const builtKeys = new Set(res.perVerse.map((v) => v.verseKey));
   const mergedRejected = (res.rejectedAyahs ?? []).filter((r) => builtKeys.has(r.verseKey));
   for (const r of rejectedAyahs) {
+    if (!mergedRejected.some((m) => m.verseKey === r.verseKey)) mergedRejected.push(r);
+  }
+  for (const r of structuralAyahs) {
     if (!mergedRejected.some((m) => m.verseKey === r.verseKey)) mergedRejected.push(r);
   }
   // Granularity is the chapter's (from the resolution), never the
@@ -248,13 +276,12 @@ export async function buildTimeline(
   // a range covering only rejected ayahs), which is range-scoped
   // information already expressed per verse — validateTimeline still
   // reports it for hand-built timelines.
-  const structuralIssues = issues.filter((i) => i.message !== 'word granularity without words');
+  // Whatever is left after the per-verse handling is a defect of the timeline
+  // itself (a verse with no window, or word granularity with no words at all),
+  // which no per-verse count can express.
+  const timelineIssues = remainingIssues.filter((i) => i.message !== 'word granularity without words');
   const granularity =
-    structuralIssues.length > 0
-      ? res.granularity === 'word'
-        ? 'ayah'
-        : res.granularity
-      : res.granularity;
+    timelineIssues.length > 0 && res.granularity === 'word' ? 'ayah' : res.granularity;
   const warnings = timelineWarnings(timeline);
   const meta = {
     ...timeline.meta,

@@ -859,6 +859,86 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
   });
 });
 
+describe('a bad word in one ayah does not change the reciter’s granularity', () => {
+  // The real QF case: id 5 (Hani ar-Rifai) has a word at 36:27 running
+  // 1191 ms past its verse window, and id 168 has one-element segments. That
+  // used to downgrade the whole timeline, so the same reciter read
+  // "Word timing" at 36:1-5 and "Ayah timing" at 36:83.
+  const chapterWithBadAyah = () => ({
+    schema: 'qvg.timing.v1',
+    surah: 36,
+    audio_url: 'https://example/036.mp3',
+    granularity: 'word',
+    wordTiming: { status: 'word', kind: 'measured', method: 'test', reference: null, reason: null },
+    timestamps: [
+      { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [[1, 1000, 2000], [2, 2000, 3000]] },
+      { verse_key: '36:2', timestamp_from: 4000, timestamp_to: 6000, segments: [[1, 4000, 5000], [2, 5000, 6000]] },
+      // word 2 runs 1191 ms past the verse end, beyond the tail tolerance
+      { verse_key: '36:3', timestamp_from: 7000, timestamp_to: 9000, segments: [[1, 7000, 8000], [2, 8000, 10191]] },
+    ],
+  });
+  const stubBad = () =>
+    stubFetch({
+      '/data/reciters/index.json': () =>
+        json({ reciters: [{ slug: 'hani-ar-rifai', name: 'Hani ar-Rifai', license: { id: 'CC-BY-4.0', attribution: null } }] }),
+      '/data/reciters/hani-ar-rifai/chapter/036.json': () => json(chapterWithBadAyah()),
+      '/resources/chapter_reciters': () => json({ reciters: [] }),
+      '/quran/verses/uthmani': () =>
+        json({
+          verses: [
+            { verse_key: '36:1', text_uthmani: 'قل هو' },
+            { verse_key: '36:2', text_uthmani: 'الله أحد' },
+            { verse_key: '36:3', text_uthmani: 'لم يلد' },
+          ],
+        }),
+    });
+
+  const buildFor = async (reciterId: string, range: [number, number]) => {
+    const timing = await resolveTiming({ reciterId, surah: 36, verses: range });
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: range[0], to: range[1] },
+        reciterId,
+        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+      },
+      timing,
+    );
+    return { timing, timeline };
+  };
+
+  it('keeps word granularity and counts the ayah, for a short range and a long one', async () => {
+    stubBad();
+    for (const range of [[1, 2], [1, 3]] as const) {
+      const built = await buildFor('hani-ar-rifai', [range[0], range[1]]);
+      expect(built.timeline.meta.granularity).toBe('word');
+      const badge = timingBadgeLabel(
+        built.timeline.meta.granularity,
+        built.timeline.meta.wordTimingKind,
+        built.timeline.meta.rejectedAyahs,
+      );
+      if (range[1] < 3) {
+        expect(badge).toBe('Word timing');
+        expect(built.timeline.meta.rejectedAyahs ?? []).toHaveLength(0);
+      } else {
+        expect(badge).toBe('Word timing · 1 ayah at ayah level in this range');
+        expect(built.timeline.meta.rejectedAyahs?.[0]?.verseKey).toBe('36:3');
+        // Only the bad ayah loses its words; its siblings keep theirs.
+        const v3 = built.timeline.verses.find((v) => v.verseKey === '36:3');
+        const v1 = built.timeline.verses.find((v) => v.verseKey === '36:1');
+        expect(v3?.words ?? null).toBeNull();
+        expect(v1?.words).toEqual(expect.any(Array));
+      }
+    }
+  });
+
+  it('the hint names the count instead of claiming the reciter has no word timing', () => {
+    expect(wordHighlightHint(true, 1)).toMatch(/1 ayah renders at ayah level in this range/);
+    expect(wordHighlightHint(true, 3)).toMatch(/3 ayahs render at ayah level in this range/);
+    expect(wordHighlightHint(true, 0)).toBe('Lights the word being recited.');
+    expect(wordHighlightHint(true, 1)).not.toMatch(/no word timing/i);
+  });
+});
+
 describe('granularity is the chapter’s, rejected count is the range’s', () => {
   // Ten-ayah chapter, 36:7 and 36:9 rejected at ingest. The chapter is
   // word-timed; the rejected count must appear only for ranges covering
