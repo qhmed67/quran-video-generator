@@ -336,6 +336,21 @@ the fix surah 1 measures 314.3 ms mean / 1203 ms p95, with surah 36 at
 208.5 / 445 and surah 112 at 271.0 / 898 unchanged — the controls did
 not move.
 
+### Why the withdrawn derived segments still ship (`DECISION`)
+
+The ten demoted reciters keep their `segments` arrays in the served
+chapter files even though nothing reads them: 817,307 segments across
+1,254 files, 29.5 MB of the ~30 MB those files weigh. They stay because
+they are the only copy of the derivation input. Re-deriving needs the
+pre-derivation quran-align spans, which are exactly those arrays; strip
+them and the only way back is a fresh ingest from `cpfair/quran-align`.
+
+The cost is bounded: the app fetches one chapter at a time (~24 KB per
+surah per reciter) and the resolver ignores segments when the file says
+`no-word-timing`. If that payload ever matters, the right move is to
+move the arrays to a non-served archive directory in the same commit
+that stops serving them, not to delete them.
+
 ### Part 2 choice — Option B (`CHOSEN`), and why not Option A
 
 - **Option A (`everyayah.com` per-ayah MP3s)**: all 11 folders return HTTP 200 on `036001.mp3`, but switching requires refactoring `CaptionTimeline`, `resolveTiming`, `src/audio/engine.ts` (gapless multi-file playback), and `src/export/exporter.ts` (fetching/decoding/concatenating up to 286 MP3s per surah). Per-ayah MP3s still carry `+0.15 s` to `+0.95 s` trailing silence (`MEASURED` on Alafasy `36:1..83`).
