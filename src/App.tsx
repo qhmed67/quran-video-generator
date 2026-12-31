@@ -53,6 +53,8 @@ import {
   rejectedAyahsNotice,
   timingBadgeLabel,
   exportDisabledReason,
+  exportTimingStatement,
+  wordHighlightHint,
 } from './components/studioControls';
 import { useUndoShortcuts } from './render/undoShortcuts';
 import { useProjectStore } from './projectStore';
@@ -127,6 +129,23 @@ export default function App() {
   const [showSafeAreaGuides, setShowSafeAreaGuides] = useState(false);
   const [scrimEnabled, setScrimEnabled] = useState(false);
   const [wordHighlightEnabled, setWordHighlightEnabled] = useState(false);
+  // The switch defaults on when the selected reciter has word timing for the
+  // selected range and off (disabled, with the reason shown) when it does
+  // not. An explicit user choice wins until the selection changes.
+  const wordHighlightChosen = useRef(false);
+
+  const wordTimingAvailable = Boolean(
+    timeline && timeline.verses.some((v) => Boolean(v.words && v.words.length)),
+  );
+  useEffect(() => {
+    // A different reciter or range is a different default: the switch follows
+    // that selection's data until the user says otherwise for it.
+    wordHighlightChosen.current = false;
+  }, [reciterId, surah, from, to]);
+  useEffect(() => {
+    if (wordHighlightChosen.current) return;
+    setWordHighlightEnabled(wordTimingAvailable);
+  }, [wordTimingAvailable]);
   const [transformMode, setTransformMode] = useState(false);
   const [cropImage, setCropImage] = useState<{ url: string; img: HTMLImageElement } | null>(null);
   const [bgImageName, setBgImageName] = useState<string | null>(null);
@@ -1024,6 +1043,7 @@ export default function App() {
           'This export has no audio track: the browser could not encode audio in this context.',
         );
       }
+      setNotice(exportTimingStatement(result.wordHighlighted ? 'word-highlight' : 'ayah-level'));
       downloadBlob(
         result.blob,
         `quran-${tl.meta.surah}-${tl.meta.versesFrom}-${tl.meta.versesTo}.${result.container === 'webm' ? 'webm' : 'mp4'}`,
@@ -1513,10 +1533,14 @@ export default function App() {
               hint="Dark band behind the text, for busy photographs."
             />
             <Switch
-              checked={wordHighlightEnabled}
-              onChange={setWordHighlightEnabled}
+              checked={wordHighlightEnabled && wordTimingAvailable}
+              onChange={(v) => {
+                wordHighlightChosen.current = true;
+                setWordHighlightEnabled(v);
+              }}
               name="Word highlight"
-              hint="Lights the word being recited, when word timing exists."
+              hint={wordHighlightHint(wordTimingAvailable)}
+              disabled={!wordTimingAvailable}
             />
             <Switch
               checked={showSafeAreaGuides}
