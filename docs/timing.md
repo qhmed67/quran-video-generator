@@ -278,6 +278,55 @@ discovery: the studio's Word highlight switch defaults **off**, so an
 export made without enabling it paints plain ayah-level text for
 every verse — the script enables it, as a user would.
 
+### Word timing is now offered only where the segments are the source's own (`DECISION`, 2026-12-31)
+
+The ten derived reciters are no longer presented as word-timed. Their
+measured error against Luhaidan's CC0 ground truth is visible drift, not
+a rounding difference: 208.5 ms mean / 445 ms p95 on surah 36, 271.0 /
+799 on surah 112, 314.3 / 1203 on surah 1, against M3 bars of 150/400.
+All ten keep their place in the reciter list with ayah-level captions,
+`granularity: no-word-timing`, and that reason written into
+`index.json`, every manifest and all 114 chapter files per reciter. The
+derived segments stay on disk and are not served as word timing.
+
+This is a caption-level change, not a reciter removal: every one of the
+twelve bundled reciters is still offered and still plays, with ayah-level
+captions for the ten. The product reads as "word timing for 15 reciters,
+ayah-level for the rest", not "eleven reciters removed".
+
+The honest word-timing list is 15 reciters:
+
+| Source | Reciters | Basis |
+|---|---|---|
+| `its3li/quran-word-timings` (CC0) | `muhammad-al-luhaidan` | external forced alignment, measured |
+| `api.quran.com` chapter recitations | 14: ids 1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 97, 161, 168, 173 | the reciter's own published segments |
+
+How the 14 were verified (2026-12-31): for every id in
+`GET /resources/chapter_reciters`, `GET /chapter_recitations/{id}/36?segments=true`
+was fetched and the segment count summed. All 14 return segments, none
+returned zero: 97 (755), 2 (620), 3 (742), 4 (753), 5 (737), 6 (735),
+10 (725), 161 (734), 1 (723), 7 (732), 9 (729), 12 (746), 168 (1527,
+kids-repeat), 173 (733). The API answers 403 without a browser
+`User-Agent`, which is what made the first attempt look empty — it was
+not; a plain `urllib` call reports "Forbidden" for every id.
+
+### Surah 1 was a mapping bug, not a weaker method (`MEASURED`, fixed)
+
+mp3quran's `ayat_timing` entry for surah 1 ayah 1 starts at 0 ms and
+covers the basmala; the canonical 1:1 starts after it, at 5400 ms in the
+CC0 alignment. The derivation scaled 1:1's words into 0-8930 ms
+(scaleFactor 2.4533) and put its first word at 0 ms. That single ayah
+produced most of the surah-1 error: 800.3 ms mean over 58 boundaries,
+but 358.5 ms once 1:1's 8 boundaries are removed.
+
+`derive-ayat-timing.ts` now matches entries by ayah key, skips and logs
+entries the canonical chapter has no ayah for, and clamps a source
+window that starts more than a second before the canonical ayah while
+covering at least half of it (flagged `source-window-clamped`). After
+the fix surah 1 measures 314.3 ms mean / 1203 ms p95, with surah 36 at
+208.5 / 445 and surah 112 at 271.0 / 898 unchanged — the controls did
+not move.
+
 ### Part 2 choice — Option B (`CHOSEN`), and why not Option A
 
 - **Option A (`everyayah.com` per-ayah MP3s)**: all 11 folders return HTTP 200 on `036001.mp3`, but switching requires refactoring `CaptionTimeline`, `resolveTiming`, `src/audio/engine.ts` (gapless multi-file playback), and `src/export/exporter.ts` (fetching/decoding/concatenating up to 286 MP3s per surah). Per-ayah MP3s still carry `+0.15 s` to `+0.95 s` trailing silence (`MEASURED` on Alafasy `36:1..83`).

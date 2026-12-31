@@ -108,6 +108,50 @@ export function rejectedAyahsNotice(
   ];
 }
 
+/**
+ * What the exported file actually contains, stated in the studio and carried
+ * on the export result. A file exported while word highlighting is on still
+ * contains ayah-level captions when the selected reciter has no word timing
+ * for the range, and the user must be told which of the two they got.
+ */
+export type ExportTimingMode = 'word-highlight' | 'ayah-level';
+
+export function exportTimingStatement(mode: ExportTimingMode): string {
+  return mode === 'word-highlight'
+    ? 'Exported with word highlighting: the reciting word lights as it is spoken.'
+    : 'Exported at ayah level: no word timing for this reciter and range, so no word is highlighted.';
+}
+
+/**
+ * The download name states the mode, because the container cannot: WebM
+ * written by the bundled muxer carries no tags, and the file is what the
+ * user opens weeks later. The suffix is part of the name, not a decoration -
+ * quran-36-1-5-word.webm and quran-36-1-5-ayah.webm say which captions the
+ * file actually has.
+ */
+export function exportFileName(opts: {
+  surah: number;
+  from: number;
+  to: number;
+  container: 'webm' | 'mp4';
+  wordHighlighted: boolean;
+}): string {
+  const mode = opts.wordHighlighted ? 'word' : 'ayah';
+  return `quran-${opts.surah}-${opts.from}-${opts.to}-${mode}.${opts.container}`;
+}
+
+/**
+ * The Word highlight switch is on by default whenever the selected reciter
+ * has word timing for the selected range, and off with a visible reason when
+ * it does not, so nobody exports a file expecting a highlight that the data
+ * cannot produce.
+ */
+export function wordHighlightHint(available: boolean): string {
+  return available
+    ? 'Lights the word being recited.'
+    : 'Unavailable: this reciter has no word timing for these ayat, so captions export at ayah level.';
+}
+
 /** Resolver warnings are internal codes; the studio speaks in sentences. */
 const WARNING_COPY: Record<string, string> = {
   'qf-v4 returned no timestamps for the selected range':
@@ -185,15 +229,22 @@ function Switch({
   onChange,
   name,
   hint,
+  disabled,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   name: string;
   hint?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label className="switch">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className={`switch${disabled ? ' switch--disabled' : ''}`}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       <span className="switch__track" aria-hidden="true" />
       <span className="switch__text">
         <span className="switch__name">{name}</span>

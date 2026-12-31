@@ -20,6 +20,11 @@ export interface ExportResult {
   hasAudio: boolean;
   /** Container actually muxed — the download filename derives from this. */
   container: 'mp4' | 'webm';
+  /**
+   * Whether the exported frames carried a word highlight, or fell back to
+   * ayah-level captions because the range has no word timing.
+   */
+  wordHighlighted: boolean;
 }
 
 export async function exportClip(opts: ExportOptions): Promise<ExportResult> {
@@ -38,5 +43,6 @@ export async function exportClip(opts: ExportOptions): Promise<ExportResult> {
     directMp4: result.container === 'mp4',
     hasAudio: result.hasAudio,
     container: result.container,
+    wordHighlighted: result.wordHighlighted,
   };
 }
