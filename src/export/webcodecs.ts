@@ -458,6 +458,62 @@ async function loadAudioSliceByRange(
   throw lastError instanceof Error ? lastError : new Error('failed to load audio slice');
 }
 
+/** A slice bigger than this decodes to more PCM than the tab can hold. */
+const MAX_SLICE_BYTES = 40 * 1024 * 1024;
+
+export interface AudioFeasibility {
+  rangeSupported: boolean;
+  totalBytes: number;
+  sliceBytes: number;
+}
+
+/**
+ * Decides, before a single frame is rendered, whether this clip's audio can
+ * be loaded inside the tab's memory. The range-slice path is what keeps a
+ * 35-minute surah exportable; when the server ignores Range and the file is
+ * larger than a whole decode, the export used to fail minutes in, after the
+ * frames were already rendered. Refusing up front costs the user a second,
+ * failing late costs them the whole render.
+ */
+export async function preflightAudio(
+  url: string,
+  clipStartSeconds: number,
+  clipDurationSeconds: number,
+): Promise<AudioFeasibility> {
+  const probe = await fetchRange(url, 0, 65_535);
+  // A 206 carries the real size in content-range; a server that ignored Range
+  // answers 200 with content-length, and the body is the whole file.
+  const contentLength = Number(probe.headers.get('content-length') ?? '');
+  const totalBytes =
+    parseContentRangeTotal(probe.headers) ??
+    (Number.isFinite(contentLength) && contentLength > 0 ? contentLength : probe.bytes.byteLength);
+  const rangeSupported = probe.status === 206 && probe.bytes.byteLength >= 1024;
+  if (!rangeSupported) {
+    if (totalBytes > FULL_DECODE_MAX_BYTES) {
+      throw new Error(
+        `This recitation's audio for the selected surah is ${formatMb(totalBytes)} and this server cannot serve a byte range, so the whole file would have to be decoded at once. Export a shorter range, or choose a reciter whose file is under ${formatMb(FULL_DECODE_MAX_BYTES)}.`,
+      );
+    }
+    return { rangeSupported, totalBytes, sliceBytes: totalBytes };
+  }
+  const audioStart = skipId3(probe.bytes);
+  const sync = findFrameSync(probe.bytes, audioStart);
+  const frameInfo = sync === -1 ? null : parseMpegFrame(probe.bytes, sync);
+  if (!frameInfo) return { rangeSupported, totalBytes, sliceBytes: totalBytes };
+  const bytesPerSecond = (frameInfo.bitrateKbps * 1000) / 8;
+  const sliceBytes = Math.ceil((clipDurationSeconds + RANGE_MARGIN_SECONDS * 2) * bytesPerSecond);
+  if (sliceBytes > MAX_SLICE_BYTES) {
+    throw new Error(
+      `This range starts ${(clipStartSeconds / 60).toFixed(1)} minutes into the recitation and needs ${formatMb(sliceBytes)} of audio decoded at once, which is more than a tab can hold. Export a shorter range (under about ${Math.floor(MAX_SLICE_BYTES / bytesPerSecond)} seconds of recitation).`,
+    );
+  }
+  return { rangeSupported, totalBytes, sliceBytes };
+}
+
+function formatMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /**
  * Loads and decodes just the portion of audio needed for the clip. Small
  * files are fetched whole; large files are fetched by byte range so Chrome's
@@ -583,6 +639,9 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
   const height = opts.height & ~1;
   if (width <= 0 || height <= 0)
     throw new Error(`invalid export dimensions ${opts.width}x${opts.height}`);
+
+  // Refuse an over-heavy range before rendering anything.
+  await preflightAudio(opts.audioUrl, opts.clipStartOffsetSeconds, opts.durationSeconds);
 
   const pickedAudio = await pickAudioCodec();
   let videoChoice: VideoCodecChoice | null = null;
