@@ -1,4 +1,4 @@
-import type { TimingGranularity } from '@qvg/core';
+import type { TimingGranularity, WordTimingKind } from '@qvg/core';
 
 export interface RawWordSegmentSeconds {
   index: number;
@@ -74,6 +74,10 @@ export interface LocalChapterFile {
   schema?: string;
   granularity?: TimingGranularity;
   wordTimingReason?: string | null;
+  /** Provenance recorded on the shipped file: measured, derived, or none. */
+  wordTiming?: { status?: string; kind?: WordTimingKind; method?: string; reference?: string | null; reason?: string | null };
+  /** Flattened from `wordTiming.kind` when the chapter is fetched. */
+  wordTimingKind?: WordTimingKind;
   surah: number;
   audio_url: string;
   timestamps: QfChapterTimestamp[];
@@ -97,6 +101,12 @@ export interface VerseTimingSeconds {
 
 export interface TimingResolution {
   granularity: TimingGranularity;
+  /**
+   * Provenance of the word timing: 'measured' (aligned to this recording),
+   * 'derived' (proportionally scaled from ayah windows, never verified),
+   * or 'none'. Present on every resolution so the UI never has to guess.
+   */
+  wordTimingKind: WordTimingKind;
   sourceChain: string[];
   perVerse: VerseTimingSeconds[];
   wordSegments: Record<string, RawWordSegmentSeconds[]> | null;

@@ -834,9 +834,9 @@
   "wordTiming": {
     "status": "no-word-timing",
     "kind": "none",
-    "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
+    "method": "none (Option B derivation attempted 2026-12-31, failed the waveform check, reverted)",
     "reference": null,
-    "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044–1.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked.",
+    "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044–1.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked. Derived 2026-12-31 via Option B (ayat_timing read=53) and waveform-checked on the served surah-36 MP3: five ayah-initial onsets were +961, -1154, +1174, +799 and -1013 ms (sign-flipping, over 1 s), far outside the M3 bars of 150 ms mean / 400 ms p95. Derivation reverted; raw quran-align segments preserved on disk, not served as word timing.",
     "durationCheck": {
       "surah": 36,
       "timingSeconds": 745.28,

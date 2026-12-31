@@ -84,6 +84,10 @@ export interface CanonicalChapterFile {
   qc: ChapterQc;
   /** Timing granularity recorded in the file (word | ayah | estimated | no-word-timing). */
   granularity?: 'word' | 'ayah' | 'estimated' | 'no-word-timing';
+  /** Provenance of the word timing, recorded per file so the app never guesses. */
+  wordTiming?: WordTimingMeta;
+  /** Why a chapter carries no word timing, recorded on no-word-timing files. */
+  wordTimingReason?: string | null;
   /**
    * Ayahs dropped by the ship guard (exact canonical token count + M2 = 1.0)
    * before this file was written. Named, never repaired. Absent for

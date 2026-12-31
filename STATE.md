@@ -401,3 +401,65 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   `reference`, `reason`, `durationCheck`). `index.json` lists
   `muhammad-al-luhaidan` (`measured`) and `alafasy` (`derived`) first,
   followed by the 10 `no-word-timing` reciters.
+
+## Two gaps + remaining ten: CI duration gate, visible kind, derivation of all ten
+
+- **Item 1 — duration gate wired into CI (`CHOSEN`, `MEASURED`)**:
+  `package.json` `timing:verify-audio` now runs
+  `resolve-audio.ts --verify-bundled --surah 36 --check-duration`; the
+  `verify-audio` CI step is renamed to describe the duration check and
+  installs ffmpeg/ffprobe (silence probe falls back to raw comparison
+  without it). Red-first fixture in `tools/timing/resolve-audio.test.ts`:
+  a 9 s mismatch with HTTP 200 is rejected even with 0.9 s of silence.
+  Before/after (`MEASURED`): plain command `verified 12/12 (surah 1)`,
+  exit 0; wired command `verified 12/12 (surah 36),
+  duration-match ±1.0s: 2/12`, exit 0 (word-timing reciters only gate;
+  no-word-timing reciters report MISMATCH but claim nothing).
+- **Item 2 — measured vs derived visible (`CHOSEN`, `MEASURED`)**:
+  `WordTimingKind` (`measured | derived | none`) threaded from the
+  chapter file (`wordTiming.kind` → `fetchLocalChapter` →
+  `TimingResolution.wordTimingKind` → `CaptionTimeline.meta.wordTimingKind`)
+  into the studio badge via `timingBadgeLabel`: "Word timing" /
+  "Word timing (derived)" / "No word timing". Per-state tests in
+  `src/data/wordTiming.test.ts` (12 tests, incl. the no-word-timing
+  chapter through the real fetch path). `docs/timing.md` table now
+  carries kind, source, licence, fetch date and the waveform check
+  per reciter.
+- **Item 3 — derived ships visibly (`CHOSEN`)**: derived reciters ship
+  as derived (badge, meta, docs agree); never "verified". Alafasy's
+  quran.com cross-check (mean 212 ms / p95 974 ms) is recorded in its
+  `wordTiming.reference` and docs, outside the M3 bars.
+- **Item 4 — remaining ten derived, waveform-checked (`MEASURED`)**:
+  Option B (`tools/timing/derive-ayat-timing.ts`, `ayat_timing` read =
+  moshaf id, all 12 confirmed `soar_count=114`). Nine ship as derived,
+  five ayah-initial onsets each against the served surah-36 MP3, all
+  inside M3 (150 ms mean / 400 ms p95): husary-muallim 148.0/340
+  (tightest), husary 48.0/90, abdul-basit-mujawwad 72.2/181,
+  abu-bakr-al-shaatri 14.0/40, hani-ar-rifai 12.0/20,
+  mohammad-al-tablaway 38.2/91, minshawy-mujawwad 79.6/107,
+  minshawy-murattal 32.0/60, saood-ash-shuraym 41.4/107. `abdul-basit-murattal`
+  failed (+961, −1154, +1174, +799, −1013 ms) and was reverted to
+  `no-word-timing` with the failure recorded. `derive-ayat-timing.ts`
+  now stamps `wordTiming` on every chapter (and clears
+  `wordTimingReason`), with `reference: null` — waveform numbers are
+  measured separately, never borrowed. Every chapter (114 × 12) now
+  carries `granularity` + `wordTiming`, matching its manifest and the
+  index entry. Alafasy re-derived from `a5f2606` (raw quran-align) so
+  its scale provenance is genuine (min 0.5711 / median 1.0188 /
+  max 3.6711).
+- **Final state (`MEASURED`)**: 1 measured (luhaidan), 10 derived,
+  1 no-word-timing (abdul-basit-murattal). Verification commands
+  listed in the push report.
+
+- **Item 4 follow-up — silence cap corrected (`MEASURED`)**: the first
+  `timing:verify-audio` run after derivation failed 3 word-timing
+  reciters (hani-ar-rifai +7.13 s, husary +4.06 s, husary-muallim
+  +3.66 s) because `TRAILING_SILENCE_LIMIT_SECONDS` was 3.0 s, set from
+  the only two reciters measured then. ffmpeg silencedetect on the
+  served files: hani terminal silence 7.226 s, husary 3.736 s,
+  husary-muallim 3.760 s — all real, after the last timed segment.
+  Cap raised to 10 s (largest measured across 12 is 7.23 s); gate,
+  tolerance and probe unchanged. Regression test: 7.23 s silence
+  passes, over-cap probe falls back to raw comparison and fails.
+  Re-run: `verified 12/12`, `duration-match ±1.0s: 11/12`, exit 0
+  (the 1/12 is the honest no-word-timing reciter).

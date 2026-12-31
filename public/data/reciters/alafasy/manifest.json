@@ -835,15 +835,7 @@
     "status": "word",
     "kind": "derived",
     "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=123) windows; scale min=0.5711 median=1.0188 max=3.6711",
-    "reference": "api.quran.com/api/v4/chapter_recitations/7/36 (cross-check only: scaled mean 212.0 ms / p95 974.0 ms; shift-only mean 157.8 ms / p95 855.0 ms; NOT verified)",
-    "reason": null,
-    "durationCheck": {
-      "surah": 36,
-      "timingSeconds": 1058.26,
-      "audioSeconds": 1059.81,
-      "deltaSeconds": 1.55,
-      "deltaPercent": 0.15,
-      "checkedAt": "2026-12-30"
-    }
+    "reference": "tools/timing/check-boundary.py on served surah-36 MP3 (moshaf read=123): 5 ayah-initial onsets [36:1 +60 ms, 36:41 +40 ms, 36:42 +30 ms, 36:81 +180 ms, 36:83 +20 ms]; mean |offset| 66 ms, p95 180 ms (M3 bars 150 ms mean / 400 ms p95). Derived, not verified. Earlier quran.com cross-check (api.quran.com chapter_recitations/7/36, all word starts): mean 212 ms / p95 974 ms, outside the M3 bars, so never called verified.",
+    "reason": null
   }
 }

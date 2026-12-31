@@ -36,17 +36,20 @@ export interface DurationMatchResult {
 }
 
 /**
- * Tolerated trailing silence between the last timed segment's end and the
- * end of the served MP3: mp3quran files routinely append a pause after the
- * last ayah (MEASURED 2026-12-30 surah 36: 2.914 s for Luhaidan, 0.900 s
- * for Alafasy, via ffmpeg silencedetect -40dB d=0.3; in both cases the
- * detected onset of the last word is within 40-165 ms of its segment
- * start, so the excess is silence, not missing speech). Silence alone
- * never fails the gate: only the mismatch left after it is subtracted
- * counts. Tolerance stays 1.0 s (unchanged); this only stops measuring
- * silence as misalignment.
+ * Cap on how much terminal silence the probe may excuse: mp3quran files
+ * routinely append a pause after the last ayah (MEASURED 2026-12-30/31
+ * surah 36, ffmpeg silencedetect -40dB d=0.3: Luhaidan 2.915 s, Alafasy
+ * 0.900 s, husary-muallim 3.760 s, husary 3.736 s, hani-ar-rifai 7.226 s,
+ * minshawy-mujawwad 0.75 s; in each case the detected onset of the last
+ * word is within 40-165 ms of its segment start, so the excess is
+ * silence, not missing speech). Silence alone never fails the gate:
+ * only the mismatch left after it is subtracted counts. Tolerance stays
+ * 1.0 s (unchanged); this only stops measuring silence as misalignment.
+ * The cap is 10 s: the largest terminal silence measured across all
+ * 12 bundled reciters' surah 36 is 7.23 s. A gap beyond the cap is
+ * treated as unmeasured and judged raw.
  */
-export const TRAILING_SILENCE_LIMIT_SECONDS = 3.0;
+export const TRAILING_SILENCE_LIMIT_SECONDS = 10.0;
 
 export function checkDurationMatch(
   timingSeconds: number,

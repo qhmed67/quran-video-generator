@@ -184,6 +184,7 @@ export async function buildTimeline(
     units: { time: 'seconds' },
     meta: {
       granularity: res.granularity,
+      wordTimingKind: res.wordTimingKind,
       sourceChain: res.sourceChain,
       reciterId: req.reciterId,
       surah: req.range.surah,

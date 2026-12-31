@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GRANULARITY_LABEL } from '../components/studioControls';
+import { GRANULARITY_LABEL, timingBadgeLabel } from '../components/studioControls';
 import { clearLocalTimingsCache } from './localTimings';
 import {
   clearReciterCatalogCache,
@@ -304,5 +304,117 @@ describe('no-word-timing granularity (never estimated)', () => {
 
   it('labels no-word-timing as "No word timing" in studio controls', () => {
     expect((GRANULARITY_LABEL as Record<string, string>)['no-word-timing']).toBe('No word timing');
+  });
+});
+
+describe('measured vs derived word timing (never render derived as measured)', () => {
+  const LOCAL_CHAPTER = (kind: 'measured' | 'derived') => ({
+    schema: 'qvg.timing.v1',
+    surah: 36,
+    audio_url: 'https://example/036.mp3',
+    granularity: 'word',
+    wordTiming: { status: 'word', kind, method: 'test', reference: null, reason: null },
+    timestamps: [
+      {
+        verse_key: '36:1',
+        timestamp_from: 1000,
+        timestamp_to: 3000,
+        segments: [[1, 1000, 3000]],
+      },
+    ],
+  });
+  const routesFor = (kind: 'measured' | 'derived') => ({
+    '/data/reciters/index.json': () =>
+      json({
+        reciters: [
+          { slug: 'mishari-alafasy', name: 'Mishary al-Afasy', license: { id: 'CC-BY-4.0', attribution: null } },
+        ],
+      }),
+    '/data/reciters/mishari-alafasy/chapter/036.json': () => json(LOCAL_CHAPTER(kind)),
+    '/resources/chapter_reciters': () => json({ reciters: [] }),
+    '/quran/verses/uthmani': () => json({ verses: [{ verse_key: '36:1', text_uthmani: 'يسٓ' }] }),
+  });
+
+  it('resolves a measured chapter as word/measured and labels it "Word timing"', async () => {
+    stubFetch(routesFor('measured'));
+    const timing = await resolveTiming({ reciterId: 'mishari-alafasy', surah: 36, verses: [1, 1] });
+    expect(timing.granularity).toBe('word');
+    expect(timing.wordTimingKind).toBe('measured');
+    expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).toBe('Word timing');
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: 1, to: 1 },
+        reciterId: 'mishari-alafasy',
+        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+      },
+      timing,
+    );
+    expect(timeline.meta.wordTimingKind).toBe('measured');
+  });
+
+  it('resolves a derived chapter as word/derived and labels it "Word timing (derived)"', async () => {
+    stubFetch(routesFor('derived'));
+    const timing = await resolveTiming({ reciterId: 'mishari-alafasy', surah: 36, verses: [1, 1] });
+    expect(timing.granularity).toBe('word');
+    expect(timing.wordTimingKind).toBe('derived');
+    expect(timing.wordTimingKind).not.toBe('measured');
+    expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).toBe('Word timing (derived)');
+    expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).not.toBe('Word timing');
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: 1, to: 1 },
+        reciterId: 'mishari-alafasy',
+        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+      },
+      timing,
+    );
+    expect(timeline.meta.wordTimingKind).toBe('derived');
+  });
+
+  it('resolves a no-word-timing chapter as none and labels it "No word timing"', async () => {
+    stubFetch({
+      '/data/reciters/index.json': () =>
+        json({
+          reciters: [
+            { slug: 'abdul-basit-murattal', name: 'Abdul Basit (Murattal)', license: { id: 'CC-BY-4.0', attribution: null } },
+          ],
+        }),
+      '/data/reciters/abdul-basit-murattal/chapter/036.json': () =>
+        json({
+          schema: 'qvg.timing.v1',
+          surah: 36,
+          audio_url: 'https://example/036.mp3',
+          granularity: 'no-word-timing',
+          wordTiming: { status: 'no-word-timing', kind: 'none', method: 'none', reference: null, reason: 'duration mismatch' },
+          timestamps: [
+            { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [[1, 1000, 3000]] },
+          ],
+        }),
+      '/resources/chapter_reciters': () => json({ reciters: [] }),
+      '/quran/verses/uthmani': () => json({ verses: [{ verse_key: '36:1', text_uthmani: 'يسٓ' }] }),
+    });
+    const timing = await resolveTiming({ reciterId: 'abdul-basit-murattal', surah: 36, verses: [1, 1] });
+    expect(timing.granularity).toBe('no-word-timing');
+    expect(timing.wordTimingKind).toBe('none');
+    expect(timing.wordSegments).toBeNull();
+    expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).toBe('No word timing');
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: 1, to: 1 },
+        reciterId: 'abdul-basit-murattal',
+        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+      },
+      timing,
+    );
+    expect(timeline.meta.wordTimingKind).toBe('none');
+  });
+
+  it('never renders a derived timeline as measured in the badge helper', () => {
+    expect(timingBadgeLabel('word', 'derived')).toBe('Word timing (derived)');
+    expect(timingBadgeLabel('word', 'measured')).toBe('Word timing');
+    expect(timingBadgeLabel('word', undefined)).toBe('Word timing');
+    expect(timingBadgeLabel('word', 'none')).toBe('No word timing');
+    expect(timingBadgeLabel('no-word-timing', 'none')).toBe('No word timing');
+    expect(timingBadgeLabel('no-word-timing', undefined)).toBe('No word timing');
   });
 });

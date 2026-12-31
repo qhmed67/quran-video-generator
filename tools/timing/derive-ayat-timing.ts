@@ -17,7 +17,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { CanonicalChapterFile, ReciterIndex, ReciterManifest, WordSegmentMs } from './schema.ts';
+import type {
+  CanonicalChapterFile,
+  ReciterIndex,
+  ReciterManifest,
+  WordSegmentMs,
+  WordTimingMeta,
+} from './schema.ts';
 
 export interface AyatTimingEntry {
   ayah: number;
@@ -109,6 +115,7 @@ async function main(): Promise<void> {
     }
 
     ch.granularity = 'word';
+    delete ch.wordTimingReason;
     ch.provenance = {
       ...ch.provenance,
       method: 'derived',
@@ -125,16 +132,31 @@ async function main(): Promise<void> {
 
   allScales.sort((a, b) => a - b);
   const med = allScales[Math.floor(allScales.length / 2)] ?? 1;
-  const wordTiming = {
-    status: 'word' as const,
-    kind: 'derived' as const,
+  const wordTiming: WordTimingMeta = {
+    status: 'word',
+    kind: 'derived',
     method: `derived: quran-align word spans scaled into mp3quran ayat_timing (read=${readId}) windows; scale min=${allScales[0]} median=${med} max=${allScales[allScales.length - 1]}`,
-    reference: 'api.quran.com/api/v4/chapter_recitations/7/36 (cross-check only: scaled mean 212.0 ms / p95 974.0 ms; shift-only mean 157.8 ms / p95 855.0 ms; NOT verified)',
+    // No cross-check is recorded here: the waveform boundary offsets for
+    // this reciter are measured separately (tools/timing/check-boundary.py
+    // against the served surah-36 MP3) and written into the manifest and
+    // docs/timing.md by the operator. Until then this stays null, never
+    // a borrowed number from another reciter.
+    reference: null,
     reason: null,
   };
   manifest.granularity = 'word';
   manifest.wordTiming = wordTiming;
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+
+  // Stamp provenance on every chapter file so the app reads `kind` from
+  // the file it actually fetches, not just from the manifest.
+  for (const s of manifest.surahs) {
+    const chPath = join(outRoot, slug, s.file);
+    const ch = JSON.parse(readFileSync(chPath, 'utf8')) as CanonicalChapterFile;
+    ch.wordTiming = wordTiming;
+    delete ch.wordTimingReason;
+    writeFileSync(chPath, JSON.stringify(ch));
+  }
 
   const indexPath = join(outRoot, 'index.json');
   const index = JSON.parse(readFileSync(indexPath, 'utf8')) as ReciterIndex;

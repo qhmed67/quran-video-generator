@@ -55,13 +55,13 @@ import {
   Notice,
   posterTimeOf,
   Switch,
-  GRANULARITY_LABEL,
+  timingBadgeLabel,
   exportDisabledReason,
 } from './components/studioControls';
 import { useUndoShortcuts } from './render/undoShortcuts';
 import { useProjectStore } from './projectStore';
 import { AnnotationEditor } from './render/AnnotationEditor';
-import type { Project } from '@qvg/core';
+import type { Project, WordTimingKind } from '@qvg/core';
 
 /* ── Types & constants ── */
 
@@ -101,6 +101,7 @@ export default function App() {
   const [bgId, setBgId] = useState('forest');
   const [timeline, setTimeline] = useState<CaptionTimeline | null>(null);
   const [granularity, setGranularity] = useState<TimingGranularity | null>(null);
+  const [wordTimingKind, setWordTimingKind] = useState<WordTimingKind | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [audioLoadError, setAudioLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -320,6 +321,7 @@ export default function App() {
         timelineRef.current = tl;
         setTimeline(tl);
         setGranularity(tl.meta.granularity);
+        setWordTimingKind(tl.meta.wordTimingKind);
         setNotice(buildNotice(resolution.warnings, Boolean(tl.meta.audioUrl)));
       } catch (err) {
         if (seq !== buildSeq.current) return;
@@ -1090,7 +1092,7 @@ export default function App() {
         <div className="header-spacer" />
         <div className="header-actions">
           {granularity && granularity !== 'estimated' && (
-            <span className="badge header-granularity">{GRANULARITY_LABEL[granularity]}</span>
+            <span className="badge header-granularity">{timingBadgeLabel(granularity, wordTimingKind)}</span>
           )}
           {timeline && (
             <span className="badge">

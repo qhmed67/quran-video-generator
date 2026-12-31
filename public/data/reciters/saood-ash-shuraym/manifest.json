@@ -830,20 +830,12 @@
     "verifiedStatus": 200,
     "verifiedAt": "2026-12-30"
   },
-  "granularity": "no-word-timing",
+  "granularity": "word",
   "wordTiming": {
-    "status": "no-word-timing",
-    "kind": "none",
-    "method": "none (raw quran-align segments preserved on disk for future derivation, not served as word timing)",
-    "reference": null,
-    "reason": "Surah 36 timing (569.97s) does not match served mp3quran audio (617.20s): delta +47.23s (+8.3%); per-ayah scale 0.983–2.004 (med 1.028). Marked no-word-timing until derived and waveform-checked.",
-    "durationCheck": {
-      "surah": 36,
-      "timingSeconds": 569.97,
-      "audioSeconds": 617.2,
-      "deltaSeconds": 47.23,
-      "deltaPercent": 8.3,
-      "checkedAt": "2026-12-30"
-    }
+    "status": "word",
+    "kind": "derived",
+    "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=31) windows; scale min=0.4287 median=1.0216 max=3.0109",
+    "reference": "tools/timing/check-boundary.py on served surah-36 MP3 (moshaf read=31): 5 ayah-initial onsets [36:1 +50 ms, 36:23 +107 ms, 36:43 +20 ms, 36:65 +20 ms, 36:80 +10 ms]; mean |offset| 41.4 ms, p95 107 ms (M3 bars 150 ms mean / 400 ms p95). Derived, not verified.",
+    "reason": null
   }
 }
