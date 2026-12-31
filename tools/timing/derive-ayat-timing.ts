@@ -14,7 +14,7 @@
  * Usage:
  *   node --experimental-strip-types tools/timing/derive-ayat-timing.ts --slug alafasy --read 123
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type {
@@ -65,6 +65,29 @@ async function fetchAyatTiming(readId: number, surah: number): Promise<AyatTimin
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+/**
+ * Writes the derived provenance back into the reciter index, when the out
+ * root has one. A scratch root (one reciter's chapter files copied out to be
+ * scored against a reference) has no index, and that is a normal run: the
+ * chapter files and the manifest are the output. Returns what happened so the
+ * caller can say it plainly instead of throwing ENOENT.
+ */
+export function writeIndexUpdate(
+  outRoot: string,
+  slug: string,
+  wordTiming: WordTimingMeta,
+): 'updated' | 'no-index' | 'no-entry' {
+  const indexPath = join(outRoot, 'index.json');
+  if (!existsSync(indexPath)) return 'no-index';
+  const index = JSON.parse(readFileSync(indexPath, 'utf8')) as ReciterIndex;
+  const entry = index.reciters.find((r) => r.slug === slug);
+  if (!entry) return 'no-entry';
+  entry.granularity = 'word';
+  entry.wordTiming = wordTiming;
+  writeFileSync(indexPath, JSON.stringify(index, null, 2) + '\n');
+  return 'updated';
 }
 
 async function main(): Promise<void> {
@@ -158,13 +181,16 @@ async function main(): Promise<void> {
     writeFileSync(chPath, JSON.stringify(ch));
   }
 
-  const indexPath = join(outRoot, 'index.json');
-  const index = JSON.parse(readFileSync(indexPath, 'utf8')) as ReciterIndex;
-  const entry = index.reciters.find((r) => r.slug === slug);
-  if (entry) {
-    entry.granularity = 'word';
-    entry.wordTiming = wordTiming;
-    writeFileSync(indexPath, JSON.stringify(index, null, 2) + '\n');
+  // A scratch root (a copy of one reciter's chapter files, used to measure the
+  // derivation against a reference) has no index.json. That is a valid run,
+  // not a failure: the chapter files and the manifest are the output, and the
+  // index is only updated when one is actually there. Exiting non-zero here
+  // used to make a correct scratch derivation look broken.
+  const indexResult = writeIndexUpdate(outRoot, slug, wordTiming);
+  if (indexResult === 'no-index') {
+    console.log(`no index.json under ${outRoot}; skipped index update (scratch root)`);
+  } else if (indexResult === 'no-entry') {
+    console.log(`no index entry for ${slug}; skipped index update`);
   }
   console.log(
     `DONE: derived ${derivedSurahs} surahs for ${slug} (read=${readId}); scale min=${allScales[0]} median=${med} max=${allScales[allScales.length - 1]}`,
