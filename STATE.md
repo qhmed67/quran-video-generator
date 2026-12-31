@@ -545,3 +545,37 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   superseded downgrade rule (two builder rejection tests, two badge
   expectations); new tests pin three-range identity, count scoping,
   and per-verse ayah-level inside word granularity.
+
+- **Derivation validated on Luhaidan ground truth — FAIL, ten
+  relabelled (`MEASURED`)**: the unmodified derive script run on a
+  scratch copy of Luhaidan chapter 36 (mp3quran read=107) scored with
+  `timing:score` against the shipped CC0 chapter: M3 mean **208.5 ms**
+  / p95 **445 ms** over 725 words (92 words with a boundary >400 ms),
+  M1 1.000, M2 1.000, M4 0.959, STS 0.787, verdict FAIL; control
+  (CC0 vs itself) 0/0 ms, STS 0.998. Decomposition: ayah-initial words
+  mean 55.8 ms (the five-onset checks were measuring this), mid-ayah
+  words mean 228.3 ms / p95 455 ms — proportional scaling into
+  ayat_timing windows (median scale 0.9584) smears error across the
+  ayah. Verdict per the brief's rule: method does NOT land inside
+  150/400, so the ten derived reciters are relabelled with the
+  measured number next to them — `wordTiming.method`/`reference` in
+  every derived manifest, index entry and chapter file (1,151 files,
+  byte-format-preserving rewrite) now appends the Luhaidan numbers
+  and "mid-ayah accuracy NOT verified"; docs table "inside M3"
+  claims qualified to ayah-initial onsets. Kind stays `derived`.
+  Caveat recorded in docs: validation proportions are Luhaidan's own
+  CC0 spans; the ten use quran-align spans, a further unisolated
+  error source.
+- **Render check: export follows the timeline (`MEASURED`)**:
+  scratch Playwright script (`/tmp/opencode/render-check.mjs`, exit
+  0) exported Luhaidan 112:1-2 and abdul-basit-mujawwad 36:48-49
+  through the real UI, decoded the WebM output with ffmpeg, and
+  sampled every word boundary at ±150 ms: steady-zone samples (word
+  progress 0.2–0.9, the renderer's full-intensity zone) highlight
+  exactly the expected word in all 24 checks; pause/ramp samples
+  never highlight a wrong word; rejected 36:48 shows no dominant
+  highlight (midpoint and at 36:49w1−150 ms), 36:49 highlights from
+  w0, durations match timelines exactly (4.60 s / 42.08 s). Discovery:
+  the studio Word highlight switch defaults OFF — an export without
+  enabling it paints plain text for every verse; the script enables
+  it first, as a user would.

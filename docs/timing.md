@@ -165,13 +165,13 @@ reciters report the mismatch but claim nothing, so they do not fail).
 | Reciter | Word timing status | Kind | Source & licence | Fetch date | Audio moshaf ID & base (HTTP 200) | Surah 36 delta (timing vs MP3) | Waveform check (surah 36, 5 ayah-initial onsets) |
 |---|---|---|---|---|---|---|---|
 | Mohammed Al-Lohaidan (`muhammad-al-luhaidan`) | **Yes (`word`)** | `measured` | `its3li/quran-word-timings`, CC0-1.0 | 2026-12-30 | `rid=107`, `moshaf=107` (`cdn.mp3quran.net/audio/muhammad-luhaidan/r1/`) | `857.74 s` vs `861.60 s` (`+3.86 s`, `+0.4%`, known tail after last ayah) | 3 onsets on `036.mp3`: `36:1` 0 ms, `36:2` +30 ms, `36:3` +30 ms; `001.mp3` `36:1` 0 ms. No full M3 word reference. |
-| Mishari Rashid al-`Afasy` (`alafasy`) | **Yes (`word`, derived — NOT verified)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=123`) | 2026-12-30 | `rid=123`, `moshaf=123` (`cdn.mp3quran.net/audio/mishary-alafasy/r1/`) | `1058.26 s` vs `1059.81 s` (`+1.55 s`, `+0.15%`, tail after last ayah; was `+51.50 s` / `+5.1%` before derivation) | `36:1` +60 ms, `36:41` +40 ms, `36:42` +30 ms, `36:81` +180 ms, `36:83` +20 ms — mean 66 ms, p95 180 ms (inside M3). Full-word quran.com cross-check: mean 212 ms / p95 974 ms — outside M3, so never "verified". |
+| Mishari Rashid al-`Afasy` (`alafasy`) | **Yes (`word`, derived — NOT verified)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=123`) | 2026-12-30 | `rid=123`, `moshaf=123` (`cdn.mp3quran.net/audio/mishary-alafasy/r1/`) | `1058.26 s` vs `1059.81 s` (`+1.55 s`, `+0.15%`, tail after last ayah; was `+51.50 s` / `+5.1%` before derivation) | `36:1` +60 ms, `36:41` +40 ms, `36:42` +30 ms, `36:81` +180 ms, `36:83` +20 ms — mean 66 ms, p95 180 ms (ayah-initial onsets only — inside the M3 bars at those five points; mid-ayah accuracy not verified, see validation below). Full-word quran.com cross-check: mean 212 ms / p95 974 ms — outside M3, so never "verified". |
 | Abdul Basit Abdul Samad (Mujawwad) (`abdul-basit-mujawwad`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=51`) | 2026-12-30 | `rid=51`, `moshaf=51` (`cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/`) | `2106.07 s` vs `2109.29 s` (`+3.22 s`, tail after last ayah; was `+425.53 s` / `+25.3%` before derivation) | `36:1` +30 ms, `36:22` +181 ms, `36:43` +30 ms, `36:63` +90 ms, `36:80` +30 ms — mean 72.2 ms, p95 181 ms. |
 | Abdul Basit Abdul Samad (Murattal) (`abdul-basit-murattal`) | No (`no-word-timing`) | `none` | `cpfair/quran-align`, CC-BY-4.0 | 2026-12-30 | `rid=51`, `moshaf=53` (`cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/`) | `745.28 s` vs `872.05 s` (`+126.77 s`, `+17.0%`, med scale `1.188`) | Derivation **attempted** 2026-12-31 (Option B, `read=53`) and **reverted**: five onsets were +961, -1154, +1174, +799, -1013 ms (sign-flipping, over 1 s) — far outside M3. Raw segments preserved, not served. |
 | Abu Bakr al-Shatri (`abu-bakr-al-shaatri`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=4`) | 2026-12-30 | `rid=4`, `moshaf=4` (`cdn.mp3quran.net/audio/abubakr-shatri/r1/`) | `775.41 s` vs `776.33 s` (`+0.92 s`; total was `-2.31 s` but per-ayah scale `0.704–1.356` — different recording) | `36:1` +40 ms, `36:23` 0 ms, `36:43` +20 ms, `36:64` 0 ms, `36:80` +10 ms — mean 14 ms, p95 40 ms. |
 | Hani ar-Rifai (`hani-ar-rifai`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=89`) | 2026-12-30 | `rid=89`, `moshaf=89` (`cdn.mp3quran.net/audio/hani-rifai/r1/`) | `856.95 s` vs `864.08 s` (`+7.13 s`; was `+75.59 s` / `+9.6%` before derivation) | `36:1` +20 ms, `36:21` 0 ms, `36:43` +10 ms, `36:63` +20 ms, `36:81` +10 ms — mean 12 ms, p95 20 ms. |
 | Mahmoud Khalil Al-Husary (`husary`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=118`) | 2026-12-30 | `rid=118`, `moshaf=118` (`cdn.mp3quran.net/audio/mahmoud-husary/r1/`) | `1426.57 s` vs `1430.63 s` (`+4.06 s`; was `+242.26 s` / `+20.4%` before derivation) | `36:1` +90 ms, `36:23` +20 ms, `36:44` +70 ms, `36:65` +20 ms, `36:81` +40 ms — mean 48 ms, p95 90 ms. |
-| Mahmoud Khalil Al-Husary (Muallim) (`husary-muallim`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=332`) | 2026-12-30 | `rid=118`, `moshaf=332` (`cdn.mp3quran.net/audio/mahmoud-husary/r6/`) | `1588.84 s` vs `1592.50 s` (`+3.66 s`; was `+484.61 s` / `+43.7%` before derivation) | `36:1` +170 ms, `36:22` +340 ms, `36:45` +130 ms, `36:65` +50 ms, `36:80` +50 ms — mean 148.0 ms, p95 340 ms (inside M3, tightest of the nine). |
+| Mahmoud Khalil Al-Husary (Muallim) (`husary-muallim`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=332`) | 2026-12-30 | `rid=118`, `moshaf=332` (`cdn.mp3quran.net/audio/mahmoud-husary/r6/`) | `1588.84 s` vs `1592.50 s` (`+3.66 s`; was `+484.61 s` / `+43.7%` before derivation) | `36:1` +170 ms, `36:22` +340 ms, `36:45` +130 ms, `36:65` +50 ms, `36:80` +50 ms — mean 148.0 ms, p95 340 ms (ayah-initial onsets only; tightest of the nine at those points). |
 | Mohammad al-Tablaway (`mohammad-al-tablaway`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=106`) | 2026-12-30 | `rid=106`, `moshaf=106` (`cdn.mp3quran.net/audio/muhammad-tablawi/r1/`) | `896.52 s` vs `896.53 s` (`+0.01 s`; was `+67.16 s` / `+8.1%` before derivation) | `36:1` +10 ms, `36:22` +40 ms, `36:43` +20 ms, `36:65` +91 ms, `36:81` +30 ms — mean 38.2 ms, p95 91 ms. |
 | Muhammad Siddiq al-Minshawi (Mujawwad) (`minshawy-mujawwad`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=113`) | 2026-12-30 | `rid=112`, `moshaf=113` (`cdn.mp3quran.net/audio/muhammad-minshawi/r2/`) | `1903.35 s` vs `1904.38 s` (`+1.03 s`; was `+389.93 s` / `+25.7%` before derivation) | `36:1` +90 ms, `36:23` +101 ms, `36:45` +50 ms, `36:66` +107 ms, `36:80` +50 ms — mean 79.6 ms, p95 107 ms. |
 | Muhammad Siddiq al-Minshawi (Murattal) (`minshawy-murattal`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=112`) | 2026-12-30 | `rid=112`, `moshaf=112` (`cdn.mp3quran.net/audio/muhammad-minshawi/r1/`) | `952.58 s` vs `952.67 s` (`+0.09 s`; was `+89.90 s` / `+10.4%` before derivation) | `36:1` +60 ms, `36:23` +20 ms, `36:44` +10 ms, `36:65` +30 ms, `36:81` +40 ms — mean 32 ms, p95 60 ms. |
@@ -219,14 +219,73 @@ chapters: `minshawy-mujawwad` surah 2 (117 of 286 ayahs) and surah 12
 Largest surah totals across reciters: surah 2 (191), surah 12 (83),
 surah 4 (83), surah 6 (78), surah 7 (62).
 
+### Derivation validation on Luhaidan ground truth (`MEASURED`)
+
+The ten derived reciters were verified only at five ayah-initial
+onsets each. Mid-ayah boundaries — where proportional scaling error
+accumulates — are now measured on the one reciter with full word-level
+ground truth: Luhaidan's CC0 timings (725 words, surah 36). Method:
+the unmodified `tools/timing/derive-ayat-timing.ts` run on a scratch
+copy of Luhaidan's chapter 36 with mp3quran `ayat_timing` (`read=107`,
+moshaf 107), scaling the shipped spans into ayat windows
+(`scaleFactor` median 0.9584, min 0.8958 / max 1.0221), then scored
+with `npm run timing:score` against the untouched CC0 chapter
+(`--uthmani tests/fixtures/qf/uthmani-36.json`). The shipped Luhaidan
+data was not modified. Control: the CC0 chapter scored against
+itself (harness sanity).
+
+| Candidate (surah 36) | M1 | M2 | M3 mean | M3 p95 | Words with a boundary > 400 ms | M4 | STS | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Derived via `ayat_timing` (same code path as the ten) | 1.000 | 1.000 | **208.5 ms** | **445 ms** | 92 / 725 (12.7%) | 0.959 | 0.787 | **FAIL** |
+| CC0 original (control, vs itself) | 1.000 | 1.000 | 0 ms | 0 ms | 0 / 725 | 0.983 | 0.998 | PASS |
+
+Decomposition (boundary errors = |start| and |end| per word, 1,450
+boundaries): ayah-initial words mean 55.8 ms / p95 243 ms (n=166) —
+consistent with the ten reciters' waveform onset checks — but
+mid-ayah words mean **228.3 ms / p95 455 ms** (n=1,284), and 143 of
+1,450 boundaries exceed 400 ms. Ayat window starts differ from CC0 by
+−370…+70 ms (mean −30.2 ms); the ~4% median squeeze then grows
+linearly across each ayah.
+
+**Verdict: the derivation method does not land inside the M3 bars
+(150 ms mean / 400 ms p95) at word level.** Ayah-initial accuracy is
+real; mid-ayah accuracy is not M3-grade. The ten derived reciters are
+therefore relabelled with this measured number next to them: their
+`wordTiming.method`/`reference` in `manifest.json`, `index.json` and
+every chapter file now appends the Luhaidan validation result
+(208.5 ms / 445 ms, 92 words > 400 ms, "mid-ayah accuracy NOT
+verified"), and the table above qualifies every "inside M3" waveform
+claim to ayah-initial onsets. Kind stays `derived` (provenance is
+unchanged and never was `measured`); what changes is that no derived
+timing is presented as M3-verified anywhere. Caveat, plainly: in this
+validation the within-ayah proportions came from Luhaidan's own CC0
+alignment; the ten reciters' proportions come from quran-align
+alignments, a further error source this test does not isolate — so
+208.5/445 ms is the method's measured floor here, not a per-reciter
+guarantee.
+
+Render check (`MEASURED`, scratch Playwright script driving the real
+UI export, then ffmpeg frame extraction at boundary ±150 ms):
+Luhaidan 112:1-2 and abdul-basit-mujawwad 36:48-49 export through the
+real UI follow the timeline per word — steady-zone boundary samples
+highlight exactly the expected word, pause/ramp samples (the renderer
+eases glow over the first/last 10–20% of each word and shows no
+highlight in inter-word pauses) never highlight a wrong word, the
+rejected 36:48 shows no dominant highlight at its midpoint or at
+36:49w1−150 ms, 36:49 highlights correctly from its first word, and
+exported durations match the timelines (4.60 s and 42.08 s). One
+discovery: the studio's Word highlight switch defaults **off**, so an
+export made without enabling it paints plain ayah-level text for
+every verse — the script enables it, as a user would.
+
 ### Part 2 choice — Option B (`CHOSEN`), and why not Option A
 
 - **Option A (`everyayah.com` per-ayah MP3s)**: all 11 folders return HTTP 200 on `036001.mp3`, but switching requires refactoring `CaptionTimeline`, `resolveTiming`, `src/audio/engine.ts` (gapless multi-file playback), and `src/export/exporter.ts` (fetching/decoding/concatenating up to 286 MP3s per surah). Per-ayah MP3s still carry `+0.15 s` to `+0.95 s` trailing silence (`MEASURED` on Alafasy `36:1..83`).
 - **Option B (`mp3quran` `ayat_timing` derivation, `CHOSEN`)**: all 12/12 reciters exist in `mp3quran.net/api/v3/ayat_timing/reads` (`soar_count=114`, exact `folder_url` match). Zero player/exporter architecture change. Implemented first for **`alafasy`** (`read=123`, `tools/timing/derive-ayat-timing.ts`, 114/114 surahs derived; surah-36 `scale` `0.994–1.077`, median `1.017`; full-Quran `scale` `0.5711–3.6711`, median `1.0188`).
 - **Honest cross-check (`MEASURED` on Alafasy surah 36)**:
-  - Waveform onsets (`tools/timing/check-boundary.py` on `036.mp3`): `36:1` w1 `+60 ms`, `36:20` w1 `+40 ms`, `36:42` w1 `+30 ms`, `36:65` w1 `+20 ms`, `36:83` w1 `+20 ms` — **zero drift** across 17.6 min. Re-confirmed 2026-12-30 with the shipped derivation: `36:1` `+60 ms`, `36:41` `+40 ms`, `36:42` `+30 ms`, `36:81` `+180 ms` (weakest baseline, `0.0170` — threshold artefact, not drift), `36:83` `+20 ms`; mean `66 ms`, max `180 ms`, still inside the M3 budget (`150 ms` mean / `400 ms` p95). Mid-ayah word boundaries have no pause to detect, so only ayah-initial words are checkable this way.
+  - Waveform onsets (`tools/timing/check-boundary.py` on `036.mp3`): `36:1` w1 `+60 ms`, `36:20` w1 `+40 ms`, `36:42` w1 `+30 ms`, `36:65` w1 `+20 ms`, `36:83` w1 `+20 ms` — **zero drift** across 17.6 min. Re-confirmed 2026-12-30 with the shipped derivation: `36:1` `+60 ms`, `36:41` `+40 ms`, `36:42` `+30 ms`, `36:81` `+180 ms` (weakest baseline, `0.0170` — threshold artefact, not drift), `36:83` `+20 ms`; mean `66 ms`, max `180 ms`, still inside the M3 budget (`150 ms` mean / `400 ms` p95) at ayah-initial words. Mid-ayah word boundaries have no pause to detect, so only ayah-initial words are checkable this way — and the Luhaidan validation below shows mid-ayah accuracy is a different, larger number.
   - Within-ayah cross-check vs `api.quran.com/api/v4/chapter_recitations/7/36` (724 words): proportional scaling gives **mean `212.0 ms` / p95 `974.0 ms`** (shift-only gives mean `157.8 ms` / p95 `855.0 ms`). Derived timelines are therefore explicitly marked `kind: "derived"`, **never** verified.
-- **Remaining ten, derived and waveform-checked 2026-12-31 (`MEASURED`)**: nine shipped as `derived` (waveform stats in the table above; every one inside the M3 bars, tightest `husary-muallim` at mean 148.0 ms / p95 340 ms). `abdul-basit-murattal` (read 53) failed: five onsets +961, −1154, +1174, +799, −1013 ms, sign-flipping over a second — derivation reverted, stays `no-word-timing`. Re-running `derive-ayat-timing.ts` against already-derived chapters is idempotent for the windows but overwrites `scaleFactor` provenance with 1.0, so each reciter was derived exactly once from its pre-derivation chapters.
+- **Remaining ten, derived and waveform-checked 2026-12-31 (`MEASURED`)**: nine shipped as `derived` (waveform stats in the table above; every one inside the M3 bars at its five ayah-initial onsets, tightest `husary-muallim` at mean 148.0 ms / p95 340 ms — mid-ayah accuracy measured later on Luhaidan ground truth and found outside M3, see validation below). `abdul-basit-murattal` (read 53) failed: five onsets +961, −1154, +1174, +799, −1013 ms, sign-flipping over a second — derivation reverted, stays `no-word-timing`. Re-running `derive-ayat-timing.ts` against already-derived chapters is idempotent for the windows but overwrites `scaleFactor` provenance with 1.0, so each reciter was derived exactly once from its pre-derivation chapters.
 
 Boundary checks (10 ms frames, pause→speech onsets only,
 `tools/timing/check-boundary.py`):

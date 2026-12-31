@@ -834,8 +834,8 @@
   "wordTiming": {
     "status": "word",
     "kind": "derived",
-    "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=31) windows; scale min=0.4287 median=1.0216 max=3.0109",
-    "reference": "tools/timing/check-boundary.py on served surah-36 MP3 (moshaf read=31): 5 ayah-initial onsets [36:1 +50 ms, 36:23 +107 ms, 36:43 +20 ms, 36:65 +20 ms, 36:80 +10 ms]; mean |offset| 41.4 ms, p95 107 ms (M3 bars 150 ms mean / 400 ms p95). Derived, not verified.",
+    "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=31) windows; scale min=0.4287 median=1.0216 max=3.0109. Method validated on Luhaidan surah 36 vs CC0 ground truth (same derive code path, mp3quran read=107): full word-level M3 mean 208.5 ms / p95 445 ms over 725 words (92 words >400 ms) - outside the 150/400 ms bars. Mid-ayah accuracy NOT verified; per-reciter checks cover ayah-initial onsets only.",
+    "reference": "tools/timing/check-boundary.py on served surah-36 MP3 (moshaf read=31): 5 ayah-initial onsets [36:1 +50 ms, 36:23 +107 ms, 36:43 +20 ms, 36:65 +20 ms, 36:80 +10 ms]; mean |offset| 41.4 ms, p95 107 ms (M3 bars 150 ms mean / 400 ms p95). Derived, not verified. Mid-ayah accuracy: method-level validation on Luhaidan (CC0 reference, surah 36) measured M3 mean 208.5 ms / p95 445 ms - derived timings must not be presented as M3-verified.",
     "reason": null
   }
 }
