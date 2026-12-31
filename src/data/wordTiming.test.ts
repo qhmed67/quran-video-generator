@@ -779,7 +779,7 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
     }
   });
 
-  it('runtime degradation of the timeline changes the badge', async () => {
+  it('runtime degradation of the timeline shows as a count, not a different granularity', async () => {
     const chapter = (overlap: boolean) => ({
       schema: 'qvg.timing.v1',
       surah: 36,
@@ -853,8 +853,10 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
       degraded.timeline.meta.wordTimingKind,
       degraded.timeline.meta.rejectedAyahs,
     );
-    expect(degraded.timeline.meta.granularity).toBe('ayah');
-    expect(degradedBadge).toBe('Ayah timing');
+    // The overlap is a defect in that ayah, reported and counted, but the
+    // reciter keeps its granularity: the range must not change the badge.
+    expect(degraded.timeline.meta.granularity).toBe('word');
+    expect(degradedBadge).toBe('Word timing (derived) · 1 ayah at ayah level in this range');
     expect(degradedBadge).not.toBe(cleanBadge);
   });
 });

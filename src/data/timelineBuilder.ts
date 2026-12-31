@@ -234,19 +234,20 @@ export async function buildTimeline(
   // it has 737 segments for the surah.
   const issues = validateTimeline(timeline);
   const structuralAyahs: { verseKey: string; reason: string }[] = [];
-  // Only a word that runs outside its OWN verse window is that ayah's defect.
-  // Overlapping verse windows and non-monotonic windows are defects of the
-  // timeline's ordering, which no per-verse count can express, so they still
-  // downgrade the whole timeline below.
-  const PER_VERSE_ISSUES = new Set(['word outside verse window']);
+  // Every per-ayah defect - a word outside its own verse window, an
+  // overlapping or non-monotonic verse window - drops that ayah to ayah level
+  // and is counted. None of them may change the reciter's granularity: that
+  // made id 168 read "Word timing" at 36:1-5 and "Ayah timing" at 36:83, and
+  // the range a user happens to pick is not a property of the reciter.
   for (const issue of issues) {
-    if (!PER_VERSE_ISSUES.has(issue.message)) continue;
     const verse = verses.find((v) => v.verseKey === issue.verseKey);
-    if (verse && verse.words) {
-      verse.words = null;
+    if (!verse) continue;
+    const lostWords = Boolean(verse.words);
+    verse.words = null;
+    if (!structuralAyahs.some((r) => r.verseKey === issue.verseKey)) {
       structuralAyahs.push({
         verseKey: issue.verseKey,
-        reason: `${issue.verseKey} at ayah level in this range: ${issue.message}`,
+        reason: `${issue.verseKey} at ayah level in this range: ${issue.message}${lostWords ? '' : ' (no words in this range)'}`,
       });
     }
   }
@@ -276,12 +277,12 @@ export async function buildTimeline(
   // a range covering only rejected ayahs), which is range-scoped
   // information already expressed per verse — validateTimeline still
   // reports it for hand-built timelines.
-  // Whatever is left after the per-verse handling is a defect of the timeline
-  // itself (a verse with no window, or word granularity with no words at all),
-  // which no per-verse count can express.
-  const timelineIssues = remainingIssues.filter((i) => i.message !== 'word granularity without words');
-  const granularity =
-    timelineIssues.length > 0 && res.granularity === 'word' ? 'ayah' : res.granularity;
+  // Granularity is the chapter's, always. Every defect is expressed as a count
+  // of ayat at ayah level in this range, never as a different granularity for
+  // the same reciter. 'word granularity without words' is range-scoped noise
+  // (a range covering only defective ayat) and is already carried per verse.
+  void remainingIssues;
+  const granularity = res.granularity;
   const warnings = timelineWarnings(timeline);
   const meta = {
     ...timeline.meta,
