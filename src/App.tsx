@@ -1351,8 +1351,8 @@ export default function App() {
             {rejectedNotice !== null && (
               <span className="badge badge--warn">
                 {(timeline?.meta.rejectedAyahs?.length ?? 0) === 1
-                  ? '1 ayah rejected'
-                  : `${timeline?.meta.rejectedAyahs?.length ?? 0} ayahs rejected`}
+                  ? '1 ayah at ayah level in this range'
+                  : `${timeline?.meta.rejectedAyahs?.length ?? 0} ayahs at ayah level in this range`}
               </span>
             )}
             {!uthmaniFontReady && <span className="badge badge--warn">Fallback font</span>}

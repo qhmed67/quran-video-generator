@@ -69,9 +69,11 @@ export const GRANULARITY_LABEL: Record<TimingGranularity, string> = {
  * timing": a derived timeline (scaled from ayah windows, never
  * verified) says "Word timing (derived)", and a timeline without word
  * data says "No word timing". Derived is never rendered as measured.
- * When the timeline carries rejected ayahs the badge says so in the
- * same count wording as the panel: a timeline with rejected ayahs is
- * not presented as fully word-timed.
+ * The base label is the chapter's granularity — identical for every
+ * range of the same chapter. Rejected ayahs are a separate,
+ * range-scoped fact: when the selected range contains any, the badge
+ * appends "· N ayahs at ayah level in this range" (no count when
+ * zero), so neither fact overwrites the other.
  */
 export function timingBadgeLabel(
   granularity: TimingGranularity,
@@ -84,7 +86,7 @@ export function timingBadgeLabel(
   else label = GRANULARITY_LABEL[granularity];
   const rejected = rejectedAyahs?.length ?? 0;
   if (rejected > 0) {
-    label += ` · ${rejected} ${rejected === 1 ? 'ayah' : 'ayahs'} rejected`;
+    label += ` · ${rejected} ${rejected === 1 ? 'ayah' : 'ayahs'} at ayah level in this range`;
   }
   return label;
 }

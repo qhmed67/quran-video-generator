@@ -141,14 +141,21 @@ explicitly as derived (CHOSEN 2026-12-31): its recorded cross-check
 error is kept visible, not hidden behind a "verified" label. The
 badge is a readout of the built timeline — its `meta.granularity`,
 `meta.wordTimingKind` and `meta.rejectedAyahs` — never of the reciter
-index, so a timeline that degrades at runtime (overlap, rejected
-ayah) changes the badge with it. **Word timing is claimed per verse,
-not per reciter**: a timeline containing rejected ayahs reads e.g.
-"Ayah timing · 2 ayahs rejected" (the builder downgrades `word` →
-`ayah` when any ayah is rejected; verses that do have words still
-highlight individually, because the renderer gates on `verse.words`),
-and the panel lists each rejection reason verbatim. See the rejected
-counts below.
+index, so a timeline that degrades at runtime (overlap) changes the
+badge with it. Two facts, two fields: **granularity is the chapter's**
+(computed in the resolver from the whole chapter's data, identical at
+every range — 36:1-5, 36:1-10 and 36:1-83 read the same), while
+**rejected ayahs are range-scoped** (`meta.rejectedAyahs` for the
+selected range). The badge shows the chapter label and, only when the
+range contains rejected ayahs, appends e.g. "· 2 ayahs at ayah level
+in this range"; no count when zero. The builder does **not**
+downgrade the whole timeline for rejected verses — only the rejected
+verses themselves are ayah-level (**word timing is claimed per
+verse**, verses with words highlight individually because the
+renderer gates on `verse.words`) — and the panel lists each rejection
+reason verbatim. Structural defects (overlap, non-monotonic windows,
+words outside their window) still downgrade `word` → `ayah`. See the
+rejected counts below.
 `npm run timing:verify-audio` runs `resolve-audio.ts --verify-bundled
 --surah 36 --check-duration`; a word-timing reciter whose timing end
 misses the served audio's last-speech end by more than 1.0 s after
