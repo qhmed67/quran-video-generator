@@ -212,18 +212,29 @@ function resolutionFromChapter(
     );
   }
 
+  // Granularity is a property of the whole chapter, never of the
+  // selected range: the same chapter must resolve identically at 1-5,
+  // 1-10 and 1-83. Word segments and rejected ayahs below stay
+  // range-scoped — a range covering only rejected ayahs still resolves
+  // word (chapter truth) with those verses ayah-level inside it.
+  const chapterHasWords = chapter.timestamps.some(
+    (t) =>
+      Array.isArray(t.segments) &&
+      t.segments.length > 0 &&
+      !(opts.skipFlaggedWords && (t.flags ?? []).includes('needs_review')),
+  );
   const rejectedAyahs = chapterRejectedAyahs(chapter.rejectedAyahs, range);
   return {
-    granularity: hasSegments ? 'word' : 'no-word-timing',
+    granularity: chapterHasWords ? 'word' : 'no-word-timing',
     // The caller's recorded provenance wins; a chapter with no segments
     // has no word timing to describe at all.
-    wordTimingKind: hasSegments ? (opts.wordTimingKind ?? 'measured') : 'none',
-    sourceChain: hasSegments ? [sourceChainWord] : [sourceChainAyah],
+    wordTimingKind: chapterHasWords ? (opts.wordTimingKind ?? 'measured') : 'none',
+    sourceChain: chapterHasWords ? [sourceChainWord] : [sourceChainAyah],
     perVerse,
     wordSegments: hasSegments ? wordSegments : null,
     audioUrl: proxiedUrl(chapter.audioUrl),
     clipStartOffsetSeconds: msToSeconds(clipStartMs),
-    warnings: hasSegments
+    warnings: chapterHasWords
       ? warnings
       : [...warnings, 'no word timing data available; captions have no word timing'],
     ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),

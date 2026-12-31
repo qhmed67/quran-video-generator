@@ -721,7 +721,9 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
     const { timing, timeline } = await buildFor('husary-muallim', [1, 5]);
     expect(timing.rejectedAyahs).toEqual(EXPECTED_REASONS);
     expect(timeline.meta.rejectedAyahs).toEqual(EXPECTED_REASONS);
-    expect(timeline.meta.granularity).toBe('ayah');
+    // Chapter granularity stays word; only the rejected verses drop to
+    // ayah level inside it.
+    expect(timeline.meta.granularity).toBe('word');
     const byKey = new Map(timeline.verses.map((v) => [v.verseKey, v]));
     expect(byKey.get('36:2')?.words ?? null).toBeNull();
     expect(byKey.get('36:4')?.words ?? null).toBeNull();
@@ -730,7 +732,7 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
     expect(byKey.get('36:5')?.words).toHaveLength(3);
   });
 
-  it('does not read as fully word-timed: badge names granularity and the rejected count', async () => {
+  it('badge: chapter granularity plus range-scoped ayah-level count', async () => {
     stubRejectedChapter();
     const { timeline } = await buildFor('husary-muallim', [1, 5]);
     const badge = timingBadgeLabel(
@@ -738,13 +740,13 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
       timeline.meta.wordTimingKind,
       timeline.meta.rejectedAyahs,
     );
-    expect(badge).toBe('Ayah timing · 2 ayahs rejected');
-    expect(badge).not.toBe('Word timing (derived)');
-    expect(badge.startsWith(GRANULARITY_LABEL[timeline.meta.granularity])).toBe(true);
-    expect(timingBadgeLabel('ayah', 'derived', [{ verseKey: '36:2', reason: 'x' }])).toBe(
-      'Ayah timing · 1 ayah rejected',
+    expect(badge).toBe('Word timing (derived) · 2 ayahs at ayah level in this range');
+    expect(badge.startsWith('Word timing (derived)')).toBe(true);
+    expect(timingBadgeLabel('word', 'derived', [{ verseKey: '36:2', reason: 'x' }])).toBe(
+      'Word timing (derived) · 1 ayah at ayah level in this range',
     );
     expect(timingBadgeLabel('word', 'derived', [])).toBe('Word timing (derived)');
+    expect(timingBadgeLabel('word', 'derived', undefined)).toBe('Word timing (derived)');
   });
 
   it('surfaces rejected ayahs in studio copy; serialized timeline (export) carries them', async () => {
@@ -851,5 +853,127 @@ describe('rejected ayahs carried end to end; badge reads the timeline', () => {
     expect(degraded.timeline.meta.granularity).toBe('ayah');
     expect(degradedBadge).toBe('Ayah timing');
     expect(degradedBadge).not.toBe(cleanBadge);
+  });
+});
+
+describe('granularity is the chapter’s, rejected count is the range’s', () => {
+  // Ten-ayah chapter, 36:7 and 36:9 rejected at ingest. The chapter is
+  // word-timed; the rejected count must appear only for ranges covering
+  // them, and must never flip the chapter granularity.
+  const rejectedAt = new Set([7, 9]);
+  const tenAyahChapter = {
+    schema: 'qvg.timing.v1',
+    surah: 36,
+    audio_url: 'https://example/036.mp3',
+    granularity: 'word',
+    wordTiming: { status: 'word', kind: 'derived', method: 'test', reference: null, reason: null },
+    rejectedAyahs: [7, 9].map((n) => ({
+      verseKey: `36:${n}`,
+      kind: 'token-count',
+      segmentCount: 1,
+      expectedCount: 2,
+    })),
+    timestamps: Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      const from = 1000 + i * 4000;
+      const rejected = rejectedAt.has(n);
+      return {
+        verse_key: `36:${n}`,
+        timestamp_from: from,
+        timestamp_to: from + 3000,
+        segments: rejected
+          ? null
+          : [
+              [1, from, from + 1500],
+              [2, from + 1500, from + 3000],
+            ],
+        ...(rejected ? { flags: ['guard-rejected', 'needs_review'] } : {}),
+      };
+    }),
+  };
+  const stubTenAyahChapter = () =>
+    stubFetch({
+      '/data/reciters/index.json': () =>
+        json({
+          reciters: [
+            {
+              slug: 'husary-muallim',
+              name: 'Mahmoud Khalil Al-Husary (Muallim)',
+              license: { id: 'CC-BY-4.0', attribution: null },
+            },
+          ],
+        }),
+      '/data/reciters/husary-muallim/chapter/036.json': () => json(tenAyahChapter),
+      '/resources/chapter_reciters': () => json({ reciters: [] }),
+      '/quran/verses/uthmani': () =>
+        json({
+          verses: Array.from({ length: 10 }, (_, i) => ({
+            verse_key: `36:${i + 1}`,
+            text_uthmani: 'وَذِىٓ زِىٓنُ',
+          })),
+        }),
+    });
+  const buildRange = async (range: [number, number]) => {
+    const timing = await resolveTiming({ reciterId: 'husary-muallim', surah: 36, verses: range });
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: range[0], to: range[1] },
+        reciterId: 'husary-muallim',
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
+      },
+      timing,
+    );
+    return {
+      timing,
+      timeline,
+      badge: timingBadgeLabel(
+        timeline.meta.granularity,
+        timeline.meta.wordTimingKind,
+        timeline.meta.rejectedAyahs,
+      ),
+    };
+  };
+
+  it('identical badge granularity at 1-5, 1-10 and 1-83; count only where rejected ayahs are in range', async () => {
+    stubTenAyahChapter();
+    const r5 = await buildRange([1, 5]);
+    const r10 = await buildRange([1, 10]);
+    const r83 = await buildRange([1, 83]);
+    for (const r of [r5, r10, r83]) {
+      expect(r.timeline.meta.granularity).toBe('word');
+      expect(r.timing.granularity).toBe('word');
+      expect(r.badge.startsWith('Word timing (derived)')).toBe(true);
+    }
+    // No rejected ayah in 1-5: no count appended.
+    expect(r5.badge).toBe('Word timing (derived)');
+    expect(r5.timeline.meta.rejectedAyahs ?? []).toEqual([]);
+    // 36:7 and 36:9 in range: count appended, granularity unchanged.
+    expect(r10.badge).toBe('Word timing (derived) · 2 ayahs at ayah level in this range');
+    expect(r10.timeline.meta.rejectedAyahs?.map((x) => x.verseKey)).toEqual(['36:7', '36:9']);
+    expect(r83.badge).toBe(r10.badge);
+    expect(r83.timeline.meta.granularity).toBe(r5.timeline.meta.granularity);
+  });
+
+  it('keeps word granularity for verses with words; only rejected verses are ayah-level', async () => {
+    stubTenAyahChapter();
+    const { timeline } = await buildRange([1, 10]);
+    expect(timeline.meta.granularity).toBe('word');
+    const byKey = new Map(timeline.verses.map((v) => [v.verseKey, v]));
+    expect(byKey.get('36:7')?.words ?? null).toBeNull();
+    expect(byKey.get('36:9')?.words ?? null).toBeNull();
+    for (const n of [1, 2, 3, 4, 5, 6, 8, 10]) {
+      expect(byKey.get(`36:${n}`)?.words, `36:${n}`).toHaveLength(2);
+    }
+  });
+
+  it('a range covering only rejected ayahs still reads the chapter granularity', async () => {
+    stubTenAyahChapter();
+    const { timeline, badge } = await buildRange([7, 7]);
+    expect(timeline.meta.granularity).toBe('word');
+    expect(badge).toBe('Word timing (derived) · 1 ayah at ayah level in this range');
+    expect(timeline.verses[0]?.words ?? null).toBeNull();
   });
 });

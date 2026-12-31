@@ -113,7 +113,9 @@ describe('buildTimeline rejection reasons', () => {
         },
       );
       expect(tl.verses[0]?.words).toBeNull();
-      expect(tl.meta.granularity).toBe('ayah');
+      // Granularity is the chapter's, not this range's: a rejected verse
+      // is ayah-level itself but does not downgrade the whole timeline.
+      expect(tl.meta.granularity).toBe('word');
       expect(tl.meta.rejectedAyahs).toEqual([
         {
           verseKey: '36:12',
@@ -157,7 +159,7 @@ describe('buildTimeline rejection reasons', () => {
         },
       );
       expect(tl.verses[0]?.words).toBeNull();
-      expect(tl.meta.granularity).toBe('ayah');
+      expect(tl.meta.granularity).toBe('word');
       expect(tl.meta.rejectedAyahs).toEqual([
         {
           verseKey: '36:12',

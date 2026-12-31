@@ -518,3 +518,30 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   badge-from-index requirement, which its own test asserted; that
   test now asserts the timeline badge instead (cross-range stability
   kept).
+
+- **Granularity is the chapter's; rejected count is the range's
+  (`MEASURED`)**: the previous turn kept the old rule that any
+  rejected ayah downgrades the whole timeline `word` → `ayah`, which
+  made the badge range-dependent (five reciters read "Word timing
+  (derived)" at 36:1-5 and "Ayah timing · 2 ayahs rejected" at
+  36:1-83 on `9cf575e`). Now the resolver computes granularity from
+  the whole chapter's timestamps (word segments anywhere in the
+  chapter ⇒ `word` + recorded kind; never from the selected range),
+  `buildTimeline` no longer downgrades for rejections — only
+  structural defects (overlap, non-monotonic, word outside window)
+  downgrade; `word granularity without words` is excluded from the
+  downgrade decision because it is a range artifact (validateTimeline
+  still reports it). Only rejected verses are ayah-level
+  (`words: null`); siblings keep their words. Badge =
+  `timingBadgeLabel`: chapter label plus `· N ayahs at ayah level in
+  this range` only when the range contains rejected ayahs — two
+  facts, two fields. Verified on real surah-36 data (scratch harness,
+  deleted): all 12 reciters' base badge identical at 36:1-5, 1-10 and
+  1-83; suffix appears exactly for abdul-basit-mujawwad (2),
+  hani-ar-rifai (1), mohammad-al-tablaway (1), minshawy-mujawwad (2),
+  saood-ash-shuraym (1) at 1-83 and nowhere at 1-5/1-10.
+  abdul-basit-murattal reads "No word timing · 1 ayah at ayah level in
+  this range" at 1-83 (36:11). Tests updated where they pinned the
+  superseded downgrade rule (two builder rejection tests, two badge
+  expectations); new tests pin three-range identity, count scoping,
+  and per-verse ayah-level inside word granularity.

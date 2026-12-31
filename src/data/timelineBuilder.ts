@@ -235,16 +235,22 @@ export async function buildTimeline(
   for (const r of rejectedAyahs) {
     if (!mergedRejected.some((m) => m.verseKey === r.verseKey)) mergedRejected.push(r);
   }
-  // A rejected ayah downgrades the timeline to 'ayah': the words are
-  // not there, and 'estimated' would claim precision we do not have.
-  // Validation issues degrade the same way. 'no-word-timing' stays
-  // 'no-word-timing' and is never turned into 'estimated'. Word timing
-  // is claimed per verse, not per reciter: verses with words still
-  // highlight individually (the renderer gates on verse.words), while
-  // meta.granularity + rejectedAyahs say plainly that this timeline is
-  // not fully word-timed.
+  // Granularity is the chapter's (from the resolution), never the
+  // range's: rejected ayahs are range-scoped facts carried in
+  // meta.rejectedAyahs, and only those verses drop to ayah level
+  // (words null; the renderer gates highlight on verse.words, so
+  // sibling verses keep theirs). Downgrading the whole timeline for
+  // one rejected verse would make the badge range-dependent.
+  // Structural validation defects (overlap, non-monotonic, word
+  // outside its window) still downgrade word -> ayah.
+  // 'word granularity without words' is excluded from that decision:
+  // it fires when a sub-range happens to contain no word verses (e.g.
+  // a range covering only rejected ayahs), which is range-scoped
+  // information already expressed per verse — validateTimeline still
+  // reports it for hand-built timelines.
+  const structuralIssues = issues.filter((i) => i.message !== 'word granularity without words');
   const granularity =
-    issues.length > 0 || mergedRejected.length > 0
+    structuralIssues.length > 0
       ? res.granularity === 'word'
         ? 'ayah'
         : res.granularity
