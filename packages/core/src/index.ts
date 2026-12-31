@@ -19,6 +19,7 @@ export {
 } from './time';
 export type {
   CaptionTimeline,
+  RejectedAyah,
   TimingGranularity,
   VerseTimelineEntry,
   WordSegmentSeconds,

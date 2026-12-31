@@ -1366,6 +1366,18 @@ svg {
   background: var(--accent);
 }
 
+/* Rejected at ingest: rendered at ayah level, hatched so the pause in
+   word timing is visible on the ribbon, not just in the panel copy. */
+.ribbon__seg.is-rejected {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--warn) 0,
+    var(--warn) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
 .ribbon__playhead {
   position: absolute;
   top: 50%;

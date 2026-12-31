@@ -1,4 +1,4 @@
-import { msToSeconds, type WordTimingKind } from '@qvg/core';
+import { msToSeconds, type RejectedAyah, type WordTimingKind } from '@qvg/core';
 import { fetchLocalChapter, fetchLocalReciterIndex } from './localTimings';
 import {
   dedupeWordSegments,
@@ -7,6 +7,7 @@ import {
   proxiedUrl,
 } from './sources';
 import type {
+  ChapterRejectedAyah,
   LocalChapterFile,
   QfChapterAudioFile,
   QfChapterTimestamp,
@@ -91,12 +92,16 @@ export async function lookupReciter(reciterId: string): Promise<ReciterCapabilit
  * 'unknown', never a guessed absence. Only 'none' is recorded on the
  * catalog entry — 'word' and 'unknown' leave it unmarked.
  */
-export async function probeWordTiming(reciterId: string, surah: number): Promise<WordTimingEvidence> {
+export async function probeWordTiming(
+  reciterId: string,
+  surah: number,
+): Promise<WordTimingEvidence> {
   const capability = await lookupReciter(reciterId);
   if (capability.localSlug) {
     const local = await fetchLocalChapter(capability.localSlug, surah);
     if (!local) return { status: 'unknown' };
-    if (local.timestamps.length === 0) return { status: 'none', source: 'local', surah, reason: 'no-timestamps' };
+    if (local.timestamps.length === 0)
+      return { status: 'none', source: 'local', surah, reason: 'no-timestamps' };
     if (!local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
       return { status: 'none', source: 'local', surah, reason: 'no-segments' };
     }
@@ -105,7 +110,8 @@ export async function probeWordTiming(reciterId: string, surah: number): Promise
   if (capability.qfReciterId !== null) {
     const audio = await fetchQfChapterAudio(capability.qfReciterId, surah, true);
     if (!audio) return { status: 'unknown' };
-    if (audio.timestamps.length === 0) return { status: 'none', source: 'qf-v4', surah, reason: 'no-timestamps' };
+    if (audio.timestamps.length === 0)
+      return { status: 'none', source: 'qf-v4', surah, reason: 'no-timestamps' };
     if (!audio.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
       return { status: 'none', source: 'qf-v4', surah, reason: 'no-segments' };
     }
@@ -128,6 +134,32 @@ export function markNoWordTiming(reciterId: string, evidence: WordTimingEvidence
 interface ChapterLike {
   audioUrl: string;
   timestamps: QfChapterTimestamp[];
+  rejectedAyahs?: ChapterRejectedAyah[];
+}
+
+/**
+ * Chapter-file rejections (token-count mismatch at ingest), restricted to
+ * the selected range and worded exactly as the builder words its own:
+ * "36:48 rejected: 6 tokens in file, 7 in canonical text (rejected at
+ * ingest)". These ayahs have no word segments and render ayah-level;
+ * they must reach the timeline and the studio, never be dropped here.
+ */
+function chapterRejectedAyahs(
+  rejected: ChapterRejectedAyah[] | undefined,
+  range: VerseRange,
+): RejectedAyah[] {
+  if (!rejected?.length) return [];
+  const out: RejectedAyah[] = [];
+  for (const r of rejected) {
+    const [surah, ayah] = r.verseKey.split(':').map(Number);
+    if (surah !== range.surah || ayah < range.from || ayah > range.to) continue;
+    const reason =
+      r.kind === 'token-count' && r.segmentCount !== undefined && r.expectedCount !== undefined
+        ? `${r.verseKey} rejected: ${r.segmentCount} tokens in file, ${r.expectedCount} in canonical text (rejected at ingest)`
+        : `${r.verseKey} rejected: ${r.kind} (rejected at ingest)`;
+    out.push({ verseKey: r.verseKey, reason });
+  }
+  return out;
 }
 
 function resolutionFromChapter(
@@ -180,6 +212,7 @@ function resolutionFromChapter(
     );
   }
 
+  const rejectedAyahs = chapterRejectedAyahs(chapter.rejectedAyahs, range);
   return {
     granularity: hasSegments ? 'word' : 'no-word-timing',
     // The caller's recorded provenance wins; a chapter with no segments
@@ -193,6 +226,7 @@ function resolutionFromChapter(
     warnings: hasSegments
       ? warnings
       : [...warnings, 'no word timing data available; captions have no word timing'],
+    ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
   };
 }
 
@@ -230,6 +264,7 @@ export async function resolveTiming(req: {
           startSeconds: Math.max(0, msToSeconds(t.timestamp_from - clipStartMs)),
           endSeconds: Math.max(0, msToSeconds(t.timestamp_to - clipStartMs)),
         }));
+        const rejectedAyahs = chapterRejectedAyahs(local.rejectedAyahs, range);
         return {
           granularity: 'no-word-timing',
           wordTimingKind: 'none',
@@ -239,18 +274,34 @@ export async function resolveTiming(req: {
           audioUrl: proxiedUrl(local.audio_url),
           clipStartOffsetSeconds: msToSeconds(clipStartMs),
           warnings: [
-            local.wordTimingReason ??
-              'no word timing data available; captions have no word timing',
+            local.wordTimingReason ?? 'no word timing data available; captions have no word timing',
           ],
+          ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
         };
       }
       if (local.timestamps.length === 0) {
-        markNoWordTiming(req.reciterId, { status: 'none', source: 'local', surah: range.surah, reason: 'no-timestamps' });
-      } else if (!local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
-        markNoWordTiming(req.reciterId, { status: 'none', source: 'local', surah: range.surah, reason: 'no-segments' });
+        markNoWordTiming(req.reciterId, {
+          status: 'none',
+          source: 'local',
+          surah: range.surah,
+          reason: 'no-timestamps',
+        });
+      } else if (
+        !local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)
+      ) {
+        markNoWordTiming(req.reciterId, {
+          status: 'none',
+          source: 'local',
+          surah: range.surah,
+          reason: 'no-segments',
+        });
       }
       const resolution = resolutionFromChapter(
-        { audioUrl: local.audio_url, timestamps: local.timestamps },
+        {
+          audioUrl: local.audio_url,
+          timestamps: local.timestamps,
+          rejectedAyahs: local.rejectedAyahs,
+        },
         range,
         `local:${capability.localSlug}:word`,
         `local:${capability.localSlug}:ayah`,
@@ -280,12 +331,28 @@ export async function resolveTiming(req: {
     );
     if (audio) {
       if (audio.timestamps.length === 0) {
-        markNoWordTiming(req.reciterId, { status: 'none', source: 'qf-v4', surah: range.surah, reason: 'no-timestamps' });
-      } else if (!audio.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)) {
-        markNoWordTiming(req.reciterId, { status: 'none', source: 'qf-v4', surah: range.surah, reason: 'no-segments' });
+        markNoWordTiming(req.reciterId, {
+          status: 'none',
+          source: 'qf-v4',
+          surah: range.surah,
+          reason: 'no-timestamps',
+        });
+      } else if (
+        !audio.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)
+      ) {
+        markNoWordTiming(req.reciterId, {
+          status: 'none',
+          source: 'qf-v4',
+          surah: range.surah,
+          reason: 'no-segments',
+        });
       }
       const resolution = resolutionFromChapter(
-        { audioUrl: audio.audio_url, timestamps: audio.timestamps },
+        {
+          audioUrl: audio.audio_url,
+          timestamps: audio.timestamps,
+          rejectedAyahs: audio.rejectedAyahs,
+        },
         range,
         'qf-v4:chapter:word',
         'qf-v4:chapter:ayah',

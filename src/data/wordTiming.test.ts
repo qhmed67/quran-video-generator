@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GRANULARITY_LABEL, timingBadgeLabel } from '../components/studioControls';
+import {
+  GRANULARITY_LABEL,
+  rejectedAyahsNotice,
+  timingBadgeLabel,
+} from '../components/studioControls';
 import { clearLocalTimingsCache } from './localTimings';
 import {
   clearReciterCatalogCache,
@@ -9,7 +13,6 @@ import {
   resolveTiming,
 } from './resolver';
 import { buildTimeline } from './timelineBuilder';
-import { fetchLocalReciterIndex, reciterBadge } from './localTimings';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -484,7 +487,7 @@ describe('measured vs derived word timing (never render derived as measured)', (
     expect(timeline.meta.wordTimingKind).toBe('none');
   });
 
-  it('badge is identical for two different verse ranges (data, not selection)', async () => {
+  it('timeline badge is identical for two different verse ranges without rejections', async () => {
     const indexEntry = {
       slug: 'husary-muallim',
       name: 'Mahmoud Khalil Al-Husary (Muallim)',
@@ -572,12 +575,9 @@ describe('measured vs derived word timing (never render derived as measured)', (
           ],
         }),
     });
-    const options = await fetchLocalReciterIndex();
-    const option = options.find((o) => o.id === 'husary-muallim');
-    expect(option).toBeDefined();
-    // The badge comes from the reciter's own data, computed once, so it
-    // cannot depend on which verses the user happens to have selected.
-    expect(reciterBadge(option!)).toBe('Word timing (derived)');
+    // The badge is a readout of the built timeline. With no rejected
+    // ayahs and no overlaps in either range, both ranges must read the
+    // same — a long inter-ayah pause alone must not flip the badge.
     const badgeFor = async (range: [number, number]) => {
       const timing = await resolveTiming({ reciterId: 'husary-muallim', surah: 36, verses: range });
       const timeline = await buildTimeline(
@@ -591,7 +591,11 @@ describe('measured vs derived word timing (never render derived as measured)', (
         },
         timing,
       );
-      return timingBadgeLabel(timeline.meta.granularity, timeline.meta.wordTimingKind);
+      return timingBadgeLabel(
+        timeline.meta.granularity,
+        timeline.meta.wordTimingKind,
+        timeline.meta.rejectedAyahs,
+      );
     };
     const first = await badgeFor([1, 5]);
     const second = await badgeFor([1, 10]);
@@ -606,5 +610,246 @@ describe('measured vs derived word timing (never render derived as measured)', (
     expect(timingBadgeLabel('word', 'none')).toBe('No word timing');
     expect(timingBadgeLabel('no-word-timing', 'none')).toBe('No word timing');
     expect(timingBadgeLabel('no-word-timing', undefined)).toBe('No word timing');
+  });
+});
+
+describe('rejected ayahs carried end to end; badge reads the timeline', () => {
+  // Mirrors the shipped chapter shape: rejected ayahs carry null segments
+  // and guard-rejected/needs_review flags, and are named in the chapter
+  // file's rejectedAyahs with ingest counts (abdul-basit-mujawwad surah 36
+  // ships exactly this for 36:48 and 36:75).
+  const UTHMANI_1_5 = [
+    { verse_key: '36:1', text_uthmani: 'يسٓ' },
+    { verse_key: '36:2', text_uthmani: 'وَذِىٓ زِىٓنُ' },
+    { verse_key: '36:3', text_uthmani: 'أَنتَ الْقُرْءَانُ الْحَكِيمُ' },
+    { verse_key: '36:4', text_uthmani: 'خَلِيلِكَ إِذْ نَادَىٰ' },
+    { verse_key: '36:5', text_uthmani: 'قَالَ أَوْلَىٰ لَكَ' },
+  ];
+  const REJECTED = [
+    { verseKey: '36:2', kind: 'token-count', segmentCount: 1, expectedCount: 2 },
+    { verseKey: '36:4', kind: 'token-count', segmentCount: 2, expectedCount: 3 },
+  ];
+  const EXPECTED_REASONS = [
+    {
+      verseKey: '36:2',
+      reason: '36:2 rejected: 1 tokens in file, 2 in canonical text (rejected at ingest)',
+    },
+    {
+      verseKey: '36:4',
+      reason: '36:4 rejected: 2 tokens in file, 3 in canonical text (rejected at ingest)',
+    },
+  ];
+  const chapterWithRejected = {
+    schema: 'qvg.timing.v1',
+    surah: 36,
+    audio_url: 'https://example/036.mp3',
+    granularity: 'word',
+    wordTiming: { status: 'word', kind: 'derived', method: 'test', reference: null, reason: null },
+    rejectedAyahs: REJECTED,
+    timestamps: [
+      { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [[1, 1000, 3000]] },
+      {
+        verse_key: '36:2',
+        timestamp_from: 4000,
+        timestamp_to: 7000,
+        segments: null,
+        flags: ['guard-rejected', 'needs_review'],
+      },
+      {
+        verse_key: '36:3',
+        timestamp_from: 8000,
+        timestamp_to: 11000,
+        segments: [
+          [1, 8000, 9000],
+          [2, 9000, 10000],
+          [3, 10000, 11000],
+        ],
+      },
+      {
+        verse_key: '36:4',
+        timestamp_from: 12000,
+        timestamp_to: 15000,
+        segments: null,
+        flags: ['guard-rejected', 'needs_review'],
+      },
+      {
+        verse_key: '36:5',
+        timestamp_from: 16000,
+        timestamp_to: 19000,
+        segments: [
+          [1, 16000, 17000],
+          [2, 17000, 18000],
+          [3, 18000, 19000],
+        ],
+      },
+    ],
+  };
+  const stubRejectedChapter = () =>
+    stubFetch({
+      '/data/reciters/index.json': () =>
+        json({
+          reciters: [
+            {
+              slug: 'husary-muallim',
+              name: 'Mahmoud Khalil Al-Husary (Muallim)',
+              license: { id: 'CC-BY-4.0', attribution: null },
+            },
+          ],
+        }),
+      '/data/reciters/husary-muallim/chapter/036.json': () => json(chapterWithRejected),
+      '/resources/chapter_reciters': () => json({ reciters: [] }),
+      '/quran/verses/uthmani': () => json({ verses: UTHMANI_1_5 }),
+    });
+  const buildFor = async (reciterId: string, range: [number, number]) => {
+    const timing = await resolveTiming({ reciterId, surah: 36, verses: range });
+    const timeline = await buildTimeline(
+      {
+        range: { surah: 36, from: range[0], to: range[1] },
+        reciterId,
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
+      },
+      timing,
+    );
+    return { timing, timeline };
+  };
+
+  it('carries chapter rejectedAyahs through resolver and builder, with ingest reasons', async () => {
+    stubRejectedChapter();
+    const { timing, timeline } = await buildFor('husary-muallim', [1, 5]);
+    expect(timing.rejectedAyahs).toEqual(EXPECTED_REASONS);
+    expect(timeline.meta.rejectedAyahs).toEqual(EXPECTED_REASONS);
+    expect(timeline.meta.granularity).toBe('ayah');
+    const byKey = new Map(timeline.verses.map((v) => [v.verseKey, v]));
+    expect(byKey.get('36:2')?.words ?? null).toBeNull();
+    expect(byKey.get('36:4')?.words ?? null).toBeNull();
+    expect(byKey.get('36:1')?.words).toHaveLength(1);
+    expect(byKey.get('36:3')?.words).toHaveLength(3);
+    expect(byKey.get('36:5')?.words).toHaveLength(3);
+  });
+
+  it('does not read as fully word-timed: badge names granularity and the rejected count', async () => {
+    stubRejectedChapter();
+    const { timeline } = await buildFor('husary-muallim', [1, 5]);
+    const badge = timingBadgeLabel(
+      timeline.meta.granularity,
+      timeline.meta.wordTimingKind,
+      timeline.meta.rejectedAyahs,
+    );
+    expect(badge).toBe('Ayah timing · 2 ayahs rejected');
+    expect(badge).not.toBe('Word timing (derived)');
+    expect(badge.startsWith(GRANULARITY_LABEL[timeline.meta.granularity])).toBe(true);
+    expect(timingBadgeLabel('ayah', 'derived', [{ verseKey: '36:2', reason: 'x' }])).toBe(
+      'Ayah timing · 1 ayah rejected',
+    );
+    expect(timingBadgeLabel('word', 'derived', [])).toBe('Word timing (derived)');
+  });
+
+  it('surfaces rejected ayahs in studio copy; serialized timeline (export) carries them', async () => {
+    stubRejectedChapter();
+    const { timeline } = await buildFor('husary-muallim', [1, 5]);
+    const notice = rejectedAyahsNotice(timeline.meta.rejectedAyahs);
+    expect(notice).not.toBeNull();
+    const text = (notice ?? []).join('\n');
+    expect(text).toContain(
+      '36:2 rejected: 1 tokens in file, 2 in canonical text (rejected at ingest)',
+    );
+    expect(text).toContain(
+      '36:4 rejected: 2 tokens in file, 3 in canonical text (rejected at ingest)',
+    );
+    expect(text).toContain('ayah level');
+    expect(rejectedAyahsNotice(undefined)).toBeNull();
+    expect(rejectedAyahsNotice([])).toBeNull();
+    // What the project/export JSON carries: the same rejectedAyahs, and the
+    // rejected verses have no words, so the renderer paints them ayah-level
+    // (renderFrame gates word tiers on verse.words presence).
+    const serialized = JSON.parse(JSON.stringify(timeline));
+    expect(serialized.meta.rejectedAyahs).toEqual(EXPECTED_REASONS);
+    for (const v of serialized.verses) {
+      const rejected = EXPECTED_REASONS.some((r) => r.verseKey === v.verseKey);
+      if (rejected) expect(v.words ?? null).toBeNull();
+      else expect(v.words).toEqual(expect.any(Array));
+    }
+  });
+
+  it('runtime degradation of the timeline changes the badge', async () => {
+    const chapter = (overlap: boolean) => ({
+      schema: 'qvg.timing.v1',
+      surah: 36,
+      audio_url: 'https://example/036.mp3',
+      granularity: 'word',
+      wordTiming: {
+        status: 'word',
+        kind: 'derived',
+        method: 'test',
+        reference: null,
+        reason: null,
+      },
+      timestamps: [
+        {
+          verse_key: '36:1',
+          timestamp_from: 1000,
+          timestamp_to: 3000,
+          segments: [[1, 1000, 3000]],
+        },
+        overlap
+          ? {
+              verse_key: '36:2',
+              timestamp_from: 2700,
+              timestamp_to: 6000,
+              segments: [
+                [1, 2700, 4000],
+                [2, 4000, 6000],
+              ],
+            }
+          : {
+              verse_key: '36:2',
+              timestamp_from: 4000,
+              timestamp_to: 7000,
+              segments: [
+                [1, 4000, 5500],
+                [2, 5500, 7000],
+              ],
+            },
+      ],
+    });
+    const stub = (overlap: boolean) =>
+      stubFetch({
+        '/data/reciters/index.json': () =>
+          json({
+            reciters: [
+              {
+                slug: 'husary-muallim',
+                name: 'Mahmoud Khalil Al-Husary (Muallim)',
+                license: { id: 'CC-BY-4.0', attribution: null },
+              },
+            ],
+          }),
+        '/data/reciters/husary-muallim/chapter/036.json': () => json(chapter(overlap)),
+        '/resources/chapter_reciters': () => json({ reciters: [] }),
+        '/quran/verses/uthmani': () => json({ verses: UTHMANI_1_5.slice(0, 2) }),
+      });
+    stub(false);
+    const clean = await buildFor('husary-muallim', [1, 2]);
+    const cleanBadge = timingBadgeLabel(
+      clean.timeline.meta.granularity,
+      clean.timeline.meta.wordTimingKind,
+      clean.timeline.meta.rejectedAyahs,
+    );
+    expect(clean.timeline.meta.granularity).toBe('word');
+    expect(cleanBadge).toBe('Word timing (derived)');
+
+    stub(true);
+    const degraded = await buildFor('husary-muallim', [1, 2]);
+    const degradedBadge = timingBadgeLabel(
+      degraded.timeline.meta.granularity,
+      degraded.timeline.meta.wordTimingKind,
+      degraded.timeline.meta.rejectedAyahs,
+    );
+    expect(degraded.timeline.meta.granularity).toBe('ayah');
+    expect(degradedBadge).toBe('Ayah timing');
+    expect(degradedBadge).not.toBe(cleanBadge);
   });
 });

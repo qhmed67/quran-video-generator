@@ -3,7 +3,6 @@ import { playClip } from './audio/engine';
 import type { ClipPlayer } from './audio/engine';
 import { resolveTiming, fetchReciterCatalog } from './data/resolver';
 import { buildTimeline } from './data/timelineBuilder';
-import { reciterBadge } from './data/localTimings';
 import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
 import { probeExportContainer } from './export/webcodecs';
@@ -51,6 +50,7 @@ import {
   Notice,
   posterTimeOf,
   Switch,
+  rejectedAyahsNotice,
   timingBadgeLabel,
   exportDisabledReason,
 } from './components/studioControls';
@@ -1061,15 +1061,22 @@ export default function App() {
 
   const rangeLabel = `Surah ${surah} · ayah ${from}–${to}`;
   const selectedReciter = reciters.find((r) => r.id === reciterId);
-  // The badge is a property of the reciter's recorded data (bundled
-  // index), not of the selected range: the same reciter must not read as
-  // "Word timing (derived)" at 36:1-5 and "Ayah timing" at 36:1-10.
-  // QF reciters have no index data, so they fall back to the built
-  // timeline's granularity, which is proven per chapter.
-  const reciterBadgeText = selectedReciter
-    ? (reciterBadge(selectedReciter) ??
-      (timeline ? timingBadgeLabel(timeline.meta.granularity, timeline.meta.wordTimingKind) : null))
+  // The badge is a readout of the resolved timeline — its granularity
+  // and its rejected ayahs — never of the reciter index. If the build
+  // degrades at runtime (overlap, rejected ayah), the badge changes
+  // with it; word timing is claimed per verse, not per reciter.
+  const badgeText = timeline
+    ? timingBadgeLabel(
+        timeline.meta.granularity,
+        timeline.meta.wordTimingKind,
+        timeline.meta.rejectedAyahs,
+      )
     : null;
+  const rejectedNotice = rejectedAyahsNotice(timeline?.meta.rejectedAyahs);
+  const rejectedKeys = useMemo(
+    () => new Set((timeline?.meta.rejectedAyahs ?? []).map((r) => r.verseKey)),
+    [timeline],
+  );
   const frameStyle = { '--ratio': size.width / size.height } as React.CSSProperties;
   const exportBlockReason = exportDisabledReason({
     hasTimeline: Boolean(timeline),
@@ -1092,8 +1099,8 @@ export default function App() {
         </a>
         <div className="header-spacer" />
         <div className="header-actions">
-          {reciterBadgeText && reciterBadgeText !== 'Estimated timing' && (
-            <span className="badge header-granularity">{reciterBadgeText}</span>
+          {badgeText && badgeText !== 'Estimated timing' && (
+            <span className="badge header-granularity">{badgeText}</span>
           )}
           {timeline && (
             <span className="badge">
@@ -1188,6 +1195,13 @@ export default function App() {
                 {selectedReciter.wordTiming.surah} via {selectedReciter.wordTiming.source}). No
                 timing is estimated for it.
               </p>
+            )}
+            {rejectedNotice && (
+              <div className="rail__note" role="alert">
+                {rejectedNotice.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
             )}
             {catalogError && (
               <p className="rail__note" role="alert">
@@ -1328,11 +1342,18 @@ export default function App() {
                 {size.width}×{size.height}
               </span>
             </span>
-            {reciterBadgeText === 'Estimated timing' && (
+            {timeline?.meta.granularity === 'estimated' && (
               <span className="badge badge--warn">Estimated timing</span>
             )}
-            {reciterBadgeText === 'No word timing' && (
+            {timeline?.meta.granularity === 'no-word-timing' && (
               <span className="badge badge--warn">No word timing</span>
+            )}
+            {rejectedNotice !== null && (
+              <span className="badge badge--warn">
+                {(timeline?.meta.rejectedAyahs?.length ?? 0) === 1
+                  ? '1 ayah rejected'
+                  : `${timeline?.meta.rejectedAyahs?.length ?? 0} ayahs rejected`}
+              </span>
             )}
             {!uthmaniFontReady && <span className="badge badge--warn">Fallback font</span>}
             <span className="stage-head__spacer" />
@@ -1638,8 +1659,16 @@ export default function App() {
                     return (
                       <span
                         key={v.verseKey}
-                        className={active ? 'ribbon__seg is-active' : 'ribbon__seg'}
+                        className={
+                          (active ? 'ribbon__seg is-active' : 'ribbon__seg') +
+                          (rejectedKeys.has(v.verseKey) ? ' is-rejected' : '')
+                        }
                         style={{ flexGrow: span }}
+                        title={
+                          rejectedKeys.has(v.verseKey)
+                            ? `${v.verseKey} rejected at ingest — ayah-level timing`
+                            : undefined
+                        }
                       />
                     );
                   })

@@ -53,7 +53,16 @@ degrade to verse-level timing for that ayah alone. In `reconcileWords`
 `0,0` and extra words are never truncated: any count or index mismatch
 rejects the ayah outright, drops its word timing, and records the
 reason in `timeline.meta.rejectedAyahs` (e.g.
-`"36:12 rejected: 13 tokens in file, 14 in canonical text"`).
+`"36:12 rejected: 13 tokens in file, 14 in canonical text"`). The same
+applies at ingest: chapter files name ayahs the guard rejected in
+their own `rejectedAyahs` (token count vs canonical text), the
+resolver carries those into the selected range, and `buildTimeline`
+merges them with any rejections it makes itself — one entry per ayah,
+reason worded the same way plus `(rejected at ingest)`. The studio
+surfaces them (badge count, panel reasons, hatched ribbon segment),
+the verses render at ayah level (no `words`, so no word highlight in
+preview or export), and the serialized timeline/export JSON carries
+`meta.rejectedAyahs` unchanged.
 
 Granularity (`TimingGranularity` in `@qvg/core`) has four values:
 `'word' | 'ayah' | 'estimated' | 'no-word-timing'`. Reciters or chapters
@@ -129,7 +138,17 @@ Kinds are read from the chapter file the app fetches
 badge (`timingBadgeLabel`): `measured` → "Word timing", `derived` →
 "Word timing (derived)", `none` → "No word timing". Derived ships
 explicitly as derived (CHOSEN 2026-12-31): its recorded cross-check
-error is kept visible, not hidden behind a "verified" label.
+error is kept visible, not hidden behind a "verified" label. The
+badge is a readout of the built timeline — its `meta.granularity`,
+`meta.wordTimingKind` and `meta.rejectedAyahs` — never of the reciter
+index, so a timeline that degrades at runtime (overlap, rejected
+ayah) changes the badge with it. **Word timing is claimed per verse,
+not per reciter**: a timeline containing rejected ayahs reads e.g.
+"Ayah timing · 2 ayahs rejected" (the builder downgrades `word` →
+`ayah` when any ayah is rejected; verses that do have words still
+highlight individually, because the renderer gates on `verse.words`),
+and the panel lists each rejection reason verbatim. See the rejected
+counts below.
 `npm run timing:verify-audio` runs `resolve-audio.ts --verify-bundled
 --surah 36 --check-duration`; a word-timing reciter whose timing end
 misses the served audio's last-speech end by more than 1.0 s after
@@ -152,6 +171,46 @@ reciters report the mismatch but claim nothing, so they do not fail).
 | Saood ash-Shuraym (`saood-ash-shuraym`) | **Yes (`word`, derived)** | `derived` | `cpfair/quran-align`, CC-BY-4.0 + `mp3quran` `ayat_timing` (`read=31`) | 2026-12-30 | `rid=31`, `moshaf=31` (`cdn.mp3quran.net/audio/saud-shuraim/r1/`) | `617.10 s` vs `617.20 s` (`+0.10 s`; was `+47.23 s` / `+8.3%` before derivation) | `36:1` +50 ms, `36:23` +107 ms, `36:43` +20 ms, `36:65` +20 ms, `36:80` +10 ms — mean 41.4 ms, p95 107 ms. |
 | Abdurrahmaan as-Sudais (`cpfair/quran-align`) | No (skipped: crash dump, invalid JSON) | `none` | `cpfair/quran-align`, CC-BY-4.0 | 2026-12-30 | N/A | N/A | N/A |
 | QF chapter reciters (14 listed live via Route B) | Yes (per-surah via API; not bundled) | API | `api.quran.com/api/v4`, licence UNKNOWN | 2026-12-30 (live) | Served per response | N/A | N/A |
+
+### Rejected ayahs — word timing is per verse (`MEASURED`)
+
+**1,687 of 74,832 bundled verses (2.3%) have no word segments** —
+rejected at ingest by the token-count guard and named in each chapter
+file's `rejectedAyahs` (all 1,687 are `kind: "token-count"`; every one
+also carries `guard-rejected`/`needs_review` flags and null segments,
+and no other null-segment ayahs exist in the bundled data). Counted
+2026-12-31 over `public/data/reciters/*/chapter/*.json` (`rejectedAyahs`
+entries ÷ `timestamps` entries): 455 of 1,368 chapters contain at
+least one, across 99 of 114 surahs. These ayahs render at ayah level
+only — in the studio and in exports — with the rejection reason shown;
+they are never padded, truncated or repaired.
+
+Per reciter (of 6,236 verses each):
+
+| Reciter | Rejected ayahs | Share |
+|---|---|---|
+| `abdul-basit-mujawwad` | 657 | 10.54% |
+| `minshawy-mujawwad` | 547 | 8.77% |
+| `mohammad-al-tablaway` | 77 | 1.23% |
+| `saood-ash-shuraym` | 58 | 0.93% |
+| `hani-ar-rifai` | 56 | 0.90% |
+| `abu-bakr-al-shaatri` | 53 | 0.85% |
+| `minshawy-murattal` | 53 | 0.85% |
+| `husary-muallim` | 52 | 0.83% |
+| `alafasy` | 50 | 0.80% |
+| `abdul-basit-murattal` | 48 | 0.77% |
+| `husary` | 32 | 0.51% |
+| `muhammad-al-luhaidan` | 4 | 0.06% |
+
+Surah 36 examples (verified against the built timeline, badge and
+panel copy included): `abdul-basit-mujawwad` 36:48 and 36:75
+(6 tokens in file, 7 in canonical text), `minshawy-mujawwad` 36:15
+and 36:75, `hani-ar-rifai` 36:42, `mohammad-al-tablaway` 36:47,
+`saood-ash-shuraym` 36:37, `abdul-basit-murattal` 36:11. Worst
+chapters: `minshawy-mujawwad` surah 2 (117 of 286 ayahs) and surah 12
+(51); `abdul-basit-mujawwad` surah 2 (38), surah 4 (37), surah 6 (33).
+Largest surah totals across reciters: surah 2 (191), surah 12 (83),
+surah 4 (83), surah 6 (78), surah 7 (62).
 
 ### Part 2 choice — Option B (`CHOSEN`), and why not Option A
 
