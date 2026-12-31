@@ -60,6 +60,11 @@
               "reason": { "type": "string" }
             }
           }
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Non-fatal observations (e.g. long inter-ayah pauses above VERSE_GAP_TOLERANCE_MS). Never changes granularity."
         }
       }
     },

@@ -5,6 +5,7 @@
  * on demand per surah. Audio is never bundled — it stays hotlinked at the
  * provider URL recorded in the file.
  */
+import { timingBadgeLabel } from '../components/studioControls';
 import type { LocalChapterFile, ReciterOption } from './types';
 
 export const LOCAL_RECITER_INDEX_URL = '/data/reciters/index.json';
@@ -18,6 +19,21 @@ interface LocalReciterIndexEntry {
   name: string;
   nameArabic?: string;
   license?: { id: string; attribution: string | null };
+  granularity?: LocalChapterFile['granularity'];
+  wordTiming?: { status?: string; kind?: LocalChapterFile['wordTimingKind'] };
+}
+
+/**
+ * The badge for a bundled reciter, from the reciter's own recorded data
+ * (granularity and wordTiming.kind in the index), computed once — never
+ * from the selected verse range, so the same reciter cannot read as
+ * "Word timing (derived)" at 36:1-5 and "Ayah timing" at 36:1-10.
+ * QF reciters carry no index data; their badge comes from the built
+ * timeline instead, and this returns null for them.
+ */
+export function reciterBadge(option: ReciterOption): string | null {
+  if (!option.dataGranularity || !option.dataWordTimingKind) return null;
+  return timingBadgeLabel(option.dataGranularity, option.dataWordTimingKind);
 }
 
 let indexCache: Promise<ReciterOption[]> | null = null;
@@ -46,6 +62,10 @@ export function fetchLocalReciterIndex(): Promise<ReciterOption[]> {
           localSlug: r.slug,
           licenseId: r.license?.id ?? null,
           attribution: r.license?.attribution ?? null,
+          // The shipped data's own granularity and provenance, so the
+          // badge is a property of the reciter, not of the range.
+          dataGranularity: r.granularity,
+          dataWordTimingKind: r.wordTiming?.kind,
         }));
     })().catch(() => []);
   }

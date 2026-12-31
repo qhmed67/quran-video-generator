@@ -463,3 +463,27 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   passes, over-cap probe falls back to raw comparison and fails.
   Re-run: `verified 12/12`, `duration-match ±1.0s: 11/12`, exit 0
   (the 1/12 is the honest no-word-timing reciter).
+
+- **Verse-gap downgrade removed; badge is data (`MEASURED`)**:
+  `validateTimeline` no longer flags inter-ayah gaps as issues —
+  overlaps and non-monotonic windows stay hard downgrades, gaps above
+  `VERSE_GAP_TOLERANCE_MS` (2000 ms) are reported as `meta.warnings`
+  via `timelineWarnings` and never change granularity. Three derived
+  reciters that rendered "Ayah timing" at 36:1-5 (abdul-basit-mujawwad
+  4560 ms gap, husary-muallim 4590 ms, minshawy-mujawwad 2400 ms) now
+  keep word timing. The header badge reads the reciter's recorded
+  `granularity` + `wordTiming.kind` from the bundled index
+  (`reciterBadge`, copied onto `ReciterOption` at load), not the built
+  timeline, so it cannot vary with the selected range; QF reciters
+  still fall back to the per-chapter timeline. Range-stability check
+  (real resolver + builder over shipped chapter 36 data and the
+  uthmani-36 fixture, command: `npm run test:unit` scratch harness,
+  since deleted): all 10 derived reciters read "Word timing (derived)"
+  at 36:1-5, 36:1-10 and 36:1-83, timeline granularity likewise, 0
+  rejected ayahs in surah 36 for any of them.
+- **husary-muallim boundary re-check (`MEASURED`)**: re-ran
+  `python3 tools/timing/check-boundary.py` on the served surah-36 MP3
+  at the recorded 36:1/22/45/65/80 onsets: +170, +340, +130, +50, +50
+  ms — identical to the recorded values, mean 148.0 ms / p95 340 ms,
+  under the 150 ms bar, so it stays derived (2 ms margin, stated
+  plainly; the gap change does not alter timestamps).

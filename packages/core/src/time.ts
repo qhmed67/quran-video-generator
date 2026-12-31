@@ -8,10 +8,12 @@ const S_PER_MS = 0.001;
 export const LEAD_TOLERANCE_MS = 1500;
 export const TAIL_TOLERANCE_MS = 500;
 
-/* Verse windows from QF are not contiguous: reciter 97, surah 36 has gaps
- * of 260/160/10/80/130 ms between consecutive windows. Gaps up to this
- * are absorbed (mirrors TILE_MAX_GAP_MS in tools/timing/normalize.ts);
- * larger gaps still downgrade the timeline to 'estimated'. */
+/* Gaps above this between consecutive verse windows are reported as a
+ * warning (meta.warnings) instead of being silently absorbed. A gap is a
+ * property of the recording, not of the word boundaries, so it never
+ * downgrades granularity: reciter 97, surah 36 has gaps of 260/160/10/80/
+ * 130 ms, and derived reciters pause far longer (measured 4560-8190 ms).
+ * Mirrors TILE_MAX_GAP_MS in tools/timing/normalize.ts. */
 export const VERSE_GAP_TOLERANCE_MS = 2000;
 
 export function msToSeconds(ms: number): number {

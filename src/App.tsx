@@ -3,15 +3,11 @@ import { playClip } from './audio/engine';
 import type { ClipPlayer } from './audio/engine';
 import { resolveTiming, fetchReciterCatalog } from './data/resolver';
 import { buildTimeline } from './data/timelineBuilder';
+import { reciterBadge } from './data/localTimings';
 import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
 import { probeExportContainer } from './export/webcodecs';
-import {
-  compareToWindow,
-  type CaptionTimeline,
-  type TimingGranularity,
-  type VerseTimelineEntry,
-} from '@qvg/core';
+import { compareToWindow, type CaptionTimeline, type VerseTimelineEntry } from '@qvg/core';
 import { GRADIENT_PRESETS, drawBackground } from './render/background';
 import type { BgImage, GradientPreset } from './render/background';
 import { loadFonts } from './render/fonts';
@@ -61,7 +57,7 @@ import {
 import { useUndoShortcuts } from './render/undoShortcuts';
 import { useProjectStore } from './projectStore';
 import { AnnotationEditor } from './render/AnnotationEditor';
-import type { Project, WordTimingKind } from '@qvg/core';
+import type { Project } from '@qvg/core';
 
 /* ── Types & constants ── */
 
@@ -100,8 +96,6 @@ export default function App() {
   const [aspect, setAspect] = useState<Aspect>('9:16');
   const [bgId, setBgId] = useState('forest');
   const [timeline, setTimeline] = useState<CaptionTimeline | null>(null);
-  const [granularity, setGranularity] = useState<TimingGranularity | null>(null);
-  const [wordTimingKind, setWordTimingKind] = useState<WordTimingKind | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [audioLoadError, setAudioLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -320,8 +314,6 @@ export default function App() {
         if (seq !== buildSeq.current) return;
         timelineRef.current = tl;
         setTimeline(tl);
-        setGranularity(tl.meta.granularity);
-        setWordTimingKind(tl.meta.wordTimingKind);
         setNotice(buildNotice(resolution.warnings, Boolean(tl.meta.audioUrl)));
       } catch (err) {
         if (seq !== buildSeq.current) return;
@@ -1069,6 +1061,15 @@ export default function App() {
 
   const rangeLabel = `Surah ${surah} · ayah ${from}–${to}`;
   const selectedReciter = reciters.find((r) => r.id === reciterId);
+  // The badge is a property of the reciter's recorded data (bundled
+  // index), not of the selected range: the same reciter must not read as
+  // "Word timing (derived)" at 36:1-5 and "Ayah timing" at 36:1-10.
+  // QF reciters have no index data, so they fall back to the built
+  // timeline's granularity, which is proven per chapter.
+  const reciterBadgeText = selectedReciter
+    ? (reciterBadge(selectedReciter) ??
+      (timeline ? timingBadgeLabel(timeline.meta.granularity, timeline.meta.wordTimingKind) : null))
+    : null;
   const frameStyle = { '--ratio': size.width / size.height } as React.CSSProperties;
   const exportBlockReason = exportDisabledReason({
     hasTimeline: Boolean(timeline),
@@ -1091,8 +1092,8 @@ export default function App() {
         </a>
         <div className="header-spacer" />
         <div className="header-actions">
-          {granularity && granularity !== 'estimated' && (
-            <span className="badge header-granularity">{timingBadgeLabel(granularity, wordTimingKind)}</span>
+          {reciterBadgeText && reciterBadgeText !== 'Estimated timing' && (
+            <span className="badge header-granularity">{reciterBadgeText}</span>
           )}
           {timeline && (
             <span className="badge">
@@ -1184,8 +1185,8 @@ export default function App() {
             {selectedReciter?.wordTiming?.status === 'none' && (
               <p className="rail__note" role="alert">
                 No word timing: this reciter has no word-level timing source (checked surah{' '}
-                {selectedReciter.wordTiming.surah} via {selectedReciter.wordTiming.source}). No timing is
-                estimated for it.
+                {selectedReciter.wordTiming.surah} via {selectedReciter.wordTiming.source}). No
+                timing is estimated for it.
               </p>
             )}
             {catalogError && (
@@ -1327,10 +1328,10 @@ export default function App() {
                 {size.width}×{size.height}
               </span>
             </span>
-            {granularity === 'estimated' && (
+            {reciterBadgeText === 'Estimated timing' && (
               <span className="badge badge--warn">Estimated timing</span>
             )}
-            {granularity === 'no-word-timing' && (
+            {reciterBadgeText === 'No word timing' && (
               <span className="badge badge--warn">No word timing</span>
             )}
             {!uthmaniFontReady && <span className="badge badge--warn">Fallback font</span>}

@@ -82,22 +82,16 @@ export function validateTimeline(t: CaptionTimeline): ValidationIssue[] {
     if (!(v.endSeconds > v.startSeconds)) {
       issues.push({ verseKey: v.verseKey, message: 'non-monotonic window' });
     }
-    // Verse windows are not contiguous: live QF (reciter 97, surah 36)
-    // has gaps of 260/160/10/80/130 ms between consecutive windows.
-    // Absorb gaps up to VERSE_GAP_TOLERANCE_MS (2000 ms, the threshold
-    // tools/timing/normalize.ts already uses) instead of rejecting
-    // them; a gap beyond that is still a downgrade.
-    // Overlaps are a separate, unconditional check: a verse starting
-    // more than 1 ms before the previous one ends is a violation,
-    // independent of the gap tolerance (the gap branch only fires on a
-    // positive gap). Non-monotonic windows are flagged above.
-    if (i > 0) {
-      const prevEnd = t.verses[i - 1].endSeconds;
-      if (v.startSeconds < prevEnd - 0.001) {
-        issues.push({ verseKey: v.verseKey, message: 'verse windows overlap' });
-      } else if (v.startSeconds - prevEnd > VERSE_GAP_TOLERANCE_MS / 1000) {
-        issues.push({ verseKey: v.verseKey, message: 'gap between verse windows' });
-      }
+    // Overlaps are a hard violation: a verse starting more than 1 ms
+    // before the previous one ends breaks the timeline's ordering.
+    // Gaps are NOT violations. Verse windows are not contiguous (live
+    // QF, reciter 97, surah 36: gaps of 260/160/10/80/130 ms), and a
+    // reciter's inter-ayah pause is a property of the recording, not of
+    // the word boundaries. Long gaps are reported as warnings
+    // (timelineWarnings), never as issues, so they cannot downgrade
+    // granularity. Non-monotonic windows are flagged above.
+    if (i > 0 && v.startSeconds < t.verses[i - 1].endSeconds - 0.001) {
+      issues.push({ verseKey: v.verseKey, message: 'verse windows overlap' });
     }
     if (v.words) {
       wordVerseCount += 1;
@@ -125,6 +119,23 @@ export function validateTimeline(t: CaptionTimeline): ValidationIssue[] {
     });
   }
   return issues;
+}
+
+/**
+ * Non-fatal observations about a timeline. Inter-ayah pauses above
+ * VERSE_GAP_TOLERANCE_MS are reported here so they are visible without
+ * changing granularity: a pause is a property of the recording, not of
+ * the word boundaries. Warnings never cause a downgrade.
+ */
+export function timelineWarnings(t: CaptionTimeline): string[] {
+  const warnings: string[] = [];
+  for (let i = 1; i < t.verses.length; i++) {
+    const gapMs = Math.round((t.verses[i].startSeconds - t.verses[i - 1].endSeconds) * 1000);
+    if (gapMs > VERSE_GAP_TOLERANCE_MS) {
+      warnings.push(`${gapMs} ms gap between verse windows before ${t.verses[i].verseKey}`);
+    }
+  }
+  return warnings;
 }
 
 export async function buildTimeline(
@@ -216,15 +227,12 @@ export async function buildTimeline(
         ? 'ayah'
         : res.granularity
       : res.granularity;
-  if (issues.length > 0 || rejectedAyahs.length > 0) {
-    return {
-      ...timeline,
-      meta: {
-        ...timeline.meta,
-        granularity,
-        ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
-      },
-    };
-  }
-  return timeline;
+  const warnings = timelineWarnings(timeline);
+  const meta = {
+    ...timeline.meta,
+    granularity,
+    ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
+  return { ...timeline, meta };
 }
