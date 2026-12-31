@@ -146,10 +146,15 @@ export function exportFileName(opts: {
  * it does not, so nobody exports a file expecting a highlight that the data
  * cannot produce.
  */
-export function wordHighlightHint(available: boolean): string {
-  return available
-    ? 'Lights the word being recited.'
-    : 'Unavailable: this reciter has no word timing for these ayat, so captions export at ayah level.';
+export function wordHighlightHint(available: boolean, ayahLevelInRange = 0): string {
+  if (!available) {
+    return 'Unavailable: this reciter has no word timing for these ayat, so captions export at ayah level.';
+  }
+  if (ayahLevelInRange > 0) {
+    const n = ayahLevelInRange;
+    return `Lights the word being recited; ${n} ${n === 1 ? 'ayah renders' : 'ayahs render'} at ayah level in this range.`;
+  }
+  return 'Lights the word being recited.';
 }
 
 /** Resolver warnings are internal codes; the studio speaks in sentences. */

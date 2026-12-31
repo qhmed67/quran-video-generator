@@ -1218,8 +1218,20 @@ export default function App() {
             </Field>
             {selectedReciter?.localSlug && (
               <p className="rail__note">
-                Bundled word timing · {selectedReciter.licenseId ?? 'local data'}
-                {selectedReciter.attribution ? ` · ${selectedReciter.attribution}` : ''}
+                {wordTimingAvailable ? (
+                  <>
+                    Bundled word timing · {selectedReciter.licenseId ?? 'local data'}
+                    {selectedReciter.attribution ? ` · ${selectedReciter.attribution}` : ''}
+                  </>
+                ) : (
+                  <>
+                    Bundled recitation audio · {selectedReciter.licenseId ?? 'local data'}
+                    {selectedReciter.attribution
+                      ? ` · alignment by ${selectedReciter.attribution}`
+                      : ''}{' '}
+                    · ayah-level captions; no word timing is served for this reciter.
+                  </>
+                )}
               </p>
             )}
             {selectedReciter?.wordTiming?.status === 'none' && (
@@ -1552,7 +1564,10 @@ export default function App() {
                 setWordHighlightEnabled(v);
               }}
               name="Word highlight"
-              hint={wordHighlightHint(wordTimingAvailable)}
+              hint={wordHighlightHint(
+                wordTimingAvailable,
+                timeline?.meta.rejectedAyahs?.length ?? 0,
+              )}
               disabled={!wordTimingAvailable}
             />
             <Switch
