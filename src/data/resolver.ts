@@ -1,4 +1,4 @@
-import { msToSeconds } from '@qvg/core';
+import { msToSeconds, type WordTimingKind } from '@qvg/core';
 import { fetchLocalChapter, fetchLocalReciterIndex } from './localTimings';
 import {
   dedupeWordSegments,
@@ -135,7 +135,7 @@ function resolutionFromChapter(
   range: VerseRange,
   sourceChainWord: string,
   sourceChainAyah: string,
-  opts: { skipFlaggedWords?: boolean } = {},
+  opts: { skipFlaggedWords?: boolean; wordTimingKind?: WordTimingKind } = {},
 ): TimingResolution | null {
   const inRange = chapter.timestamps
     .filter((t) => {
@@ -182,6 +182,9 @@ function resolutionFromChapter(
 
   return {
     granularity: hasSegments ? 'word' : 'no-word-timing',
+    // The caller's recorded provenance wins; a chapter with no segments
+    // has no word timing to describe at all.
+    wordTimingKind: hasSegments ? (opts.wordTimingKind ?? 'measured') : 'none',
     sourceChain: hasSegments ? [sourceChainWord] : [sourceChainAyah],
     perVerse,
     wordSegments: hasSegments ? wordSegments : null,
@@ -229,6 +232,7 @@ export async function resolveTiming(req: {
         }));
         return {
           granularity: 'no-word-timing',
+          wordTimingKind: 'none',
           sourceChain: [`local:${capability.localSlug}:no-word-timing`],
           perVerse,
           wordSegments: null,
@@ -250,7 +254,15 @@ export async function resolveTiming(req: {
         range,
         `local:${capability.localSlug}:word`,
         `local:${capability.localSlug}:ayah`,
-        { skipFlaggedWords: true },
+        {
+          skipFlaggedWords: true,
+          // The shipped file's own provenance, never a guess: a derived
+          // timeline must reach the badge as derived.
+          wordTimingKind:
+            local.wordTiming?.kind === 'derived' || local.wordTiming?.kind === 'measured'
+              ? local.wordTiming.kind
+              : undefined,
+        },
       );
       if (resolution) return resolution;
     }
@@ -296,6 +308,7 @@ export async function resolveTiming(req: {
 function noWordTimingResolution(warnings: string[]): TimingResolution {
   return {
     granularity: 'no-word-timing',
+    wordTimingKind: 'none',
     sourceChain: ['no-word-timing'],
     perVerse: [],
     wordSegments: null,

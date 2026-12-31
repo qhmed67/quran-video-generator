@@ -65,7 +65,10 @@ export async function fetchLocalChapter(
     if (res.ok) {
       const data = (await res.json()) as LocalChapterFile;
       if (data && Array.isArray(data.timestamps) && typeof data.audio_url === 'string') {
-        file = data;
+        // The chapter file carries the provenance block; map it onto the
+        // flattened field the resolver reads, so a derived chapter never
+        // presents as measured.
+        file = { ...data, wordTimingKind: data.wordTiming?.kind ?? undefined };
       }
     }
   } catch {

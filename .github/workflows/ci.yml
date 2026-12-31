@@ -41,5 +41,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify HTTP 200 for one surah per bundled reciter
+      - name: Install ffmpeg and ffprobe (duration gate decodes the served MP3s)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Verify bundled reciter audio (HTTP 200 + word-timing duration match ±1.0 s, trailing silence measured)
         run: npm run timing:verify-audio

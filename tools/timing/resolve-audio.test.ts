@@ -168,4 +168,168 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
     expect(bad.reason).toContain('trailing silence 0.90s');
     expect(bad.reason).toContain('effective delta +8.10s');
   });
+
+  it('fails the bundled-reciter job on a 9 s mismatch even when HTTP is 200', async () => {
+    // Red-first fixture: one word-timing reciter whose chapter ends at
+    // 1000.0 s while the served file probes at 1009.0 s. HTTP 200 alone
+    // passes; with --check-duration the job must fail on that reciter.
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(join(tmpdir(), 'qvg-audio-'));
+    const chapterDir = join(root, 'fixture-reciter', 'chapter');
+    mkdirSync(chapterDir, { recursive: true });
+    writeFileSync(
+      join(root, 'index.json'),
+      JSON.stringify({
+        reciters: [
+          {
+            slug: 'fixture-reciter',
+            name: 'Fixture Reciter',
+            manifest: 'fixture-reciter/manifest.json',
+            granularity: 'word',
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      join(root, 'fixture-reciter', 'manifest.json'),
+      JSON.stringify({
+        slug: 'fixture-reciter',
+        mp3quranMoshafId: 999,
+        granularity: 'word',
+        wordTiming: { status: 'word', kind: 'measured', method: 'fixture', reference: null, reason: null },
+      }),
+    );
+    const chapter = {
+      schema: 'qvg.timing.v1',
+      surah: 1,
+      audio_url: 'https://example.test/fixture-reciter/001.mp3',
+      granularity: 'word',
+      timestamps: [{ verse_key: '1:1', timestamp_from: 0, timestamp_to: 1000000, segments: [[1, 0, 1000000]] }],
+    };
+    writeFileSync(join(chapterDir, '001.json'), JSON.stringify(chapter));
+    const stubFetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
+
+    const httpOnly = await verifyBundledReciters(root, 1, stubFetch);
+    expect(httpOnly.ok).toBe(true);
+
+    const withDuration = await verifyBundledReciters(root, 1, stubFetch, {
+      checkDuration: true,
+      probeDuration: () => 1009.0,
+      probeTrailingSilence: () => 0.9,
+    });
+    expect(withDuration.ok).toBe(false);
+    const result = withDuration.results.find((r) => r.slug === 'fixture-reciter');
+    expect(result?.ok).toBe(false);
+    expect(result?.status).toBe(200);
+    expect(result?.duration?.ok).toBe(false);
+    expect(result?.duration?.effectiveDeltaSeconds).toBeCloseTo(8.1, 3);
+  });
+
+  it('passes a word-timing reciter whose only excess is measured terminal silence', async () => {
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(join(tmpdir(), 'qvg-audio-'));
+    const chapterDir = join(root, 'fixture-reciter', 'chapter');
+    mkdirSync(chapterDir, { recursive: true });
+    writeFileSync(
+      join(root, 'index.json'),
+      JSON.stringify({
+        reciters: [
+          {
+            slug: 'fixture-reciter',
+            name: 'Fixture Reciter',
+            manifest: 'fixture-reciter/manifest.json',
+            granularity: 'word',
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      join(root, 'fixture-reciter', 'manifest.json'),
+      JSON.stringify({
+        slug: 'fixture-reciter',
+        mp3quranMoshafId: 999,
+        granularity: 'word',
+        wordTiming: { status: 'word', kind: 'derived', method: 'fixture', reference: null, reason: null },
+      }),
+    );
+    writeFileSync(
+      join(chapterDir, '001.json'),
+      JSON.stringify({
+        schema: 'qvg.timing.v1',
+        surah: 1,
+        audio_url: 'https://example.test/fixture-reciter/001.mp3',
+        granularity: 'word',
+        timestamps: [{ verse_key: '1:1', timestamp_from: 0, timestamp_to: 857740, segments: [[1, 0, 857740]] }],
+      }),
+    );
+    const stubFetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
+    const report = await verifyBundledReciters(root, 1, stubFetch, {
+      checkDuration: true,
+      probeDuration: () => 861.6,
+      probeTrailingSilence: () => 2.91499,
+    });
+    expect(report.ok).toBe(true);
+    expect(report.results[0].duration?.ok).toBe(true);
+  });
+
+  it('excuses long measured terminal silence (hani-ar-rifai 7.23 s) but not silence over the cap', async () => {
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(join(tmpdir(), 'qvg-audio-'));
+    const chapterDir = join(root, 'fixture-reciter', 'chapter');
+    mkdirSync(chapterDir, { recursive: true });
+    writeFileSync(
+      join(root, 'index.json'),
+      JSON.stringify({
+        reciters: [
+          {
+            slug: 'fixture-reciter',
+            name: 'Fixture Reciter',
+            manifest: 'fixture-reciter/manifest.json',
+            granularity: 'word',
+          },
+        ],
+      }),
+    );
+    writeFileSync(
+      join(root, 'fixture-reciter', 'manifest.json'),
+      JSON.stringify({
+        slug: 'fixture-reciter',
+        mp3quranMoshafId: 999,
+        granularity: 'word',
+        wordTiming: { status: 'word', kind: 'derived', method: 'fixture', reference: null, reason: null },
+      }),
+    );
+    writeFileSync(
+      join(chapterDir, '001.json'),
+      JSON.stringify({
+        schema: 'qvg.timing.v1',
+        surah: 1,
+        audio_url: 'https://example.test/fixture-reciter/001.mp3',
+        granularity: 'word',
+        timestamps: [{ verse_key: '1:1', timestamp_from: 0, timestamp_to: 856950, segments: [[1, 0, 856950]] }],
+      }),
+    );
+    const stubFetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
+    // hani-ar-rifai surah 36 MEASURED: timing 856.95 s, audio 864.08 s,
+    // terminal silence 7.22599 s -> effective -0.10 s, inside ±1.0 s.
+    const longSilence = await verifyBundledReciters(root, 1, stubFetch, {
+      checkDuration: true,
+      probeDuration: () => 864.08,
+      probeTrailingSilence: () => 7.22599,
+    });
+    expect(longSilence.ok).toBe(true);
+    expect(longSilence.results[0].duration?.effectiveDeltaSeconds).toBeCloseTo(-0.096, 3);
+    // A probe reporting silence beyond the 10 s cap is not trusted: the
+    // raw comparison stands and the 9 s gap fails.
+    const overCap = await verifyBundledReciters(root, 1, stubFetch, {
+      checkDuration: true,
+      probeDuration: () => 865.95,
+      probeTrailingSilence: () => 12.0,
+    });
+    expect(overCap.ok).toBe(false);
+    expect(overCap.results[0].duration?.effectiveDeltaSeconds).toBeUndefined();
+  });
 });

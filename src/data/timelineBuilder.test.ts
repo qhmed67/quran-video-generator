@@ -102,6 +102,7 @@ describe('buildTimeline rejection reasons', () => {
         },
         {
           granularity: 'word',
+          wordTimingKind: 'measured',
           sourceChain: ['local:test:word'],
           perVerse: [{ verseKey: '36:12', startSeconds: 0, endSeconds: 7 }],
           wordSegments: { '36:12': segs },
@@ -146,6 +147,7 @@ describe('buildTimeline rejection reasons', () => {
         },
         {
           granularity: 'word',
+          wordTimingKind: 'measured',
           sourceChain: ['local:test:word'],
           perVerse: [{ verseKey: '36:12', startSeconds: 0, endSeconds: 8 }],
           wordSegments: { '36:12': segs },

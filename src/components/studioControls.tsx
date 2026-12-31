@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { HslColor } from '../render/renderFrame';
-import type { TimingGranularity, VerseTimelineEntry } from '@qvg/core';
+import type { TimingGranularity, VerseTimelineEntry, WordTimingKind } from '@qvg/core';
 import { CloseIcon, InfoIcon, WarnIcon } from './icons';
 
 function downloadBlob(blob: Blob, name: string): void {
@@ -55,6 +55,22 @@ export const GRANULARITY_LABEL: Record<TimingGranularity, string> = {
   estimated: 'Estimated timing',
   'no-word-timing': 'No word timing',
 };
+
+/**
+ * The header badge for a resolved timeline. Measured word timing is the
+ * only state that may say plain "Word timing": a derived timeline (scaled
+ * from ayah windows, never verified) says "Word timing (derived)", and a
+ * timeline without word data says "No word timing". Derived is never
+ * rendered as measured.
+ */
+export function timingBadgeLabel(
+  granularity: TimingGranularity,
+  wordTimingKind?: WordTimingKind,
+): string {
+  if (granularity === 'word' && wordTimingKind === 'derived') return 'Word timing (derived)';
+  if (granularity === 'word' && wordTimingKind === 'none') return 'No word timing';
+  return GRANULARITY_LABEL[granularity];
+}
 
 /** Resolver warnings are internal codes; the studio speaks in sentences. */
 const WARNING_COPY: Record<string, string> = {

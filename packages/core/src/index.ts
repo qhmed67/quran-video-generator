@@ -22,6 +22,7 @@ export type {
   TimingGranularity,
   VerseTimelineEntry,
   WordSegmentSeconds,
+  WordTimingKind,
 } from './timeline';
 export {
   AYAH_END_MARKER,
