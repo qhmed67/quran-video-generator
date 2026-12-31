@@ -349,7 +349,7 @@ describe('validateTimeline', () => {
     expect(issues.length).toBeGreaterThan(0);
   });
 
-  it('keeps word granularity across a 4560 ms gap when building, downgrades on a 300 ms overlap', async () => {
+  it('keeps word granularity across a 4560 ms gap when building, and counts a 300 ms overlap as one ayah', async () => {
     stubQfFetch({
       '/quran/verses/uthmani': {
         verses: [
@@ -414,7 +414,12 @@ describe('validateTimeline', () => {
           warnings: [],
         },
       );
-      expect(overlapped.meta.granularity).toBe('ayah');
+      // A 300 ms overlap is still a defect and is still reported, but it is
+      // the offending ayah's defect, not a new granularity for the reciter:
+      // granularity is the chapter's, the count is the range's.
+      expect(overlapped.meta.granularity).toBe('word');
+      expect(overlapped.meta.rejectedAyahs?.map((r) => r.verseKey)).toEqual(['36:2']);
+      expect(overlapped.verses.find((v) => v.verseKey === '36:2')?.words ?? null).toBeNull();
     } finally {
       unstubQfFetch();
     }
