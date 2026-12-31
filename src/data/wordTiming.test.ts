@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   GRANULARITY_LABEL,
+  exportFileName,
   exportTimingStatement,
   rejectedAyahsNotice,
   timingBadgeLabel,
@@ -995,5 +996,22 @@ describe('word highlight default and export statement', () => {
     expect(off).toMatch(/unavailable/i);
     expect(off).toMatch(/no word timing/i);
     expect(off).toMatch(/ayah level/i);
+  });
+});
+
+describe('export file name states the mode', () => {
+  it('marks a word-highlighted export', () => {
+    expect(exportFileName({ surah: 36, from: 1, to: 5, container: 'webm', wordHighlighted: true })).toBe(
+      'quran-36-1-5-word.webm',
+    );
+  });
+
+  it('marks an ayah-level export, including when the switch was on but the data had no words', () => {
+    expect(
+      exportFileName({ surah: 112, from: 1, to: 4, container: 'webm', wordHighlighted: false }),
+    ).toBe('quran-112-1-4-ayah.webm');
+    expect(exportFileName({ surah: 1, from: 1, to: 7, container: 'mp4', wordHighlighted: false })).toBe(
+      'quran-1-1-7-ayah.mp4',
+    );
   });
 });
