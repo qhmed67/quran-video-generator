@@ -161,10 +161,19 @@ export async function buildTimeline(
   }
 
   const rejectedAyahs: { verseKey: string; reason: string }[] = [];
+  // Ayahs rejected at ingest (carried by the resolver from the chapter
+  // file) render ayah-level even if segments somehow survived: the guard
+  // rejected them, and the rejection is surfaced, never silently undone.
+  const ingestRejectedKeys = new Set((res.rejectedAyahs ?? []).map((r) => r.verseKey));
   const verses = res.perVerse.map((v) => {
     const raw = res.wordSegments?.[v.verseKey] ?? null;
     let words: WordSegmentSeconds[] | null = null;
-    if (res.granularity === 'word' && raw && textByKey.has(v.verseKey)) {
+    if (
+      res.granularity === 'word' &&
+      raw &&
+      textByKey.has(v.verseKey) &&
+      !ingestRejectedKeys.has(v.verseKey)
+    ) {
       words = reconcileWords(textByKey.get(v.verseKey) ?? '', raw);
       if (!words) {
         // A rejected ayah keeps its window, loses its word timing, and
@@ -217,12 +226,25 @@ export async function buildTimeline(
   };
 
   const issues = validateTimeline(timeline);
+  // Merge ingest rejections (carried by the resolver) with the ones this
+  // build just made, one entry per ayah, restricted to verses actually
+  // built. The chapter file's reason wins on overlap: it names the
+  // ingest counts, which is the wording the studio shows.
+  const builtKeys = new Set(res.perVerse.map((v) => v.verseKey));
+  const mergedRejected = (res.rejectedAyahs ?? []).filter((r) => builtKeys.has(r.verseKey));
+  for (const r of rejectedAyahs) {
+    if (!mergedRejected.some((m) => m.verseKey === r.verseKey)) mergedRejected.push(r);
+  }
   // A rejected ayah downgrades the timeline to 'ayah': the words are
   // not there, and 'estimated' would claim precision we do not have.
   // Validation issues degrade the same way. 'no-word-timing' stays
-  // 'no-word-timing' and is never turned into 'estimated'.
+  // 'no-word-timing' and is never turned into 'estimated'. Word timing
+  // is claimed per verse, not per reciter: verses with words still
+  // highlight individually (the renderer gates on verse.words), while
+  // meta.granularity + rejectedAyahs say plainly that this timeline is
+  // not fully word-timed.
   const granularity =
-    issues.length > 0 || rejectedAyahs.length > 0
+    issues.length > 0 || mergedRejected.length > 0
       ? res.granularity === 'word'
         ? 'ayah'
         : res.granularity
@@ -231,7 +253,7 @@ export async function buildTimeline(
   const meta = {
     ...timeline.meta,
     granularity,
-    ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
+    ...(mergedRejected.length > 0 ? { rejectedAyahs: mergedRejected } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),
   };
   return { ...timeline, meta };

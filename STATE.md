@@ -487,3 +487,34 @@ fails only on the untracked `.perch/mcp.json` (not a repo file).
   ms — identical to the recorded values, mean 148.0 ms / p95 340 ms,
   under the 150 ms bar, so it stays derived (2 ms margin, stated
   plainly; the gap change does not alter timestamps).
+
+- **Rejected ayahs surfaced; badge reads the timeline (`MEASURED`)**:
+  1,687 of 74,832 bundled verses (2.3%) are rejected at ingest
+  (token-count guard) and were invisible in the app: resolver dropped
+  the chapter file's `rejectedAyahs`, and the badge read `index.json`
+  for `bf505ff`, so a timeline with ayah-level verses still claimed
+  "Word timing (derived)". Now the resolver carries chapter
+  rejections (range-filtered, ingest-worded reasons) into
+  `TimingResolution.rejectedAyahs`; `buildTimeline` merges them with
+  its own (one entry per ayah, ingest reason wins), forces those
+  verses ayah-level, and downgrades `word` → `ayah` when any ayah is
+  rejected (existing rule, unchanged). The badge is a readout of the
+  built timeline (`meta.granularity` + `wordTimingKind` +
+  `rejectedAyahs`): `reciterBadge`/index fields deleted, degradation
+  at runtime (overlap) flips badge and granularity together (tested).
+  Studio: header badge counts rejections ("Ayah timing · 2 ayahs
+  rejected"), stage-head warn badge, panel lists each reason
+  verbatim (`rejectedAyahsNotice`), ribbon segments hatched
+  (`is-rejected`). Exported/serialized timelines carry
+  `meta.rejectedAyahs`; rejected verses have no `words`, so preview
+  and export render them ayah-level while sibling verses still
+  highlight (renderer gates on `verse.words`). Verified on real
+  surah-36 data (scratch harness, deleted): abdul-basit-mujawwad
+  badge "Ayah timing · 2 ayahs rejected" (36:48, 36:75),
+  minshawy-mujawwad 36:15/36:75, tablaway 36:47, shuraym 36:37,
+  rifai 36:42; clean reciters unchanged. Per-reciter counts in
+  docs/timing.md (abdul-basit-mujawwad 657, minshawy-mujawwad 547,
+  others ≤77). Note: this supersedes the previous turn's
+  badge-from-index requirement, which its own test asserted; that
+  test now asserts the timeline badge instead (cross-range stability
+  kept).

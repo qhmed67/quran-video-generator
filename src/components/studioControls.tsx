@@ -8,7 +8,12 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { HslColor } from '../render/renderFrame';
-import type { TimingGranularity, VerseTimelineEntry, WordTimingKind } from '@qvg/core';
+import type {
+  RejectedAyah,
+  TimingGranularity,
+  VerseTimelineEntry,
+  WordTimingKind,
+} from '@qvg/core';
 import { CloseIcon, InfoIcon, WarnIcon } from './icons';
 
 function downloadBlob(blob: Blob, name: string): void {
@@ -57,19 +62,48 @@ export const GRANULARITY_LABEL: Record<TimingGranularity, string> = {
 };
 
 /**
- * The header badge for a resolved timeline. Measured word timing is the
- * only state that may say plain "Word timing": a derived timeline (scaled
- * from ayah windows, never verified) says "Word timing (derived)", and a
- * timeline without word data says "No word timing". Derived is never
- * rendered as measured.
+ * The header badge for a resolved timeline — a readout of the timeline
+ * itself (its granularity and rejected ayahs), never of the reciter
+ * index, so a timeline that degrades at runtime changes the badge.
+ * Measured word timing is the only state that may say plain "Word
+ * timing": a derived timeline (scaled from ayah windows, never
+ * verified) says "Word timing (derived)", and a timeline without word
+ * data says "No word timing". Derived is never rendered as measured.
+ * When the timeline carries rejected ayahs the badge says so in the
+ * same count wording as the panel: a timeline with rejected ayahs is
+ * not presented as fully word-timed.
  */
 export function timingBadgeLabel(
   granularity: TimingGranularity,
   wordTimingKind?: WordTimingKind,
+  rejectedAyahs?: readonly RejectedAyah[],
 ): string {
-  if (granularity === 'word' && wordTimingKind === 'derived') return 'Word timing (derived)';
-  if (granularity === 'word' && wordTimingKind === 'none') return 'No word timing';
-  return GRANULARITY_LABEL[granularity];
+  let label: string;
+  if (granularity === 'word' && wordTimingKind === 'derived') label = 'Word timing (derived)';
+  else if (granularity === 'word' && wordTimingKind === 'none') label = 'No word timing';
+  else label = GRANULARITY_LABEL[granularity];
+  const rejected = rejectedAyahs?.length ?? 0;
+  if (rejected > 0) {
+    label += ` · ${rejected} ${rejected === 1 ? 'ayah' : 'ayahs'} rejected`;
+  }
+  return label;
+}
+
+/**
+ * Panel copy for timeline.meta.rejectedAyahs: the headline says where
+ * the ayahs render (ayah level, no word highlight) and each following
+ * line is the rejection reason verbatim, in the builder's own words.
+ * Null when there is nothing to surface.
+ */
+export function rejectedAyahsNotice(
+  rejectedAyahs: readonly RejectedAyah[] | undefined,
+): string[] | null {
+  if (!rejectedAyahs || rejectedAyahs.length === 0) return null;
+  const n = rejectedAyahs.length;
+  return [
+    `${n} ${n === 1 ? 'ayah' : 'ayahs'} rejected at ingest — rendered at ayah level (no word highlight):`,
+    ...rejectedAyahs.map((r) => r.reason),
+  ];
 }
 
 /** Resolver warnings are internal codes; the studio speaks in sentences. */

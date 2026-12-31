@@ -1,4 +1,4 @@
-import type { TimingGranularity, WordTimingKind } from '@qvg/core';
+import type { RejectedAyah, TimingGranularity, WordTimingKind } from '@qvg/core';
 
 export interface RawWordSegmentSeconds {
   index: number;
@@ -54,16 +54,14 @@ export interface ReciterOption {
    * (status 'none'); undefined means unproven, not 'word'. Never guessed.
    */
   wordTiming?: WordTimingEvidence;
-  /**
-   * Granularity recorded in the bundled reciter index (public/data/reciters/
-   * index.json), copied from the shipped chapter files at ingest. This is
-   * a property of the reciter's data, not of any one selected range, so
-   * the badge reads it directly instead of re-deriving it per build.
-   * undefined for QF reciters, whose granularity is proven per chapter.
-   */
-  dataGranularity?: TimingGranularity;
-  /** wordTiming.kind recorded in the bundled index: measured, derived, or none. */
-  dataWordTimingKind?: WordTimingKind;
+}
+
+/** Ayahs rejected at ingest, as recorded in a chapter file. */
+export interface ChapterRejectedAyah {
+  verseKey: string;
+  kind: string;
+  segmentCount?: number;
+  expectedCount?: number;
 }
 
 export interface QfChapterReciter {
@@ -99,6 +97,8 @@ export interface LocalChapterFile {
   };
   /** Flattened from `wordTiming.kind` when the chapter is fetched. */
   wordTimingKind?: WordTimingKind;
+  /** Ayahs rejected at ingest (token-count mismatch): ayah-level only. */
+  rejectedAyahs?: ChapterRejectedAyah[];
   surah: number;
   audio_url: string;
   timestamps: QfChapterTimestamp[];
@@ -112,6 +112,7 @@ export interface QfChapterAudioFile {
   audio_url: string;
   format?: string;
   timestamps: QfChapterTimestamp[];
+  rejectedAyahs?: ChapterRejectedAyah[];
 }
 
 export interface VerseTimingSeconds {
@@ -134,6 +135,12 @@ export interface TimingResolution {
   audioUrl: string;
   clipStartOffsetSeconds: number;
   warnings: string[];
+  /**
+   * Ayahs in the selected range rejected at ingest (chapter file) — they
+   * carry no word timing and render at ayah level. Carried into
+   * timeline.meta.rejectedAyahs by buildTimeline; never dropped.
+   */
+  rejectedAyahs?: RejectedAyah[];
 }
 
 export interface TimelineRequest {
