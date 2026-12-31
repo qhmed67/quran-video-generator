@@ -287,6 +287,12 @@ export async function verifyBundledReciters(
     ) as CanonicalChapterFile;
     const url = chapter.audio_url;
     const granularity = chapter.granularity ?? manifest.granularity ?? 'word';
+    // Whether this reciter's timing is aligned to the audio being served.
+    // Granularity is the wrong key for that question: a reciter demoted to
+    // ayah-level still serves its ayah windows, and drift there still breaks
+    // caption sync. Only a reciter whose timing comes from a different
+    // recording (abdul-basit-murattal) is exempt, and it says so explicitly.
+    const alignedToServedAudio = manifest.timingAlignedToServedAudio !== false;
     const check = await verifyAudioUrl(url, fetchImpl);
     let duration: DurationMatchResult | undefined;
     let durationOk = true;
@@ -299,7 +305,7 @@ export async function verifyBundledReciters(
       // If the probe fails, fall back to the raw comparison (never assume
       // silence that was not measured).
       let trailingSilenceSeconds: number | undefined;
-      if (granularity !== 'no-word-timing') {
+      if (alignedToServedAudio) {
         const probeSilence = opts.probeTrailingSilence ?? probeTrailingSilenceSeconds;
         const measured = probeSilence(url);
         if (measured !== null && Number.isFinite(measured) && measured >= 0 && measured <= TRAILING_SILENCE_LIMIT_SECONDS) {
@@ -307,9 +313,10 @@ export async function verifyBundledReciters(
         }
       }
       duration = checkDurationMatch(timingSeconds, audioSeconds, DURATION_TOLERANCE_SECONDS, { trailingSilenceSeconds });
-      // Reciters honestly marked 'no-word-timing' do not claim word timing
-      // matching the served audio; any reciter claiming 'word' MUST pass ±1.0s.
-      if (granularity !== 'no-word-timing' && !duration.ok) {
+      // Any reciter whose timing is aligned to the served audio MUST pass
+      // ±1.0s, whatever its granularity. A reciter whose timing comes from a
+      // different recording is exempt by its own flag, not by its granularity.
+      if (alignedToServedAudio && !duration.ok) {
         durationOk = false;
       }
     }

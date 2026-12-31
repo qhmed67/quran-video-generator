@@ -398,7 +398,8 @@
           "deltaPercent": 17.0,
           "checkedAt": "2026-12-30"
         }
-      }
+      },
+      "timingAlignedToServedAudio": false
     }
   ]
 }
