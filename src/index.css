@@ -696,6 +696,17 @@ svg {
   line-height: 1.4;
 }
 
+/* A switch the data cannot honour stays visible with its reason, dimmed
+   rather than hidden: an invisible control explains nothing. */
+.switch--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.switch--disabled input {
+  cursor: not-allowed;
+}
+
 /* Segmented control */
 .segmented {
   display: flex;

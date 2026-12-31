@@ -2,7 +2,7 @@
   "schema": "qvg.timing.v1",
   "slug": "abdul-basit-murattal",
   "name": "Abdul Basit Abdul Samad (Murattal)",
-  "nameArabic": "عبد الباسط عبد الصمد (مرتل)",
+  "nameArabic": "\u0639\u0628\u062f \u0627\u0644\u0628\u0627\u0633\u0637 \u0639\u0628\u062f \u0627\u0644\u0635\u0645\u062f (\u0645\u0631\u062a\u0644)",
   "mp3quranId": 51,
   "surahCount": 114,
   "wordCount": 76620,
@@ -836,7 +836,7 @@
     "kind": "none",
     "method": "none (Option B derivation attempted 2026-12-31, failed the waveform check, reverted)",
     "reference": null,
-    "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044–1.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked. Derived 2026-12-31 via Option B (ayat_timing read=53) and waveform-checked on the served surah-36 MP3: five ayah-initial onsets were +961, -1154, +1174, +799 and -1013 ms (sign-flipping, over 1 s), far outside the M3 bars of 150 ms mean / 400 ms p95. Derivation reverted; raw quran-align segments preserved on disk, not served as word timing.",
+    "reason": "Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044\u20131.547 (med 1.188, diff recording). Marked no-word-timing until derived and waveform-checked. Derived 2026-12-31 via Option B (ayat_timing read=53) and waveform-checked on the served surah-36 MP3: five ayah-initial onsets were +961, -1154, +1174, +799 and -1013 ms (sign-flipping, over 1 s), far outside the M3 bars of 150 ms mean / 400 ms p95. Derivation reverted; raw quran-align segments preserved on disk, not served as word timing.",
     "durationCheck": {
       "surah": 36,
       "timingSeconds": 745.28,
@@ -845,5 +845,6 @@
       "deltaPercent": 17.0,
       "checkedAt": "2026-12-30"
     }
-  }
+  },
+  "timingAlignedToServedAudio": false
 }

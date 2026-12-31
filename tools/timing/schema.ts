@@ -144,6 +144,13 @@ export interface ReciterManifest {
   mp3quranMoshafId?: number | null;
   granularity?: 'word' | 'ayah' | 'estimated' | 'no-word-timing';
   wordTiming?: WordTimingMeta;
+  /**
+   * Whether this reciter's timestamps line up with the audio at `audio_url`.
+   * Absent means yes. Only a reciter whose timing was taken from a different
+   * recording sets it false, and that is what exempts it from the duration
+   * gate — not its granularity, which says nothing about alignment.
+   */
+  timingAlignedToServedAudio?: boolean;
   audio?: VerifiedAudioSource;
   surahCount: number;
   wordCount: number;

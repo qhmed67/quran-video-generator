@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   GRANULARITY_LABEL,
+  exportFileName,
+  exportTimingStatement,
   rejectedAyahsNotice,
   timingBadgeLabel,
+  wordHighlightHint,
 } from '../components/studioControls';
 import { clearLocalTimingsCache } from './localTimings';
 import {
@@ -975,5 +978,40 @@ describe('granularity is the chapter’s, rejected count is the range’s', () =
     expect(timeline.meta.granularity).toBe('word');
     expect(badge).toBe('Word timing (derived) · 1 ayah at ayah level in this range');
     expect(timeline.verses[0]?.words ?? null).toBeNull();
+  });
+});
+
+describe('word highlight default and export statement', () => {
+  it('names word highlighting only when the file actually carries it', () => {
+    expect(exportTimingStatement('word-highlight')).toMatch(/word highlighting/i);
+    const ayah = exportTimingStatement('ayah-level');
+    expect(ayah).toMatch(/ayah level/i);
+    expect(ayah).toMatch(/no word is highlighted/i);
+    expect(ayah).not.toMatch(/word highlighting/i);
+  });
+
+  it('says why the switch is unavailable instead of leaving it unexplained', () => {
+    expect(wordHighlightHint(true)).toMatch(/lights the word/i);
+    const off = wordHighlightHint(false);
+    expect(off).toMatch(/unavailable/i);
+    expect(off).toMatch(/no word timing/i);
+    expect(off).toMatch(/ayah level/i);
+  });
+});
+
+describe('export file name states the mode', () => {
+  it('marks a word-highlighted export', () => {
+    expect(exportFileName({ surah: 36, from: 1, to: 5, container: 'webm', wordHighlighted: true })).toBe(
+      'quran-36-1-5-word.webm',
+    );
+  });
+
+  it('marks an ayah-level export, including when the switch was on but the data had no words', () => {
+    expect(
+      exportFileName({ surah: 112, from: 1, to: 4, container: 'webm', wordHighlighted: false }),
+    ).toBe('quran-112-1-4-ayah.webm');
+    expect(exportFileName({ surah: 1, from: 1, to: 7, container: 'mp4', wordHighlighted: false })).toBe(
+      'quran-1-1-7-ayah.mp4',
+    );
   });
 });
