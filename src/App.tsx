@@ -135,8 +135,14 @@ export default function App() {
   // not. An explicit user choice wins until the selection changes.
   const wordHighlightChosen = useRef(false);
 
+  // The switch follows the timeline's own claim. A timeline that says ayah
+  // timing (a structural defect, or a range the data cannot word-time) must
+  // not offer a highlight: two QF reciters on surah 36 read "Ayah timing"
+  // while the switch was on, because some verses still carried words.
   const wordTimingAvailable = Boolean(
-    timeline && timeline.verses.some((v) => Boolean(v.words && v.words.length)),
+    timeline &&
+      timeline.meta.granularity === 'word' &&
+      timeline.verses.some((v) => Boolean(v.words && v.words.length)),
   );
   useEffect(() => {
     // A different reciter or range is a different default: the switch follows
