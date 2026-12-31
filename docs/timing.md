@@ -289,6 +289,11 @@ All ten keep their place in the reciter list with ayah-level captions,
 `index.json`, every manifest and all 114 chapter files per reciter. The
 derived segments stay on disk and are not served as word timing.
 
+This is a caption-level change, not a reciter removal: every one of the
+twelve bundled reciters is still offered and still plays, with ayah-level
+captions for the ten. The product reads as "word timing for 15 reciters,
+ayah-level for the rest", not "eleven reciters removed".
+
 The honest word-timing list is 15 reciters:
 
 | Source | Reciters | Basis |
