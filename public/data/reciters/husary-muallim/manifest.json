@@ -2,7 +2,7 @@
   "schema": "qvg.timing.v1",
   "slug": "husary-muallim",
   "name": "Mahmoud Khalil Al-Husary (Muallim)",
-  "nameArabic": "محمود خليل الحصري (معلم)",
+  "nameArabic": "\u0645\u062d\u0645\u0648\u062f \u062e\u0644\u064a\u0644 \u0627\u0644\u062d\u0635\u0631\u064a (\u0645\u0639\u0644\u0645)",
   "mp3quranId": 118,
   "surahCount": 114,
   "wordCount": 76472,
@@ -830,12 +830,12 @@
     "verifiedStatus": 200,
     "verifiedAt": "2026-12-30"
   },
-  "granularity": "word",
+  "granularity": "no-word-timing",
   "wordTiming": {
-    "status": "word",
-    "kind": "derived",
+    "status": "no-word-timing",
+    "kind": "none",
     "method": "derived: quran-align word spans scaled into mp3quran ayat_timing (read=332) windows; scale min=0.2998 median=1.0218 max=4.1688. Method validated on Luhaidan surah 36 vs CC0 ground truth (same derive code path, mp3quran read=107): full word-level M3 mean 208.5 ms / p95 445 ms over 725 words (92 words >400 ms) - outside the 150/400 ms bars. Mid-ayah accuracy NOT verified; per-reciter checks cover ayah-initial onsets only.",
-    "reference": "tools/timing/check-boundary.py on served surah-36 MP3 (moshaf read=332): 5 ayah-initial onsets [36:1 +170 ms, 36:22 +340 ms, 36:45 +130 ms, 36:65 +50 ms, 36:80 +50 ms]; mean |offset| 148.0 ms, p95 340 ms (M3 bars 150 ms mean / 400 ms p95). Derived, not verified. Mid-ayah accuracy: method-level validation on Luhaidan (CC0 reference, surah 36) measured M3 mean 208.5 ms / p95 445 ms - derived timings must not be presented as M3-verified.",
-    "reason": null
+    "reference": null,
+    "reason": "Derived word timing withdrawn 2026-12-31: the derivation was measured against Luhaidan's CC0 ground truth and misses the M3 bars on every surah tested - 208.5 ms mean / 445 ms p95 on surah 36, 271.0 / 799 on surah 112, 314.3 / 1203 on surah 1 (after fixing a basmala window mapping bug; before it, surah 1 read 800.3). Visible drift, not rounding. The reciter stays available with ayah-level captions; the raw derived segments are kept on disk and are not served as word timing."
   }
 }
