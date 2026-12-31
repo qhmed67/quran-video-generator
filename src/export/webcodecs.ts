@@ -24,6 +24,12 @@ export interface EncodeResult {
   hasAudio: boolean;
   /** Container actually muxed: MP4 (AAC/no audio) or WebM (Opus). */
   container: 'mp4' | 'webm';
+  /**
+   * True only when the frames actually carried a word highlight: the switch
+   * was on AND the timeline had word timing to follow. A file exported with
+   * the switch on but no word data is ayah-level, and the caller must say so.
+   */
+  wordHighlighted: boolean;
 }
 
 /**
@@ -714,7 +720,10 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
     const blob = new Blob([muxer.target.buffer], {
       type: container === 'webm' ? 'video/webm' : 'video/mp4',
     });
-    return { blob, hasAudio, container };
+    const wordHighlighted =
+      Boolean(opts.render.wordHighlightEnabled) &&
+      opts.render.timeline.verses.some((v) => Boolean(v.words && v.words.length));
+    return { blob, hasAudio, container, wordHighlighted };
   } finally {
     if (videoEncoder.state !== 'closed') videoEncoder.close();
     if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close();
