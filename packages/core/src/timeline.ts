@@ -49,6 +49,8 @@ export interface CaptionTimeline {
       translation: { enabled: boolean; translationId: number; language: string };
     };
     rejectedAyahs?: RejectedAyah[];
+    /** Non-fatal observations (e.g. long inter-ayah pauses). Never downgrades granularity. */
+    warnings?: string[];
   };
   verses: VerseTimelineEntry[];
   fade: { inSeconds: number; outSeconds: number };

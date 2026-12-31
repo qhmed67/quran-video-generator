@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, reconcileWords, validateTimeline } from './timelineBuilder';
+import {
+  buildTimeline,
+  reconcileWords,
+  timelineWarnings,
+  validateTimeline,
+} from './timelineBuilder';
 import { resolveTiming } from './resolver';
 import { QF_FIXTURES, stubQfFetch, unstubQfFetch } from '../../tests/helpers/qf-fixtures';
 import type { TimelineRequest } from './types';
@@ -37,8 +42,7 @@ describe('reconcileWords', () => {
   });
 
   it('rejects an ayah when one word is extra in the timing file', () => {
-    const text =
-      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const text = 'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
     const segs = Array.from({ length: 15 }, (_, i) => ({
       index: i,
       startSeconds: i * 0.5,
@@ -50,8 +54,7 @@ describe('reconcileWords', () => {
   it('rejects an ayah when a segment index is missing even if the count matches', () => {
     // 14 segments, but indices run 1..14 — index 0 has no timing. Padding
     // it with 0,0 would claim precision that does not exist.
-    const text =
-      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const text = 'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
     const segs = Array.from({ length: 14 }, (_, k) => ({
       index: k + 1,
       startSeconds: k * 0.5,
@@ -61,8 +64,7 @@ describe('reconcileWords', () => {
   });
 
   it('keeps a correctly-counted ayah unchanged, with every segment intact', () => {
-    const text =
-      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const text = 'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
     const segs = Array.from({ length: 14 }, (_, i) => ({
       index: i,
       startSeconds: i * 0.5,
@@ -80,8 +82,7 @@ describe('reconcileWords', () => {
 
 describe('buildTimeline rejection reasons', () => {
   it('records a rejection reason naming the ayah and both token counts when a word is missing', async () => {
-    const text =
-      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const text = 'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
     stubQfFetch({
       '/quran/verses/uthmani': { verses: [{ verse_key: '36:12', text_uthmani: text }] },
     });
@@ -125,8 +126,7 @@ describe('buildTimeline rejection reasons', () => {
   });
 
   it('records a rejection reason naming both counts when a word is extra', async () => {
-    const text =
-      'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
+    const text = 'إِنَّا نَحْنُ نُحْىِ ٱلْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا۟ وَءَاثَـٰرَهُمْ ۚ وَكُلَّ شَىْءٍ أَحْصَيْنَـٰهُ فِىٓ إِمَامٍ مُّبِينٍ';
     stubQfFetch({
       '/quran/verses/uthmani': { verses: [{ verse_key: '36:12', text_uthmani: text }] },
     });
@@ -239,28 +239,80 @@ describe('validateTimeline', () => {
     expect(issues).toEqual([]);
   });
 
-  it('flags a 5 s gap between verse windows (still a downgrade)', () => {
+  it('keeps word granularity across a 4560 ms inter-ayah gap (a pause, not a defect)', () => {
+    // MEASURED 2026-12-31: abdul-basit-mujawwad surah 36, 36:1 ends 16210 ms
+    // and 36:2 starts 19081 ms. An inter-ayah pause is a property of the
+    // recording; it must not downgrade the timeline. It is reported as a
+    // warning instead of an issue.
     const issues = validateTimeline(
       timelineWith([
         {
-          verseKey: '1:1',
+          verseKey: '36:1',
           ayahNumber: 1,
           startSeconds: 0,
-          endSeconds: 1,
-          uthmani: 'ق',
+          endSeconds: 4.21,
+          uthmani: 'يس',
           translation: '',
+          words: [{ index: 0, text: 'يس', startSeconds: 0, endSeconds: 4.21 }],
         },
         {
-          verseKey: '1:2',
+          verseKey: '36:2',
           ayahNumber: 2,
-          startSeconds: 6,
-          endSeconds: 7,
-          uthmani: 'ق',
+          startSeconds: 8.77,
+          endSeconds: 12.78,
+          uthmani: 'وَذِى',
           translation: '',
+          words: [{ index: 0, text: 'وَذِى', startSeconds: 8.77, endSeconds: 12.78 }],
         },
       ]),
     );
-    expect(issues.map((i) => i.message)).toContain('gap between verse windows');
+    expect(issues).toEqual([]);
+    const tl = timelineWith([
+      {
+        verseKey: '36:1',
+        ayahNumber: 1,
+        startSeconds: 0,
+        endSeconds: 4.21,
+        uthmani: 'يس',
+        translation: '',
+        words: [{ index: 0, text: 'يس', startSeconds: 0, endSeconds: 4.21 }],
+      },
+      {
+        verseKey: '36:2',
+        ayahNumber: 2,
+        startSeconds: 8.77,
+        endSeconds: 12.78,
+        uthmani: 'وَذِى',
+        translation: '',
+        words: [{ index: 0, text: 'وَذِى', startSeconds: 8.77, endSeconds: 12.78 }],
+      },
+    ]) as never;
+    expect(timelineWarnings(tl).join(' ')).toMatch(/4560 ms gap/);
+  });
+
+  it('reports any inter-ayah gap as a warning, never as an issue', () => {
+    const tl = timelineWith([
+      {
+        verseKey: '1:1',
+        ayahNumber: 1,
+        startSeconds: 0,
+        endSeconds: 1,
+        uthmani: 'ق',
+        translation: '',
+        words: [{ index: 0, text: 'ق', startSeconds: 0, endSeconds: 1 }],
+      },
+      {
+        verseKey: '1:2',
+        ayahNumber: 2,
+        startSeconds: 6,
+        endSeconds: 7,
+        uthmani: 'ق',
+        translation: '',
+        words: [{ index: 0, text: 'ق', startSeconds: 6, endSeconds: 7 }],
+      },
+    ]) as never;
+    expect(validateTimeline(tl)).toEqual([]);
+    expect(timelineWarnings(tl).join(' ')).toMatch(/5000 ms gap/);
   });
 
   it('flags an overlap: verse 2 starting 300 ms before verse 1 ends', () => {
@@ -293,6 +345,77 @@ describe('validateTimeline', () => {
     );
     expect(issues.map((i) => i.message)).toContain('verse windows overlap');
     expect(issues.length).toBeGreaterThan(0);
+  });
+
+  it('keeps word granularity across a 4560 ms gap when building, downgrades on a 300 ms overlap', async () => {
+    stubQfFetch({
+      '/quran/verses/uthmani': {
+        verses: [
+          { verse_key: '36:1', text_uthmani: 'يسٓ' },
+          { verse_key: '36:2', text_uthmani: 'وَذِىٓ زِىٓنُ الْعَرْشِ' },
+        ],
+      },
+    });
+    const base = {
+      captions: {
+        uthmani: true,
+        translation: { enabled: false, translationId: 85, language: 'en' },
+      },
+    };
+    try {
+      const gapped = await buildTimeline(
+        { range: { surah: 36, from: 1, to: 2 }, reciterId: 'test', ...base },
+        {
+          granularity: 'word',
+          wordTimingKind: 'derived',
+          sourceChain: ['local:test:word'],
+          perVerse: [
+            { verseKey: '36:1', startSeconds: 0, endSeconds: 4.21 },
+            { verseKey: '36:2', startSeconds: 8.77, endSeconds: 12.78 },
+          ],
+          wordSegments: {
+            '36:1': [{ index: 0, startSeconds: 0, endSeconds: 4.21 }],
+            '36:2': [
+              { index: 0, startSeconds: 8.77, endSeconds: 10.5 },
+              { index: 1, startSeconds: 10.5, endSeconds: 11.5 },
+              { index: 2, startSeconds: 11.5, endSeconds: 12.78 },
+            ],
+          },
+          audioUrl: 'https://example/036.mp3',
+          clipStartOffsetSeconds: 0,
+          warnings: [],
+        },
+      );
+      expect(gapped.meta.granularity).toBe('word');
+      expect(gapped.meta.warnings?.join(' ')).toMatch(/4560 ms gap/);
+
+      const overlapped = await buildTimeline(
+        { range: { surah: 36, from: 1, to: 2 }, reciterId: 'test', ...base },
+        {
+          granularity: 'word',
+          wordTimingKind: 'derived',
+          sourceChain: ['local:test:word'],
+          perVerse: [
+            { verseKey: '36:1', startSeconds: 0, endSeconds: 4.21 },
+            { verseKey: '36:2', startSeconds: 3.91, endSeconds: 12.78 },
+          ],
+          wordSegments: {
+            '36:1': [{ index: 0, startSeconds: 0, endSeconds: 4.21 }],
+            '36:2': [
+              { index: 0, startSeconds: 3.91, endSeconds: 10.5 },
+              { index: 1, startSeconds: 10.5, endSeconds: 11.5 },
+              { index: 2, startSeconds: 11.5, endSeconds: 12.78 },
+            ],
+          },
+          audioUrl: 'https://example/036.mp3',
+          clipStartOffsetSeconds: 0,
+          warnings: [],
+        },
+      );
+      expect(overlapped.meta.granularity).toBe('ayah');
+    } finally {
+      unstubQfFetch();
+    }
   });
 
   it('flags a word that falls outside its verse window', () => {

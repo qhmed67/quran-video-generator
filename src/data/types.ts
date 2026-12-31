@@ -30,7 +30,12 @@ export interface ReciterCapability {
  */
 export type WordTimingEvidence =
   | { status: 'word' }
-  | { status: 'none'; source: 'local' | 'qf-v4'; surah: number; reason: 'no-timestamps' | 'no-segments' }
+  | {
+      status: 'none';
+      source: 'local' | 'qf-v4';
+      surah: number;
+      reason: 'no-timestamps' | 'no-segments';
+    }
   | { status: 'unknown' };
 
 /** One dropdown entry: a bundled local reciter or a QF chapter reciter. */
@@ -49,6 +54,16 @@ export interface ReciterOption {
    * (status 'none'); undefined means unproven, not 'word'. Never guessed.
    */
   wordTiming?: WordTimingEvidence;
+  /**
+   * Granularity recorded in the bundled reciter index (public/data/reciters/
+   * index.json), copied from the shipped chapter files at ingest. This is
+   * a property of the reciter's data, not of any one selected range, so
+   * the badge reads it directly instead of re-deriving it per build.
+   * undefined for QF reciters, whose granularity is proven per chapter.
+   */
+  dataGranularity?: TimingGranularity;
+  /** wordTiming.kind recorded in the bundled index: measured, derived, or none. */
+  dataWordTimingKind?: WordTimingKind;
 }
 
 export interface QfChapterReciter {
@@ -75,7 +90,13 @@ export interface LocalChapterFile {
   granularity?: TimingGranularity;
   wordTimingReason?: string | null;
   /** Provenance recorded on the shipped file: measured, derived, or none. */
-  wordTiming?: { status?: string; kind?: WordTimingKind; method?: string; reference?: string | null; reason?: string | null };
+  wordTiming?: {
+    status?: string;
+    kind?: WordTimingKind;
+    method?: string;
+    reference?: string | null;
+    reason?: string | null;
+  };
   /** Flattened from `wordTiming.kind` when the chapter is fetched. */
   wordTimingKind?: WordTimingKind;
   surah: number;

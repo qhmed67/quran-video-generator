@@ -9,6 +9,7 @@ import {
   resolveTiming,
 } from './resolver';
 import { buildTimeline } from './timelineBuilder';
+import { fetchLocalReciterIndex, reciterBadge } from './localTimings';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -24,7 +25,9 @@ function stubFetch(routes: Record<string, () => Response>): void {
     'fetch',
     vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const url = raw.startsWith('/api/proxy') ? decodeURIComponent(raw.split('url=')[1] ?? raw) : raw;
+      const url = raw.startsWith('/api/proxy')
+        ? decodeURIComponent(raw.split('url=')[1] ?? raw)
+        : raw;
       for (const [key, make] of Object.entries(routes)) {
         if (url.includes(key)) return make();
       }
@@ -55,10 +58,23 @@ describe('word-timing evidence (proven by fetch, never guessed)', () => {
       '/data/reciters/index.json': () => json(CATALOG),
       '/resources/chapter_reciters': () =>
         json({ reciters: [{ id: 161, name: 'Khalifah Al Tunaiji', style: { name: 'Murattal' } }] }),
-      '/chapter_recitations/161/36': () => json({ audio_file: { id: 161, chapter_id: 36, audio_url: 'https://example/036.mp3', timestamps: [] } }),
+      '/chapter_recitations/161/36': () =>
+        json({
+          audio_file: {
+            id: 161,
+            chapter_id: 36,
+            audio_url: 'https://example/036.mp3',
+            timestamps: [],
+          },
+        }),
     });
     const evidence = await probeWordTiming('161', 36);
-    expect(evidence).toEqual({ status: 'none', source: 'qf-v4', surah: 36, reason: 'no-timestamps' });
+    expect(evidence).toEqual({
+      status: 'none',
+      source: 'qf-v4',
+      surah: 36,
+      reason: 'no-timestamps',
+    });
   });
 
   it('marks no word timing when timestamps exist but carry no word segments', async () => {
@@ -126,11 +142,24 @@ describe('word-timing evidence (proven by fetch, never guessed)', () => {
       '/data/reciters/index.json': () => json(CATALOG),
       '/resources/chapter_reciters': () =>
         json({ reciters: [{ id: 161, name: 'Khalifah Al Tunaiji', style: { name: 'Murattal' } }] }),
-      '/chapter_recitations/161/36': () => json({ audio_file: { id: 161, chapter_id: 36, audio_url: 'https://example/036.mp3', timestamps: [] } }),
+      '/chapter_recitations/161/36': () =>
+        json({
+          audio_file: {
+            id: 161,
+            chapter_id: 36,
+            audio_url: 'https://example/036.mp3',
+            timestamps: [],
+          },
+        }),
     });
     const catalog = await fetchReciterCatalog();
     expect(catalog.options.find((o) => o.id === '161')?.wordTiming).toBeUndefined();
-    markNoWordTiming('161', { status: 'none', source: 'qf-v4', surah: 36, reason: 'no-timestamps' });
+    markNoWordTiming('161', {
+      status: 'none',
+      source: 'qf-v4',
+      surah: 36,
+      reason: 'no-timestamps',
+    });
     await vi.waitFor(() => {
       expect(catalog.options.find((o) => o.id === '161')?.wordTiming?.status).toBe('none');
     });
@@ -199,7 +228,12 @@ describe('no-word-timing granularity (never estimated)', () => {
         routes: {
           '/data/reciters/index.json': () => json(CATALOG),
           '/data/reciters/muhammad-al-luhaidan/chapter/036.json': () =>
-            json({ schema: 'qvg.timing.v1', surah: 36, audio_url: 'https://example/036.mp3', timestamps: [] }),
+            json({
+              schema: 'qvg.timing.v1',
+              surah: 36,
+              audio_url: 'https://example/036.mp3',
+              timestamps: [],
+            }),
           '/resources/chapter_reciters': () => json({ reciters: [] }),
           '/quran/verses/uthmani': () => json(UTHMANI_36_1),
         },
@@ -214,7 +248,9 @@ describe('no-word-timing granularity (never estimated)', () => {
               schema: 'qvg.timing.v1',
               surah: 36,
               audio_url: 'https://example/036.mp3',
-              timestamps: [{ verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [] }],
+              timestamps: [
+                { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [] },
+              ],
             }),
           '/resources/chapter_reciters': () => json({ reciters: [] }),
           '/quran/verses/uthmani': () => json(UTHMANI_36_1),
@@ -264,7 +300,12 @@ describe('no-word-timing granularity (never estimated)', () => {
             json({ reciters: [{ id: 161, name: 'Test QF', style: { name: 'Murattal' } }] }),
           '/chapter_recitations/161/36': () =>
             json({
-              audio_file: { id: 161, chapter_id: 36, audio_url: 'https://example/036.mp3', timestamps: [] },
+              audio_file: {
+                id: 161,
+                chapter_id: 36,
+                audio_url: 'https://example/036.mp3',
+                timestamps: [],
+              },
             }),
           '/quran/verses/uthmani': () => json(UTHMANI_36_1),
         },
@@ -327,7 +368,11 @@ describe('measured vs derived word timing (never render derived as measured)', (
     '/data/reciters/index.json': () =>
       json({
         reciters: [
-          { slug: 'mishari-alafasy', name: 'Mishary al-Afasy', license: { id: 'CC-BY-4.0', attribution: null } },
+          {
+            slug: 'mishari-alafasy',
+            name: 'Mishary al-Afasy',
+            license: { id: 'CC-BY-4.0', attribution: null },
+          },
         ],
       }),
     '/data/reciters/mishari-alafasy/chapter/036.json': () => json(LOCAL_CHAPTER(kind)),
@@ -345,7 +390,10 @@ describe('measured vs derived word timing (never render derived as measured)', (
       {
         range: { surah: 36, from: 1, to: 1 },
         reciterId: 'mishari-alafasy',
-        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
       },
       timing,
     );
@@ -358,13 +406,18 @@ describe('measured vs derived word timing (never render derived as measured)', (
     expect(timing.granularity).toBe('word');
     expect(timing.wordTimingKind).toBe('derived');
     expect(timing.wordTimingKind).not.toBe('measured');
-    expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).toBe('Word timing (derived)');
+    expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).toBe(
+      'Word timing (derived)',
+    );
     expect(timingBadgeLabel(timing.granularity, timing.wordTimingKind)).not.toBe('Word timing');
     const timeline = await buildTimeline(
       {
         range: { surah: 36, from: 1, to: 1 },
         reciterId: 'mishari-alafasy',
-        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
       },
       timing,
     );
@@ -376,7 +429,11 @@ describe('measured vs derived word timing (never render derived as measured)', (
       '/data/reciters/index.json': () =>
         json({
           reciters: [
-            { slug: 'abdul-basit-murattal', name: 'Abdul Basit (Murattal)', license: { id: 'CC-BY-4.0', attribution: null } },
+            {
+              slug: 'abdul-basit-murattal',
+              name: 'Abdul Basit (Murattal)',
+              license: { id: 'CC-BY-4.0', attribution: null },
+            },
           ],
         }),
       '/data/reciters/abdul-basit-murattal/chapter/036.json': () =>
@@ -385,15 +442,30 @@ describe('measured vs derived word timing (never render derived as measured)', (
           surah: 36,
           audio_url: 'https://example/036.mp3',
           granularity: 'no-word-timing',
-          wordTiming: { status: 'no-word-timing', kind: 'none', method: 'none', reference: null, reason: 'duration mismatch' },
+          wordTiming: {
+            status: 'no-word-timing',
+            kind: 'none',
+            method: 'none',
+            reference: null,
+            reason: 'duration mismatch',
+          },
           timestamps: [
-            { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [[1, 1000, 3000]] },
+            {
+              verse_key: '36:1',
+              timestamp_from: 1000,
+              timestamp_to: 3000,
+              segments: [[1, 1000, 3000]],
+            },
           ],
         }),
       '/resources/chapter_reciters': () => json({ reciters: [] }),
       '/quran/verses/uthmani': () => json({ verses: [{ verse_key: '36:1', text_uthmani: 'يسٓ' }] }),
     });
-    const timing = await resolveTiming({ reciterId: 'abdul-basit-murattal', surah: 36, verses: [1, 1] });
+    const timing = await resolveTiming({
+      reciterId: 'abdul-basit-murattal',
+      surah: 36,
+      verses: [1, 1],
+    });
     expect(timing.granularity).toBe('no-word-timing');
     expect(timing.wordTimingKind).toBe('none');
     expect(timing.wordSegments).toBeNull();
@@ -402,11 +474,129 @@ describe('measured vs derived word timing (never render derived as measured)', (
       {
         range: { surah: 36, from: 1, to: 1 },
         reciterId: 'abdul-basit-murattal',
-        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
       },
       timing,
     );
     expect(timeline.meta.wordTimingKind).toBe('none');
+  });
+
+  it('badge is identical for two different verse ranges (data, not selection)', async () => {
+    const indexEntry = {
+      slug: 'husary-muallim',
+      name: 'Mahmoud Khalil Al-Husary (Muallim)',
+      granularity: 'word',
+      wordTiming: { status: 'word', kind: 'derived' },
+      license: { id: 'CC-BY-4.0', attribution: null },
+    };
+    stubFetch({
+      '/data/reciters/index.json': () => json({ reciters: [indexEntry] }),
+      '/data/reciters/husary-muallim/chapter/036.json': () =>
+        json({
+          schema: 'qvg.timing.v1',
+          surah: 36,
+          audio_url: 'https://example/036.mp3',
+          granularity: 'word',
+          wordTiming: {
+            status: 'word',
+            kind: 'derived',
+            method: 'test',
+            reference: null,
+            reason: null,
+          },
+          // 36:2 starts 3000 ms after 36:1 ends: an inter-ayah pause that
+          // used to downgrade 36:1-5 to 'ayah' while 36:1-10 kept 'word'.
+          timestamps: [
+            {
+              verse_key: '36:1',
+              timestamp_from: 9970,
+              timestamp_to: 14030,
+              segments: [[1, 9970, 14030]],
+            },
+            {
+              verse_key: '36:2',
+              timestamp_from: 17030,
+              timestamp_to: 21290,
+              segments: [
+                [1, 17030, 19000],
+                [2, 19000, 21290],
+              ],
+            },
+            {
+              verse_key: '36:3',
+              timestamp_from: 24420,
+              timestamp_to: 29370,
+              segments: [
+                [1, 24420, 26000],
+                [2, 26000, 28000],
+                [3, 28000, 29370],
+              ],
+            },
+            {
+              verse_key: '36:4',
+              timestamp_from: 32350,
+              timestamp_to: 37460,
+              segments: [
+                [1, 32350, 34000],
+                [2, 34000, 36000],
+                [3, 36000, 37460],
+              ],
+            },
+            {
+              verse_key: '36:5',
+              timestamp_from: 42020,
+              timestamp_to: 47680,
+              segments: [
+                [1, 42020, 44000],
+                [2, 44000, 46000],
+                [3, 46000, 47680],
+              ],
+            },
+          ],
+        }),
+      '/resources/chapter_reciters': () => json({ reciters: [] }),
+      '/quran/verses/uthmani': () =>
+        json({
+          // Token counts must match the stubbed segment counts above
+          // (1, 2, 3, 3, 3): a mismatch is a rejected ayah, which would
+          // downgrade the timeline for a reason unrelated to the gap.
+          verses: [
+            { verse_key: '36:1', text_uthmani: 'يسٓ' },
+            { verse_key: '36:2', text_uthmani: 'وَذِىٓ زِىٓنُ' },
+            { verse_key: '36:3', text_uthmani: 'أَنتَ الْقُرْءَانُ الْحَكِيمُ' },
+            { verse_key: '36:4', text_uthmani: 'خَلِيلِكَ إِذْ نَادَىٰ' },
+            { verse_key: '36:5', text_uthmani: 'قَالَ أَوْلَىٰ لَكَ' },
+          ],
+        }),
+    });
+    const options = await fetchLocalReciterIndex();
+    const option = options.find((o) => o.id === 'husary-muallim');
+    expect(option).toBeDefined();
+    // The badge comes from the reciter's own data, computed once, so it
+    // cannot depend on which verses the user happens to have selected.
+    expect(reciterBadge(option!)).toBe('Word timing (derived)');
+    const badgeFor = async (range: [number, number]) => {
+      const timing = await resolveTiming({ reciterId: 'husary-muallim', surah: 36, verses: range });
+      const timeline = await buildTimeline(
+        {
+          range: { surah: 36, from: range[0], to: range[1] },
+          reciterId: 'husary-muallim',
+          captions: {
+            uthmani: true,
+            translation: { enabled: false, translationId: 85, language: 'en' },
+          },
+        },
+        timing,
+      );
+      return timingBadgeLabel(timeline.meta.granularity, timeline.meta.wordTimingKind);
+    };
+    const first = await badgeFor([1, 5]);
+    const second = await badgeFor([1, 10]);
+    expect(first).toBe('Word timing (derived)');
+    expect(second).toBe(first);
   });
 
   it('never renders a derived timeline as measured in the badge helper', () => {
