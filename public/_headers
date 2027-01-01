@@ -1,0 +1,23 @@
+# Cloudflare Pages headers. Served as-is from the build output root.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Hashed build assets never change under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Bundled reciter timings: immutable per release, but the filenames carry no
+# hash, so keep it short enough that a release is picked up the same day.
+/data/*
+  Cache-Control: public, max-age=3600
+
+# The shell must revalidate so a new release is seen on the next load.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate

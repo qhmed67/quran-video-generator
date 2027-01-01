@@ -167,6 +167,11 @@ function devProxy(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    // Static hosts that serve the app from a subpath (Cloudflare Pages project
+    // URLs) need every asset URL to be relative. `VITE_BASE=./ npm run build`
+    // produces that build; the default stays '/' so the dev server, the golden
+    // shots and the gate are unchanged.
+    base: env.VITE_BASE || '/',
     plugins: [react(), devProxy(env)],
     resolve: {
       alias: packageAliases,

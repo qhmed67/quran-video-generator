@@ -8,10 +8,14 @@ import { HttpError, type HttpPort } from '../../ports/HttpPort';
  * deployed proxy under `API_BASE_URL`.
  */
 export class BrowserHttpPort implements HttpPort {
-  constructor(private readonly proxyBase: string = '/api/proxy') {}
+  constructor(
+    private readonly proxyBase: string = (import.meta.env.VITE_PROXY_BASE as string | undefined) ??
+      '/api/proxy',
+  ) {}
 
   async get(targetUrl: string): Promise<Response> {
-    return fetch(`${this.proxyBase}?url=${encodeURIComponent(targetUrl)}`);
+    const url = this.proxyBase ? `${this.proxyBase}?url=${encodeURIComponent(targetUrl)}` : targetUrl;
+    return fetch(url);
   }
 
   async getJson<T>(targetUrl: string): Promise<T> {

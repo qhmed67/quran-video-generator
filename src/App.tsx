@@ -1124,7 +1124,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <a className="brand" href="#/" title="Back to the overview">
-          <img className="brand__mark" src="/download.png" alt="" />
+          <img className="brand__mark" src={`${import.meta.env.BASE_URL}download.png`} alt="" />
           <span className="brand__text">
             <span className="brand__name">Quranic Video Generator</span>
             <span className="brand__meta">{rangeLabel}</span>
