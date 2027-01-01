@@ -15,6 +15,7 @@ node_modules
 # Build output
 dist
 dist-ssr
+dist-static
 *.local
 
 # Export test artifacts
@@ -38,6 +39,8 @@ tests/export-loop-results
 .env
 .env.*
 !.env.example
+# The static build's flags are part of the deploy, not a local secret
+!.env.static
 
 # Agent / planning files — intentionally not versioned
 AGENTS.md

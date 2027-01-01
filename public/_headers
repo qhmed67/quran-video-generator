@@ -1,4 +1,5 @@
 # Cloudflare Pages headers. Served as-is from the build output root.
+# Rules apply in order; a later rule overrides an earlier one for the same header.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -10,10 +11,20 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Bundled reciter timings: immutable per release, but the filenames carry no
-# hash, so keep it short enough that a release is picked up the same day.
+# Fonts are versioned by filename in the CSS that loads them.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/download.png
+  Cache-Control: public, max-age=86400
+
+# Chapter timings are large and stable within a release; the index is small and
+# is what changes when reciters are added, so it gets the short TTL.
 /data/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=86400
+
+/data/reciters/index.json
+  Cache-Control: public, max-age=300
 
 # The shell must revalidate so a new release is seen on the next load.
 /
