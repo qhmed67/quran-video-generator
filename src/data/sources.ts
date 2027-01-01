@@ -1,6 +1,13 @@
 import type { QfChapterAudioFile, QfChapterReciter, VerseRange } from './types';
 
-const PROXY_BASE = '/api/proxy';
+/**
+ * The CORS proxy is a server function (`api/proxy.ts`) on Vercel. A purely
+ * static host has no such function, so `VITE_PROXY_BASE=''` switches the app
+ * to direct requests: both upstreams the app talks to answer with
+ * `access-control-allow-origin: *` (measured 2027-01-01 on api.quran.com and
+ * cdn.mp3quran.net), so the browser can fetch them without a proxy.
+ */
+const PROXY_BASE = (import.meta.env.VITE_PROXY_BASE as string | undefined) ?? '/api/proxy';
 /**
  * CHOSEN route (P0.1 revision): B — the public QF v4 host, no auth.
  * Measured 2026-12-30: apis.quran.foundation returns HTTP 400
@@ -16,6 +23,7 @@ const QF_BASE =
   (import.meta.env.VITE_QF_API_BASE as string | undefined) ?? 'https://api.quran.com/api/v4';
 
 export function proxiedUrl(targetUrl: string): string {
+  if (!PROXY_BASE) return targetUrl;
   return `${PROXY_BASE}?url=${encodeURIComponent(targetUrl)}`;
 }
 

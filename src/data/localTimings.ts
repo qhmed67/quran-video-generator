@@ -7,10 +7,14 @@
  */
 import type { LocalChapterFile, ReciterOption } from './types';
 
-export const LOCAL_RECITER_INDEX_URL = '/data/reciters/index.json';
+// BASE_URL is '/' by default and './' in the static build, so the same code
+// serves the app from a domain root and from a subpath.
+const DATA_BASE = `${import.meta.env.BASE_URL}data/reciters`;
+
+export const LOCAL_RECITER_INDEX_URL = `${DATA_BASE}/index.json`;
 
 export function localChapterUrl(slug: string, surah: number): string {
-  return `/data/reciters/${slug}/chapter/${String(surah).padStart(3, '0')}.json`;
+  return `${DATA_BASE}/${slug}/chapter/${String(surah).padStart(3, '0')}.json`;
 }
 
 interface LocalReciterIndexEntry {

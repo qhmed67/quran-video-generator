@@ -96,7 +96,7 @@ export default function Landing() {
     <div className="landing">
       <nav className="landing__nav">
         <a className="brand" href="#/">
-          <img className="brand__mark" src="/download.png" alt="" />
+          <img className="brand__mark" src={`${import.meta.env.BASE_URL}download.png`} alt="" />
           <span className="brand__text">
             <span className="brand__name">{copy.nav}</span>
           </span>
