@@ -1,0 +1,32 @@
+/* Reduced motion: every animation has a static equivalent. */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Reduced motion — every animation has a static equivalent
+   ═══════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton-line {
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .btn:active:not(:disabled),
+  .icon-btn:active,
+  .range:hover::-webkit-slider-thumb,
+  .swatch:hover .swatch__chip {
+    transform: none;
+  }
+
+  .route.is-leaving {
+    opacity: 1;
+    transform: none;
+  }
+}
