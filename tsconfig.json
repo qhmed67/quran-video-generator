@@ -17,6 +17,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@qvg/core": ["./packages/core/src/index.ts"],
+      "@qvg/core/recipe": ["./packages/core/src/recipe.ts"],
       "@qvg/platform": ["./packages/platform/src/index.ts"],
       "@qvg/platform/web": ["./packages/platform/src/adapters/web/index.ts"]
     }

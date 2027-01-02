@@ -14,6 +14,15 @@
  */
 
 import {
+  secondsToMs,
+  type Annotation,
+  type CaptionTimeline,
+  type StyleRule,
+  type ValidationIssue,
+} from '@qvg/core';
+// The recipe schema is a subpath, not the barrel: importing it from '@qvg/core'
+// would put the schema and its forbidden-field table in the first-paint bundle.
+import {
   CANONICAL_TEXT_SOURCE,
   RECIPE_KIND,
   RECIPE_VERSION,
@@ -22,13 +31,8 @@ import {
   UTHMANI_FONT_FILE,
   canonicalJson,
   parseRecipe,
-  secondsToMs,
-  type Annotation,
-  type CaptionTimeline,
   type Recipe,
-  type StyleRule,
-  type ValidationIssue,
-} from '@qvg/core';
+} from '@qvg/core/recipe';
 import { GRADIENT_PRESETS } from '../render/background';
 import { UTHMANI_FONT_SHA256 } from '../render/fonts';
 import { ASPECTS, type Aspect } from '../render/frameSize';

@@ -39,6 +39,9 @@ const packageAliases = [
     replacement: path.resolve(here, 'packages/platform/src/adapters/web/index.ts'),
   },
   { find: '@qvg/platform', replacement: path.resolve(here, 'packages/platform/src/index.ts') },
+  // Before '@qvg/core': a string alias is a prefix match, so the subpath has to
+  // win first or '@qvg/core/recipe' resolves to index.ts/recipe.
+  { find: '@qvg/core/recipe', replacement: path.resolve(here, 'packages/core/src/recipe.ts') },
   { find: '@qvg/core', replacement: path.resolve(here, 'packages/core/src/index.ts') },
 ];
 

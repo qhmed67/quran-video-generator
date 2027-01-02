@@ -8,25 +8,18 @@ import { resolveTiming, fetchReciterCatalog } from './data/resolver';
 import { buildTimeline } from './data/timelineBuilder';
 import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
+import type { ExportResult } from './export/exporter';
 import { probeExportContainer } from './export/webcodecs';
-import {
-  compareToWindow,
-  type CaptionTimeline,
-  type Recipe,
-  type VerseTimelineEntry,
-} from '@qvg/core';
+import { compareToWindow, type CaptionTimeline, type VerseTimelineEntry } from '@qvg/core';
+import type { Recipe } from '@qvg/core/recipe';
 import { GRADIENT_PRESETS, drawBackground } from './render/background';
 import { ASPECTS } from './render/frameSize';
 import type { Aspect } from './render/frameSize';
 import { BrowserFilePort } from '@qvg/platform/web';
-import {
-  parseRecipeText,
-  recipeFileName,
-  recipeFromStudio,
-  studioFromRecipe,
-  verifyRecipe,
-} from './data/recipe';
+// The recipe layer is loaded on demand (ADR-005 §10): it is only needed when
+// someone exports or loads a recipe, so it stays out of the first-paint bundle.
 import type { StudioRecipeState } from './data/recipe';
+import type { AgentSurface } from './agent/surface';
 import type { BgImage, GradientPreset } from './render/background';
 import { loadFonts } from './render/fonts';
 import type { FontSet } from './render/fonts';
@@ -351,14 +344,14 @@ export default function App() {
 
   const build = useCallback(
     async (rid: string, s: number, f: number, t: number, trans: boolean) => {
-      if (!rid) return;
+      if (!rid) return null;
       if (!Number.isInteger(s) || s < 1 || s > 114) {
         setError('Surah must be a number between 1 and 114.');
-        return;
+        return null;
       }
       if (!Number.isInteger(f) || !Number.isInteger(t) || f < 1 || t < f) {
         setError('The ayah range is invalid: “From” must be at least 1 and no higher than “To”.');
-        return;
+        return null;
       }
       const seq = ++buildSeq.current;
       setIsLoading(true);
@@ -377,7 +370,7 @@ export default function App() {
           },
           resolution,
         );
-        if (seq !== buildSeq.current) return;
+        if (seq !== buildSeq.current) return null;
         const outcome = buildSucceeded(
           tl,
           buildNotice(resolution.warnings, Boolean(tl.meta.audioUrl)),
@@ -391,6 +384,7 @@ export default function App() {
         const pendingRecipe = pendingRecipeRef.current;
         if (pendingRecipe && outcome.timeline) {
           pendingRecipeRef.current = null;
+          const { verifyRecipe } = await import('./data/recipe');
           const verified = await verifyRecipe(pendingRecipe, outcome.timeline);
           if (!verified.ok) {
             setError(
@@ -404,8 +398,9 @@ export default function App() {
             setNotice('Recipe verified: this is the video it describes.');
           }
         }
+        return outcome.timeline;
       } catch (err) {
-        if (seq !== buildSeq.current) return;
+        if (seq !== buildSeq.current) return null;
         // The timeline already on screen stays only when it belongs to this
         // same selection; another reciter's timeline must not survive here.
         const outcome = buildFailed(
@@ -421,6 +416,7 @@ export default function App() {
         setTimeline(outcome.timeline);
         setNotice(outcome.notice);
         setError(outcome.error);
+        return null;
       } finally {
         if (seq === buildSeq.current) setIsLoading(false);
       }
@@ -1121,6 +1117,7 @@ export default function App() {
       setError('Nothing to export yet — load a recitation range first.');
       return;
     }
+    const { recipeFromStudio, recipeFileName } = await import('./data/recipe');
     const built = await recipeFromStudio(recipeState(), tl);
     if (!built.ok) {
       setError(built.issues.map((issue) => issue.message).join(' '));
@@ -1141,6 +1138,7 @@ export default function App() {
   const handleImportRecipe = useCallback(async () => {
     const file = await recipeFiles.pickFile({ accept: 'application/json,.qvg-recipe.json' });
     if (!file) return;
+    const { parseRecipeText, studioFromRecipe } = await import('./data/recipe');
     const parsed = parseRecipeText(await file.text());
     if (!parsed.ok) {
       setError(
@@ -1176,24 +1174,24 @@ export default function App() {
 
   /* ── Export ── */
 
-  const handleExport = useCallback(async () => {
+  const handleExport = useCallback(async (): Promise<ExportResult | null> => {
     const tl = timelineRef.current;
     const ctx = ctxRef.current;
     if (!tl) {
       setError('Nothing to export yet — load a recitation range first.');
-      return;
+      return null;
     }
     if (!ctx) {
       setError('The canvas is not ready. Reload the page and try again.');
-      return;
+      return null;
     }
     if (!tl.meta.audioUrl) {
       setError('No audio is available for this recitation, so the video cannot include sound.');
-      return;
+      return null;
     }
     if (audioLoadError) {
       setError(`Export disabled: ${audioLoadError}.`);
-      return;
+      return null;
     }
     setIsExporting(true);
     setExportProgress(0);
@@ -1257,14 +1255,127 @@ export default function App() {
           wordHighlighted: result.wordHighlighted,
         }),
       );
+      return result;
     } catch (err) {
       setError((err as Error).message);
+      return null;
     } finally {
       setIsExporting(false);
       setExportProgress(0);
       setExportState(null);
     }
   }, [audioLoadError]);
+
+  /* ── The in-page command surface an agent drives (ADR-005 §8) ── */
+
+  // The CLI launches the app, calls these, and captures the download the export
+  // triggers. The handlers are read through a ref so the surface is installed
+  // once and still calls the current closures.
+  const agentSurfaceRef = useRef<AgentSurface | null>(null);
+
+  const applyRecipeFromAgent = useCallback(
+    async (json: string): Promise<Awaited<ReturnType<AgentSurface['applyRecipe']>>> => {
+      const { parseRecipeText, studioFromRecipe, verifyRecipe } = await import('./data/recipe');
+      const parsed = parseRecipeText(json);
+      if (!parsed.ok) return { ok: false, issues: parsed.issues, warnings: [], seconds: null };
+      const next = studioFromRecipe(parsed.value);
+      setReciterId(next.reciterId);
+      setSurah(next.surah);
+      setFrom(next.from);
+      setTo(next.to);
+      setTranslationEnabled(next.translationEnabled);
+      setAspect(next.aspect);
+      setBgId(next.bgId);
+      handleClearImage();
+      wordHighlightChosen.current = true;
+      setWordHighlightEnabled(next.wordHighlightEnabled);
+      setMaxWordsPerScreen(next.maxWordsPerScreen);
+      setTextColor(next.textColor);
+      setGlowColor(next.glowColor);
+      setTextOpacity(next.textOpacity);
+      setScrimEnabled(next.scrimEnabled);
+      styleEditing.replaceAll(next.rules);
+      const built = await build(
+        next.reciterId,
+        next.surah,
+        next.from,
+        next.to,
+        next.translationEnabled,
+      );
+      if (!built) {
+        return {
+          ok: false,
+          issues: [
+            {
+              path: '(timeline)',
+              code: 'RECIPE_BUILD_FAILED',
+              message:
+                'the timeline could not be built for this recipe; the studio notice has the reason',
+            },
+          ],
+          warnings: [],
+          seconds: null,
+        };
+      }
+      const verified = await verifyRecipe(parsed.value, built);
+      return {
+        ok: verified.ok,
+        issues: verified.ok ? [] : verified.issues,
+        warnings: verified.ok ? verified.warnings : [],
+        seconds: built.verses[built.verses.length - 1]?.endSeconds ?? null,
+      };
+    },
+    [build, handleClearImage, styleEditing],
+  );
+
+  const exportRecipeForAgent = useCallback(async (): Promise<
+    Awaited<ReturnType<AgentSurface['exportRecipe']>>
+  > => {
+    const tl = timelineRef.current;
+    if (!tl) {
+      return {
+        ok: false,
+        issues: [
+          { path: '(timeline)', message: 'nothing to export yet; load a recitation range first' },
+        ],
+      };
+    }
+    const { recipeFromStudio } = await import('./data/recipe');
+    const built = await recipeFromStudio(recipeState(), tl);
+    if (!built.ok) return { ok: false, issues: built.issues };
+    return { ok: true, json: built.value.json, issues: [] };
+  }, [recipeState]);
+
+  const exportVideoForAgent = useCallback(async (): Promise<
+    Awaited<ReturnType<AgentSurface['exportVideo']>>
+  > => {
+    const result = await handleExport();
+    if (!result)
+      return { ok: false, error: 'the export did not complete; the studio notice has the reason' };
+    return { ok: true, container: result.container, hasAudio: result.hasAudio };
+  }, [handleExport]);
+
+  agentSurfaceRef.current = {
+    version: 1,
+    applyRecipe: (json) => applyRecipeFromAgent(json),
+    exportRecipe: () => exportRecipeForAgent(),
+    exportVideo: () => exportVideoForAgent(),
+  };
+
+  useEffect(() => {
+    const host = window as unknown as { qvg?: AgentSurface | null };
+    const surface = agentSurfaceRef.current;
+    if (!surface) return;
+    host.qvg = {
+      version: 1,
+      applyRecipe: (json) => surface.applyRecipe(json),
+      exportRecipe: () => surface.exportRecipe(),
+      exportVideo: () => surface.exportVideo(),
+    };
+    return () => {
+      delete host.qvg;
+    };
+  }, []);
 
   useEffect(() => {
     if (!audioWarning) return;

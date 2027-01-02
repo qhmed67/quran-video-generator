@@ -323,6 +323,9 @@ Translation text is no longer a gap: it is pinned (§9.2) and rejected on a revi
 | `src/components/icons.tsx` | `RecipeIcon`, `RecipeLoadIcon` |
 | `packages/core/src/recipe.test.ts` | 30 tests: the accepted shape, defaults, key-order stability, every forbidden name, the translation-pin requirement, the `any` container, and each cross-field rejection |
 | `src/data/recipe.test.ts` | 26 tests: the round trip, determinism of the export, the digest covering the frame, both refusals (annotations, custom image), every verification rejection including a revised translation, the two predictable outcomes, and the font pin against the real file bytes |
+| `src/agent/surface.ts` | the in-page command surface's contract (`window.qvg`): `applyRecipe`, `exportRecipe`, `exportVideo`, types only so it costs nothing in the bundle |
+| `packages/core/src/fonts.ts` | `UTHMANI_FONT_FAMILY`/`UTHMANI_FONT_FILE` moved beside `FontSet`, so the studio can name the face without importing the recipe module |
+| `packages/core/package.json`, `vite.config.ts`, `tsconfig.json` | a `@qvg/core/recipe` subpath export, so the recipe schema is reachable without the barrel that the app imports at first paint |
 | `.gitignore` | the bare `core/` rule became `/core/`: it was silently ignoring every new file under `packages/core/`, which is how the two new core files were nearly lost |
 
 **MEASURED**, run in this environment against the repo's own config:
@@ -342,6 +345,36 @@ node node_modules/oxlint/bin/oxlint .
  1 error, 45 warnings — the error is pre-existing (tools/timing/derive-ayat-timing.ts:177,
  unused `clamped`); no diagnostic in any file this ADR adds or changes
 ```
+
+### Bundle cost, and why the recipe is a lazy chunk
+
+The recipe layer is only needed when someone exports or loads a recipe, so it must not be in the first-paint bundle. Two things were needed to get it out:
+
+1. **The dynamic import.** `src/App.tsx` loads `./data/recipe` inside the two header handlers and inside `build`'s verification step, so nothing about the schema is in the entry.
+2. **The subpath export.** That alone was not enough: `packages/core/src/index.ts` re-exported the recipe module, and the app imports that barrel, so rolldown kept the schema (its `z.strictObject(...)` calls are not provably side-effect-free) in the entry. The recipe is now `@qvg/core/recipe` and is no longer on the barrel. **MEASURED** that this mattered: with the dynamic import alone the entry was 595.59 kB (gzip 181.21 kB); with the subpath too it is 585.30 kB (gzip 178.31 kB).
+
+**MEASURED**, same dependency set, `publicDir` off so the measurement is the JavaScript:
+
+| Build | entry JS | entry gzip | lazy chunk |
+| --- | --- | --- | --- |
+| `main` 3e3d847 | 577.59 kB | 175.76 kB | — |
+| this branch | 585.30 kB | 178.31 kB | `recipe-*.js` 21.44 kB (gzip 6.35 kB) |
+| delta | +7.71 kB | **+2.55 kB** | +6.35 kB, loaded on demand |
+
+The entry delta is the App wiring (two buttons, the import glue, the surface's three callbacks and their messages). Against CI's locked tree, which measured 167.00 kB gzip for `main`, the branch lands at roughly 169.6 kB — inside the 175 kB budget with about 5 kB of headroom, and the 6.35 kB recipe chunk never crosses before a click.
+
+### What has not been run here
+
+Named plainly so nobody assumes coverage that does not exist. Run: `tsc --noEmit` (0 errors), the two recipe test files (56/56), `vite build` (ok), `oxlint` (below). **Not run:** the golden shots (`npm run test:browser`), the six gates (`test:gate`, `rejected-ayah`, `render-boundary`, `badge-range`, `css-parity`, `a11y-keyboard`), the performance budgets (`test:gate:budgets`), the static build, and the catalog/export-container live checks. They need the Playwright browser download, which did not complete in this environment. The reviewer's run is the first time those see this branch.
+
+**Lint, with the repo's own locked oxlint (1.94.0), not the newer one an ad-hoc install pulls in:**
+
+| Tree | Result |
+| --- | --- |
+| `main` 3e3d847 | 35 warnings, 0 errors |
+| this branch | 37 warnings, 0 errors |
+
+The two extra warnings are in `packages/core/src/style.ts:153` and `packages/core/src/text.ts:18`, **files this branch does not touch** (each warns when linted directly; the full-tree scan on `main` happened to skip them). No warning and no error in any file this branch adds or changes.
 
 How the checks were made to run, stated because the first attempt failed: `npm ci` did not finish here (the full tree is large and slow in this environment), so the packages `tsc`, `vite` and the tests need were installed into a scratch prefix at the versions in `package-lock.json` and linked into `node_modules/`. `npm run check` was therefore not run end to end; the four commands above are the ones it wraps, and they pass.
 

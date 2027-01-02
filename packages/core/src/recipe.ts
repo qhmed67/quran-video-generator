@@ -21,6 +21,7 @@
  */
 
 import { z } from 'zod';
+import { UTHMANI_FONT_FAMILY } from './fonts';
 import { styleRuleSchema } from './validate';
 import type { StyleRule } from './style';
 import type { ValidationIssue } from './validate';
@@ -43,14 +44,7 @@ export const CANONICAL_TEXT_SOURCE = 'qf-v4:quran/uthmani';
  */
 export const SUPPORTED_TRANSLATION_IDS: readonly number[] = [131];
 
-/**
- * The face the renderer draws Qur'anic text in. The family name is part of the
- * recipe's font pin, so a change here is a recipe-visible change.
- */
-export const UTHMANI_FONT_FAMILY = 'KFGQPC HAFS Uthmanic Script';
-
-/** The shipped font file whose bytes the font pin's digest covers. */
-export const UTHMANI_FONT_FILE = 'KFGQPC-Uthmanic-HAFS.otf';
+export { UTHMANI_FONT_FAMILY, UTHMANI_FONT_FILE } from './fonts';
 
 /**
  * Fields a recipe may not carry, and why.

@@ -63,20 +63,7 @@ export { CURRENT_SCHEMA_VERSION, migrateProject } from './migrations';
 export type { MigrationResult } from './migrations';
 export { parseProject, projectSchema, styleRuleSchema } from './validate';
 export type { ParseResult, ValidationIssue } from './validate';
-export {
-  CANONICAL_TEXT_SOURCE,
-  FORBIDDEN_FIELDS,
-  RECIPE_EXTENSION,
-  RECIPE_KIND,
-  RECIPE_VERSION,
-  SUPPORTED_TRANSLATION_IDS,
-  UTHMANI_FONT_FAMILY,
-  UTHMANI_FONT_FILE,
-  canonicalJson,
-  parseRecipe,
-  recipeSchema,
-} from './recipe';
-export type { Recipe, RecipeParseResult } from './recipe';
+export { UTHMANI_FONT_FAMILY, UTHMANI_FONT_FILE } from './fonts';
 export {
   DEFAULT_HISTORY_LIMIT,
   COALESCE_WINDOW_MS,

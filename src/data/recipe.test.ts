@@ -1,12 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  canonicalJson,
-  parseRecipe,
-  type CaptionTimeline,
-  type VerseTimelineEntry,
-} from '@qvg/core';
+import type { CaptionTimeline, VerseTimelineEntry } from '@qvg/core';
+import { canonicalJson, parseRecipe } from '@qvg/core/recipe';
 import {
   fontPinFor,
   parseRecipeText,
