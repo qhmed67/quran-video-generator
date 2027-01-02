@@ -1,0 +1,14 @@
+{
+  "name": "@qvg/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Electron shell around the built studio: a window, a save dialog, a secret seam, and a headless recipe CLI.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "cli": "electron . --recipe"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3"
+  }
+}

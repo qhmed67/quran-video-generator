@@ -42,7 +42,10 @@
     "timing:verify-audio": "node --experimental-strip-types tools/timing/resolve-audio.ts --verify-bundled --surah 36 --check-duration",
     "layout:contact-sheet": "node tests/contact-sheet.mjs",
     "test:catalog-live": "node tests/catalog-live.mjs",
-    "test:export-container": "node tests/export-container.mjs"
+    "test:export-container": "node tests/export-container.mjs",
+    "desktop:build": "npm run build:static",
+    "desktop:start": "electron apps/desktop",
+    "desktop:cli": "electron apps/desktop --recipe"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.8",
