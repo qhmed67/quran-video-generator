@@ -507,6 +507,27 @@ await withGate(
     await scrollRange(33, 37);
     await page.waitForTimeout(300);
     await page.screenshot({ path: '/downloads/mushaf-desktop-1440.png' });
+
+    // A partial chapter must not rewrite the header: the count is the shipped
+    // table's, not the response's.
+    await page.route('**/api/proxy**', (route) =>
+      route.fulfill(json({ verses: fixture.verses.slice(0, 5) })),
+    );
+    const surahField = page.locator('.rail--source input[type="number"]').first();
+    await surahField.fill('35');
+    await page.waitForTimeout(500);
+    await surahField.fill('36');
+    await page.waitForSelector('.mushaf__ayah', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const partial = await page.evaluate(() => ({
+      meta: document.querySelector('.mushaf__meta')?.textContent ?? '',
+      rendered: document.querySelectorAll('.mushaf__ayah').length,
+    }));
+    check(
+      'a partial chapter does not rewrite the header count',
+      partial.meta.includes('83 ayat') && partial.rendered === 5,
+      JSON.stringify(partial),
+    );
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(400);
     await page.screenshot({ path: '/downloads/mushaf-phone-390.png' });

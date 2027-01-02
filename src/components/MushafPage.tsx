@@ -245,7 +245,9 @@ export function MushafPage({
   const juz = juzOf(surah, from);
   const metaLine = [
     meta ? (meta.place === 'makkah' ? 'Meccan' : 'Medinan') : null,
-    `${count > 0 ? count : (meta?.verses ?? 0)} ayat`,
+    // The shipped table is the reference, not however many verses came back:
+    // a truncated chapter must not rewrite the header.
+    `${meta?.verses ?? count} ayat`,
     juz ? `Juz ${juz}` : null,
   ]
     .filter(Boolean)
