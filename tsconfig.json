@@ -18,10 +18,7 @@
     "paths": {
       "@qvg/core": ["./packages/core/src/index.ts"],
       "@qvg/platform": ["./packages/platform/src/index.ts"],
-      "@qvg/platform/web": ["./packages/platform/src/adapters/web/index.ts"],
-      "@qvg/render": ["./packages/render/src/index.ts"],
-      "@qvg/data": ["./packages/data/src/index.ts"],
-      "@qvg/ui": ["./packages/ui/src/index.ts"]
+      "@qvg/platform/web": ["./packages/platform/src/adapters/web/index.ts"]
     }
   },
   "include": ["src", "packages", "api", "tests", "tools", "vite.config.ts", "vitest.config.ts"]

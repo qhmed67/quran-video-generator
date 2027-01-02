@@ -33,6 +33,17 @@ npm run timing:verify-audio   # bundled reciters: HTTP 200 and duration match
 The golden shots and the gate need Chromium: `npx playwright install --with-deps
 chromium`. The audio check needs `ffmpeg` and `ffprobe` on the path.
 
+Two scripts are deliberately **not** in CI, and their absence is a decision
+rather than an oversight:
+
+- `npm run test:catalog-live` talks to the live Quran Foundation API, so it needs
+  credentials, a network and a live service; a red run would say nothing about
+  the commit. Run it before a release, by hand.
+- `npm run test:export-container` drives a real WebCodecs encode and mux, which
+  is minutes of CPU and needs a browser with the codecs. Too slow and too
+  machine-dependent for every push; run it when touching `src/export/` or the
+  muxer, and before a release.
+
 ## Data pipeline
 
 The bundled timings live in `public/data/reciters/`: an `index.json` listing the

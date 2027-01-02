@@ -12,11 +12,12 @@ written by hand, and the shell itself is not built yet. Per-phase status is in
 
 ## Stack
 
-- Vite + React + TypeScript SPA. The shared engine lives in two of the five
-  workspace packages: `@qvg/core` (timeline, time units, project model, styles,
-  history, migrations, validation) and `@qvg/platform` (port interfaces + web
-  adapters). `packages/data`, `packages/render` and `packages/ui` are stubs with
-  no sources yet
+- Vite + React + TypeScript SPA. The shared engine lives in two workspace
+  packages: `@qvg/core` (timeline, time units, project model, styles, history,
+  migrations, validation) and `@qvg/platform` (port interfaces + web adapters).
+  The SPA itself is still `src/`; splitting `src/render` and `src/data` into
+  packages is open work, and the empty stubs that used to sit there were removed
+  rather than left pointing at a target that did not exist
 - Export: WebCodecs `VideoEncoder`/`AudioEncoder` muxed by `mp4-muxer` (H.264/AAC
   MP4) or `webm-muxer` (VP9/AV1 + Opus WebM) in `src/export/webcodecs.ts`. No
   MediaRecorder, no ffmpeg.wasm; the export runs entirely in the page
