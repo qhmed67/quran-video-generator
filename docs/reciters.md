@@ -3,30 +3,56 @@
 Phase 3 (data-only replacement): the app ships word timing only where it
 already exists as data or comes from an API. No local model is run, no
 alignment is estimated. A reciter with no word-level source is marked
-**"no word timing"** — never given an estimated timeline.
+**"no word timing"**, never given an estimated timeline.
 
-## Sources shipped (2026-12-30)
+## Sources shipped (2026-12-30; word timing withdrawn 2026-12-31)
 
-| Reciter | Slug | Source | Licence | Fetch date | Ingest |
+Twelve reciters are bundled: `public/data/reciters/index.json`, plus one directory per
+reciter holding a `manifest.json` and 114 chapter files. **Exactly one of them ships word
+timing.** The other eleven ship `wordTiming.kind: "none"` with `granularity:
+"no-word-timing"` and render ayah-level captions in the app.
+
+| Reciter | Slug | Source | Licence | Fetch date | Word timing served |
 |---|---|---|---|---|---|
-| Muhammad Al-Luhaidan | `muhammad-al-luhaidan` | its3li/quran-word-timings (CC0 dedication, upstream forced alignment) | CC0-1.0 | 2026-12-30 | `npm run timing:ingest` |
-| Abdul Basit (Mujawwad) | `abdul-basit-mujawwad` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Abdul Basit (Murattal) | `abdul-basit-murattal` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Abu Bakr al-Shaatri | `abu-bakr-al-shaatri` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Mishary Rashid al-Afasy | `alafasy` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Hani ar-Rifai | `hani-ar-rifai` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Mahmoud Khalil Al-Husary | `husary` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Mahmoud Khalil Al-Husary (Muallim) | `husary-muallim` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Muhammad Siddiq al-Minshawi (Mujawwad) | `minshawy-mujawwad` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Muhammad Siddiq al-Minshawi (Murattal) | `minshawy-murattal` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Mohammad al-Tablaway | `mohammad-al-tablaway` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
-| Sa`ud ash-Shuraym | `saood-ash-shuraym` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `tools/timing/ingest-quran-align.ts` |
+| Muhammad Al-Luhaidan | `muhammad-al-luhaidan` | its3li/quran-word-timings (CC0 dedication, upstream forced alignment) | CC0-1.0 | 2026-12-30 | **`word` / `measured`** |
+| Abdul Basit (Mujawwad) | `abdul-basit-mujawwad` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, derivation withdrawn 2026-12-31 |
+| Abdul Basit (Murattal) | `abdul-basit-murattal` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, derivation reverted (waveform check failed) |
+| Abu Bakr al-Shaatri | `abu-bakr-al-shaatri` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Mishary Rashid al-Afasy | `alafasy` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Hani ar-Rifai | `hani-ar-rifai` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Mahmoud Khalil Al-Husary | `husary` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Mahmoud Khalil Al-Husary (Muallim) | `husary-muallim` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Muhammad Siddiq al-Minshawi (Mujawwad) | `minshawy-mujawwad` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Muhammad Siddiq al-Minshawi (Murattal) | `minshawy-murattal` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Mohammad al-Tablaway | `mohammad-al-tablaway` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+| Sa`ud ash-Shuraym | `saood-ash-shuraym` | quran-align, release-2016-11-24 | CC-BY-4.0 | 2026-12-30 | `no-word-timing` / `none`, withdrawn 2026-12-31 |
+
+Measured at `8668b07`: `muhammad-al-luhaidan` has 114 chapter files with
+`granularity: "word"`; each of the other eleven has 0 and 114 with
+`granularity: "no-word-timing"`.
+
+### Why the eleven are no longer word-level
+
+Their timing was never measured against their own recording. It was derived: quran-align
+word spans scaled into the `mp3quran` `ayat_timing` windows. That derivation was scored
+against Luhaidan's CC0 ground truth and missed the M3 bars on every surah tested:
+208.5 ms mean / 445 ms p95 on surah 36 (725 words, 92 above 400 ms), 271.0 / 799 on surah
+112, 314.3 / 1203 on surah 1. On 2026-12-31 the derived timings were withdrawn: the
+reciters stay available with ayah-level captions, the raw segments stay on disk, and
+nothing derived is served as word timing. `abdul-basit-murattal` took a different route: its
+derivation was reverted after a waveform check showed ayah-initial onsets off by
++961, −1154, +1174, +799 and −1013 ms.
+
+`docs/timing.md` carries the same state in its per-reciter table (the "Word timing
+served" column, `no-word-timing` rows marked "withdrawn 2026-12-31"). The two documents
+must not disagree again: the manifests under `public/data/reciters/*/manifest.json` are
+the source of truth, and a doc change that contradicts them is a bug.
 
 Every shipped chapter file records source, licence and fetch date in its
 `license` block (`id`, `attribution`, `source`, `retrievedAt`). The
 quran-align zip SHA-256 is verified at ingest
 (`5eeb045d8a7895208c94d2d7ec243567f8f550728835411527c4ffa1e789c9b7`).
-Attribution required: CC-BY-4.0, Collin Fair — see each file's
+Attribution required: CC-BY-4.0, Collin Fair, see each file's
 `license.attribution`.
 
 ### QF API reciters (live, not bundled)
@@ -35,7 +61,7 @@ Attribution required: CC-BY-4.0, Collin Fair — see each file's
 segments for the reciters in the live catalog. Probed 2026-12-30: all 14
 catalog reciters returned word segments for chapters 1 and 36 (e.g.
 reciter 97: 83/83 ayahs with segments). Their licence/attribution is
-**UNKNOWN** — not stated in the API responses measured — so nothing is
+**UNKNOWN**, not stated in the API responses measured, so nothing is
 redistributed; the audio and segments are streamed at runtime only. QF
 reciters whose chapter comes back with no timestamps or no word segments
 are marked "no word timing" by the resolver from the actual fetch
