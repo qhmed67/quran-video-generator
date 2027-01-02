@@ -22,6 +22,8 @@
 LGPL-3.0 requires: the licence text (copied), a notice that the app uses the
 library and which version, and a way to relink a modified library — for a static
 build that means offering the corresponding source and the object files, or the
-written offer. In practice the package must carry `LICENSE.txt`, this README,
-and a `SOURCE-OFFER.txt` naming the exact ffmpeg version and where its source
-can be obtained (ffmpeg.org plus the BtbN build scripts). That is not done yet.
+written offer. In practice the package carries `LICENSE.txt`, this README, and
+`SOURCE-OFFER.txt`, which names the exact ffmpeg version, where its source is
+available, and how to request the source and the relinkable object files. All
+four files travel together in the package's `resources/ffmpeg` directory, which
+is a copy of this one.

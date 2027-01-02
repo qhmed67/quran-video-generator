@@ -124,14 +124,10 @@ merges stderr into stdout and would hide the distinction.
 
 ## 6. The MP4 with AAC, muxed by the app itself
 
-`ffmpeg` on this machine takes that export to the file the platforms want:
-
-```
-ffmpeg -i out.webm -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
-       -c:a aac -b:a 128k out-h264.mp4           # 10.8 s for a 22.7 s clip
-ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
-ffmpeg -i out-h264.mp4 -f null -   # zero decode errors
-```
+Before the encoder was bundled, the same step was proven by hand with the
+system `ffmpeg` (libx264, CRF 20): 10.8 s for the 22.7 s clip, 1,428,570 B,
+h264 High + aac LC, zero decode errors. That run is why the step was worth
+building; it is not what ships, and the block below replaces it.
 
 **Wired into the shell (MEASURED).** `--out <name>.mp4` writes the export to a
 temporary `.webm` and hands it to the bundled encoder in the main process. The
@@ -142,11 +138,17 @@ command, no human:
 ```
 electron apps/desktop --recipe recipe.json --out final.mp4
 {"ok":true,"applied":{"ok":true,"seconds":22.7},"container":"webm","hasAudio":true}
-{"ok":true,"state":"completed","mp4":{"ok":true,"file":"final.mp4","bytes":1428570}}
-52.6 s wall clock (26.7 s export + 25.9 s convert)
-ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
+{"ok":true,"state":"completed","mp4":{"ok":true,"file":"final.mp4","bytes":2662056,
+ "encoder":".../vendor/ffmpeg/linux-x64/ffmpeg"}}
+48.4 s wall clock, with the shipped encoder and no ffmpeg on PATH
+ffprobe: h264 (Constrained Baseline) 1080x1920 + aac (LC) 48 kHz stereo, 22.7195 s, 2,662,056 B
 ffmpeg -i final.mp4 -f null -   # zero decode errors
 ```
+
+The earlier version of this block showed a `libx264` run (1,428,570 B, h264 High).
+That was the developer-machine fallback, not what the product ships; the numbers
+above are the shipped encoder's, and they are larger because OpenH264 at 8 Mbit/s
+is not CRF-20 x264.
 
 ### The bundled encoder (MEASURED 2027-01-02)
 
@@ -168,11 +170,16 @@ ffmpeg -i final.mp4 -f null -   # zero decode errors
   royalty-free patent grant from Cisco covers the binaries Cisco distributes, not
   a third-party rebuild of libopenh264. A commercial distribution should use
   Cisco's own OpenH264 binary or a platform H.264 encoder. Recorded, not resolved.
-- **Obligations that ship with it:** the LGPL text (copied next to the binary and
-  into the package), a notice naming the library and version, and a route to
-  relink — for a static build, the corresponding source plus the object files, or
-  a written offer. `vendor/ffmpeg/README.md` records this; a `SOURCE-OFFER.txt`
-  is **not** written yet, so the package is not yet licence-complete.
+- **Obligations, and they are met by the package:** the LGPL text, a notice
+  naming the library and version, and a route to relink. For a static build the
+  relink route is a **written offer** (`vendor/ffmpeg/SOURCE-OFFER.txt`, issued
+  2027-01-02): it names the exact version (`n9.1-71-g6642cd76fc`), the archive and
+  its sha256, where the corresponding source is available (ffmpeg git at that
+  commit, ffmpeg.org releases, the BtbN build scripts that pin the third-party
+  libraries), and how to request the source and the relinkable object files,
+  valid for three years. The package's `resources/ffmpeg/` therefore carries four
+  files: `ffmpeg`, `LICENSE.txt`, `SOURCE-OFFER.txt`, `README.md`. What a
+  recipient actually receives is listed in §7.
 - **Not in git:** the binary is fetched per platform
   (`vendor/ffmpeg/<platform>-<arch>/`, gitignored). Only `linux-x64` is pinned;
   Windows and macOS builds are not fetched or measured.
@@ -212,15 +219,39 @@ not built and is no longer on the path.
 ## 7. Packaging for Linux (MEASURED)
 
 ```
-mkdir /tmp/appdir && cp main.cjs package.json /tmp/appdir/ && cp -r ../../dist-static /tmp/appdir/
-electron-packager /tmp/appdir "Quran Video Generator" --platform=linux --arch=x64 \
-  --out=/tmp/pkg --electron-version=45.8.3 --prune=false     # 2 s
+npm run build:static                                   # dist-static/
+node apps/desktop/scripts/fetch-ffmpeg.mjs             # vendor/ffmpeg/<platform>-<arch>/ffmpeg
+node apps/desktop/scripts/package-linux.mjs            # 2.3 s -> /tmp/qvg-package
 ```
 
+The script stages the app (main.cjs, package.json, dist-static) and the encoder
+directory (binary, LICENSE.txt, SOURCE-OFFER.txt, README.md), then passes the
+encoder as `--extra-resource`, so it lands at `<resources>/ffmpeg` — exactly
+where `ffmpegPath()` looks first. Building the package without that step is the
+failure the encoder exists to prevent: `ffmpegPath()` would fall through to
+PATH.
+
 - Artifact: an **unpacked Linux x64 app directory**, `Quran Video Generator-linux-x64`,
-  **306 MB** (273 MB Electron runtime + 36 MB app, of which 34 MB is the timing
-  data). Not an AppImage, .deb or tar: those need `electron-builder` and a
-  network fetch of its tooling, which was not run.
+  **446 MB, weighed**: `resources/app.asar` 33 MB (the studio, 34 MB of it the
+  bundled timings before compression), `resources/ffmpeg` 141 MB (the encoder and
+  its three licence files), and the rest the Electron runtime (its binary alone
+  is 235,568,456 B, plus 7.8 MB of locales and the paks). Not an AppImage, .deb
+  or tar: those need `electron-builder` and a network fetch of its tooling, not
+  run.
+- **What a recipient gets**: the app directory above, including
+  `resources/ffmpeg/` with `ffmpeg` (146,788,016 B), `LICENSE.txt` (7,651 B,
+  LGPL-3.0), `SOURCE-OFFER.txt` (2,812 B) and `README.md`; plus Electron's own
+  `LICENSE` and `LICENSES.chromium.html` at the app root.
+- **Licence-complete for the bundled encoder**: the package carries the LGPL
+  text, a notice naming the library and version, and a written offer of source
+  and relinkable object files, all inside `resources/ffmpeg`. Electron's own
+  licences travel at the app root, as they did before.
+- **Proven end to end (MEASURED)**, from the documented commands: the packaged
+  binary run with a fake `ffmpeg` on PATH (a script that writes a marker and
+  exits 1) produced a real MP4 and reported
+  `"encoder":"/tmp/qvg-package/Quran Video Generator-linux-x64/resources/ffmpeg/ffmpeg"`;
+  the marker file was absent, so the PATH binary was never called. ffprobe:
+  h264 (Constrained Baseline) + aac (LC), 22.7195 s, 2,662,056 B, exit 0.
 - **It launches and works**: the packaged binary, run headlessly with
   `--recipe recipe.json --out out.mp4`, produced the same 22.719 s MP4 with
   h264 + aac in 39.6 s. So the artifact is real, not just a directory.
@@ -232,13 +263,15 @@ electron-packager /tmp/appdir "Quran Video Generator" --platform=linux --arch=x6
 
 ## 8. What is not proven yet
 
-Signing, auto-update, Windows/macOS builds, hardware-accelerated encoding. No
-AppImage/.deb was produced. The GUI dialog itself was not clicked by a machine:
+Signing, auto-update, Windows/macOS builds, and hardware-accelerated encoding.
+No AppImage/.deb was produced. The encoder is fetched and pinned for linux-x64
+only; other platforms have no pinned build yet. The GUI dialog itself was not clicked by a machine:
 the windowed route was driven with `QVG_SAVE_PATH` standing in for the dialog's
 return value, and everything after that point — the same mux, the same save
-path, the same reveal — is the shipped code. The packaged artifact predates the
-encoder, so its 306 MB does **not** include the 140 MB binary; a package with the
-encoder is ~446 MB by arithmetic, not weighed.
+path, the same reveal — is the shipped code. (The env var is `QVG_SAVE_PATH`
+throughout: code lines 310, 313 and 362 of `main.cjs`, and this document.) The
+package weighed for §7 includes the encoder (446 MB); the earlier 306 MB was the
+package without it.
 
 **Correction (2027-01-02, after review).** An earlier draft of this section
 said packaging was not done and no artifact was produced. That sentence was

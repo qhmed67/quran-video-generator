@@ -1,0 +1,64 @@
+WRITTEN OFFER OF CORRESPONDING SOURCE
+Quran Video Generator, desktop app, bundled encoder
+Issued: 2027-01-02
+
+This offer is made under section 6 of the GNU Lesser General Public License,
+version 3 (LGPL-3.0), for the ffmpeg binary that this application ships and
+runs as a separate process.
+
+1. THE LIBRARY SHIPPED
+
+   Library:  FFmpeg
+   Version:  n9.1-71-g6642cd76fc (reported by `ffmpeg -version` as
+             "ffmpeg version n9.1-71-g6642cd76fc-20270102")
+   Binary:   ffmpeg, 146,788,016 bytes, static build for linux-x64
+   Build:    BtbN/FFmpeg-Builds, asset
+             ffmpeg-n9.1-latest-linux64-lgpl-9.1.tar.xz
+             sha256 36d1d5d9ae4e03b602266619052f858d642e603da2eb24f46c1a5e9f10d35a99
+   Licence:  GNU Lesser General Public License, version 3 or later
+             (build configuration carries --enable-version3, and carries
+             --disable-libx264, --disable-libx265, no --enable-gpl)
+
+2. THE OFFER
+
+   For a period of three years from the date this offer is issued, anyone who
+   receives this application may obtain from the issuer, for no more than the
+   cost of physically performing the distribution:
+
+   (a) the complete corresponding source code of the FFmpeg version named
+       above, including the build configuration and the build scripts that
+       produced the shipped binary, and the source of every library statically
+       linked into it; and
+
+   (b) the object files and build scripts needed to relink the application
+       with a modified version of the library, as section 6 of the LGPL
+       requires for a statically linked work.
+
+3. WHERE THE SOURCE IS AVAILABLE NOW
+
+   FFmpeg source, at the exact commit named above:
+     https://git.ffmpeg.org/ffmpeg.git        (commit 6642cd76fc)
+     https://ffmpeg.org/releases/             (release tarballs)
+
+   The build scripts and the pinned versions of the third-party libraries that
+   were compiled into the binary:
+     https://github.com/BtbN/FFmpeg-Builds
+
+   The complete build configuration is reproducible from the shipped binary
+   itself: run `ffmpeg -version` and read the `configuration:` line. It is also
+   recorded in this application's docs/desktop.md, section 6.
+
+4. HOW TO REQUEST THE SOURCE OR THE OBJECT FILES
+
+   Open an issue at
+     https://github.com/qhmed67/quran-video-generator/issues
+   stating which of (a) or (b) above you want. Requests are answered by
+   providing a download location for the requested material.
+
+5. WHAT ACCOMPANIES THIS OFFER IN THE PACKAGE
+
+   next to the encoder binary, in the package's resources/ffmpeg directory:
+     ffmpeg            the LGPL build named above
+     LICENSE.txt       the GNU Lesser General Public License, version 3
+     SOURCE-OFFER.txt  this document
+     README.md         what the encoder is, how it is built, and its licence
