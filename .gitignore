@@ -16,7 +16,20 @@ node_modules
 dist
 dist-ssr
 dist-static
+dist-mobile
 *.local
+
+# Capacitor / Android build output and machine-local SDK paths
+apps/mobile/android/.gradle/
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/local.properties
+apps/mobile/android/.idea/
+apps/mobile/android/app/src/main/assets/public/
+apps/mobile/android/app/src/main/assets/capacitor.config.json
+apps/mobile/android/app/src/main/assets/capacitor.plugins.json
+*.keystore
+*.jks
 
 # Export test artifacts
 tests/export-loop-results
@@ -41,6 +54,8 @@ tests/export-loop-results
 !.env.example
 # The static build's flags are part of the deploy, not a local secret
 !.env.static
+# The mobile build's flags are part of the shell, not a local secret
+!.env.mobile
 
 # Agent / planning files — intentionally not versioned
 AGENTS.md

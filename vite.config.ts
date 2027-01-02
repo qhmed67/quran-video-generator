@@ -1,10 +1,31 @@
 import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Native adapters for the Capacitor shell. Resolved only in `--mode mobile`;
+ * see `packages/platform/src/native/compat.ts` for what the swap does.
+ */
+const NATIVE_ADAPTERS = path.resolve(here, 'packages/platform/src/native/compat.ts');
+
+/**
+ * Web app manifest and icon set: `apps/pwa/` is emitted at these paths so the
+ * same static build installs as a PWA. Kept out of `public/` because those
+ * files are per-target (the manifest's URLs are relative to the build).
+ */
+const PWA_DIR = path.resolve(here, 'apps/pwa');
+const PWA_FILES = [
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+];
 
 /**
  * Workspace packages are consumed as TypeScript source (no per-package build
@@ -164,17 +185,98 @@ function devProxy(env: Record<string, string>): Plugin {
   };
 }
 
+/**
+ * Serves and emits the PWA manifest + icons, and points the page at them.
+ *
+ * The links are injected rather than written into `index.html` so the hrefs
+ * follow `base`: `VITE_BASE=./` (the static build) has to stay relative, and
+ * a Capacitor WebView serves from its own origin.
+ */
+function pwaAssets(): Plugin {
+  let base = '/';
+  return {
+    name: 'qvg-pwa-assets',
+    configResolved(config) {
+      base = config.base;
+    },
+    configureServer(server) {
+      // Dev server: the files live outside `public/`, so serve them here.
+      server.middlewares.use((req, res, next) => {
+        const url = (req.url ?? '').split('?')[0] ?? '';
+        const name = url.startsWith('/') ? url.slice(1) : url;
+        if (!PWA_FILES.includes(name)) {
+          next();
+          return;
+        }
+        try {
+          const body = readFileSync(path.join(PWA_DIR, name));
+          res.setHeader(
+            'Content-Type',
+            name.endsWith('.webmanifest') ? 'application/manifest+json' : 'image/png',
+          );
+          res.setHeader('Cache-Control', 'no-cache');
+          res.end(body);
+        } catch {
+          next();
+        }
+      });
+    },
+    generateBundle() {
+      for (const name of PWA_FILES) {
+        this.emitFile({
+          type: 'asset',
+          fileName: name,
+          source: readFileSync(path.join(PWA_DIR, name)),
+        });
+      }
+    },
+    transformIndexHtml() {
+      const prefix = base.endsWith('/') ? base : `${base}/`;
+      return [
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#171c1a' }, injectTo: 'head' },
+        {
+          tag: 'link',
+          attrs: { rel: 'manifest', href: `${prefix}manifest.webmanifest` },
+          injectTo: 'head',
+        },
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'apple-touch-icon',
+            sizes: '180x180',
+            href: `${prefix}icons/apple-touch-icon.png`,
+          },
+          injectTo: 'head',
+        },
+      ];
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const mobile = mode === 'mobile';
   return {
     // Static hosts that serve the app from a subpath (Cloudflare Pages project
     // URLs) need every asset URL to be relative. `VITE_BASE=./ npm run build`
     // produces that build; the default stays '/' so the dev server, the golden
     // shots and the gate are unchanged.
     base: env.VITE_BASE || '/',
-    plugins: [react(), devProxy(env)],
+    plugins: [react(), devProxy(env), pwaAssets()],
     resolve: {
-      alias: packageAliases,
+      alias: mobile
+        ? [
+            // The Capacitor shell runs the same SPA on the native adapters:
+            // app-directory storage and the OS share sheet instead of
+            // localStorage and a download anchor.
+            { find: '@qvg/platform/web', replacement: NATIVE_ADAPTERS },
+            {
+              find: '@qvg/platform/native',
+              replacement: path.resolve(here, 'packages/platform/src/native/index.ts'),
+            },
+            ...packageAliases,
+          ]
+        : packageAliases,
     },
     server: {
       headers: {
