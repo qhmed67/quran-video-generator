@@ -200,8 +200,26 @@ function toMp4(source, target) {
   const ffmpeg = process.env.QVG_FFMPEG || 'ffmpeg';
   const run = spawnSync(
     ffmpeg,
-    ['-v', 'error', '-y', '-i', source, '-c:v', 'libx264', '-preset', 'veryfast',
-     '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', target],
+    [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      source,
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '20',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      target,
+    ],
     { encoding: 'utf8' },
   );
   if (run.error) return { ok: false, error: String(run.error.message) };
@@ -284,13 +302,22 @@ app.whenReady().then(async () => {
           mp4: { ok: muxed.ok, file: target, bytes: muxed.bytes, error: muxed.error },
         };
         if (muxed.ok) {
-          try { fs.unlinkSync(written); } catch {}
+          try {
+            fs.unlinkSync(written);
+          } catch {}
         }
       }
       if (headless) {
+        // Exit on what was asked for, not on what happened to land: a caller
+        // that requested an .mp4 must never read 0 when only the .webm exists.
+        const produced = result.ok && (!result.mp4 || result.mp4.ok);
+        if (!produced && result.mp4 && result.mp4.error) {
+          process.stderr.write(`mux failed: ${result.mp4.error}\n`);
+        }
+        result.ok = produced;
         process.stdout.write(JSON.stringify(result) + '\n');
         server.close();
-        app.exit(result.ok ? 0 : 1);
+        app.exit(produced ? 0 : 1);
       } else if (state === 'completed') {
         shell.showItemInFolder(target);
       }
@@ -337,9 +364,12 @@ app.whenReady().then(async () => {
       if (dumped && dumped.ok) break;
       await sleep(1000);
     }
-    if (!dumped || !dumped.ok) return fail('exportRecipe refused', { issues: dumped && dumped.issues });
+    if (!dumped || !dumped.ok)
+      return fail('exportRecipe refused', { issues: dumped && dumped.issues });
     fs.writeFileSync(args.dump, dumped.json);
-    process.stdout.write(JSON.stringify({ ok: true, dump: args.dump, bytes: dumped.json.length }) + '\n');
+    process.stdout.write(
+      JSON.stringify({ ok: true, dump: args.dump, bytes: dumped.json.length }) + '\n',
+    );
     server.close();
     return app.exit(0);
   }
@@ -348,12 +378,20 @@ app.whenReady().then(async () => {
   const applied = await win.webContents.executeJavaScript(
     `window.qvg.applyRecipe(${JSON.stringify(recipeText)})`,
   );
-  if (!applied || !applied.ok) return fail('recipe rejected', { issues: applied && applied.issues });
+  if (!applied || !applied.ok)
+    return fail('recipe rejected', { issues: applied && applied.issues });
 
   const exported = await win.webContents.executeJavaScript('window.qvg.exportVideo()');
   if (!exported || !exported.ok) return fail('export failed', { export: exported });
 
-  process.stdout.write(JSON.stringify({ ok: true, applied, container: exported.container, hasAudio: exported.hasAudio }) + '\n');
+  process.stdout.write(
+    JSON.stringify({
+      ok: true,
+      applied,
+      container: exported.container,
+      hasAudio: exported.hasAudio,
+    }) + '\n',
+  );
   // The download event writes the file and exits; nothing else to do here.
 });
 

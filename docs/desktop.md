@@ -107,6 +107,21 @@ is **webm**, as §2 predicts: the recipe pins `container: "mp4"`, and the app
 refuses to substitute, so the CLI run used the documented `"any"` escape hatch
 and reported what it actually wrote.
 
+### Exit status is about the file that was asked for (MEASURED)
+
+A caller that requests `.mp4` and gets a `.webm` has not succeeded, so the CLI
+exits on the requested container, not on the download:
+
+- success: `--out ok.mp4` → exit **0**, `ok.mp4` 1,428,570 B, and the
+  intermediate `ok.mp4.src.webm` is removed.
+- failure: `QVG_FFMPEG=/nonexistent/ffmpeg --out bad2.mp4` → exit **1**,
+  stderr carries `mux failed: spawnSync /nonexistent/ffmpeg ENOENT`, the
+  stdout JSON has `"ok":false` and `mp4.ok:false`, and the webm is left at
+  `bad2.mp4.src.webm` (nothing is deleted on failure). No `.mp4` is created.
+
+Both were run with the streams separated (`2>bad2.err`), because `xvfb-run`
+merges stderr into stdout and would hide the distinction.
+
 ## 6. The MP4 with AAC, demonstrated outside the app
 
 `ffmpeg` on this machine takes that export to the file the platforms want:
@@ -195,6 +210,10 @@ the GUI save dialog (the code path exists; every run here was headless with
 still open (§6): today the CLI uses `ffmpeg` from `PATH`, so a user without
 ffmpeg gets the webm and a clear error rather than an MP4.
 
-**Not done:** packaging (no artifact was produced; `electron-builder` /
-`@electron/packager` were not run), signing, auto-update, Windows/macOS builds,
-and the catalog-fetch failure that leaves the reciter list empty in the shell.
+**Correction (2027-01-02, after review).** An earlier draft of this section
+said packaging was not done and no artifact was produced. That sentence was
+stale: §7 is the truth, and it was reproduced at review time — the packaged
+directory existed (`ls -la`, `du -sh` 306M), the packaged binary ran headlessly
+and wrote an MP4 whose sha256 (`76080182…4b3fc8`) matched the earlier run byte
+for byte. The stale paragraph is replaced by this note rather than deleted
+silently, so the record shows what was claimed and when it was corrected.
