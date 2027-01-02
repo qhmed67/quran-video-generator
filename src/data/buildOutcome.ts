@@ -15,11 +15,24 @@ export function buildSucceeded(timeline: CaptionTimeline, notice: string | null)
 }
 
 /**
- * A build that failed must not leave the previous selection's timeline on
- * screen. The badge, the duration and the transport all read it, so keeping
- * it shows the previous reciter's timing — and plays that reciter's audio —
- * as if it were the selection that just failed.
+ * A build that failed. What happens to the timeline already on screen depends
+ * on whose selection it is:
+ *
+ * - same selection: the timeline on screen is this selection's own timing, so
+ *   it stays and only the error is added. A transient fetch failure must not
+ *   blank a frame that is still telling the truth.
+ * - different selection: the timeline belongs to the reciter or range the user
+ *   has left. The badge, the duration and the transport all read it, so
+ *   keeping it would show the previous reciter's timing — and play that
+ *   reciter's audio — under the new selection's label. It goes.
  */
-export function buildFailed(_previous: BuildOutcome, message: string): BuildOutcome {
+export function buildFailed(
+  previous: BuildOutcome,
+  message: string,
+  options: { sameSelection: boolean },
+): BuildOutcome {
+  if (options.sameSelection && previous.timeline) {
+    return { timeline: previous.timeline, notice: previous.notice, error: message };
+  }
   return { timeline: null, notice: null, error: message };
 }
