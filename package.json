@@ -11,6 +11,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:static": "tsc --noEmit && vite build --mode static --outDir dist-static --emptyOutDir",
+    "build:mobile": "tsc --noEmit && vite build --mode mobile --outDir dist-mobile --emptyOutDir",
+    "typecheck:mobile": "tsc -p apps/mobile --noEmit",
+    "mobile:sync": "npm run build:mobile && cd apps/mobile && cap sync android",
+    "mobile:apk": "cd apps/mobile/android && ./gradlew assembleDebug",
+    "mobile:open": "cd apps/mobile && cap open android",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
@@ -31,6 +36,11 @@
     "test:export-container": "node tests/export-container.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/share": "^8.0.4",
+    "@capacitor/status-bar": "^8.0.6",
     "mp4-muxer": "^5.2.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -38,6 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
