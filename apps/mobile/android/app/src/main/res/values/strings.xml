@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Quranic Video</string>
+    <string name="title_activity_main">Quranic Video</string>
+    <string name="package_name">com.qhmed67.quranicvideo</string>
+    <string name="custom_url_scheme">com.qhmed67.quranicvideo</string>
+</resources>

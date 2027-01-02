@@ -1,8 +1,10 @@
 # Quranic Video Generator — Technical Architecture
 
-> **Status:** Reference document for the shipped web app. Plan phases 1–4 are done and
-> 5–7 are not started (`docs/plan-mobile.md`); the mobile route is the Capacitor shell
-> recorded in `docs/adr/ADR-001-mobile-strategy-capacitor.md`.
+> **Status:** Reference document for the shipped web app. Plan phases 1–4 are done, phase 6
+> exists as an Android Capacitor shell whose APK has never been run on a device, and phases
+> 5 and 7 are not started (`docs/plan-mobile.md`); the mobile route is the Capacitor shell
+> recorded in `docs/adr/ADR-001-mobile-strategy-capacitor.md` and
+> `docs/adr/ADR-003-mobile-shell.md`.
 > **Stack:** Vite + React + TypeScript SPA · `@qvg/core` + `@qvg/platform` workspace
 > packages · WebCodecs export (`mp4-muxer` / `webm-muxer`) · Vercel (static SPA + two
 > serverless functions), or any static host via `npm run build:static`.
@@ -528,11 +530,16 @@ The Kotlin/Android migration this section used to describe is superseded by
 around this same SPA, so the renderer, timeline, styles and interaction keep exactly one
 implementation.
 
-**Status: not built.** Plan phases 5 (native export plugin), 6 (the shells) and 7 (release
-readiness) are not started: there is no `apps/` directory, no `capacitor.config.*`, no
-Capacitor dependency in `package.json`, and no native plugin source in the tree.
+**Status: partly built, Android only.** Phase 6 exists as a Capacitor shell:
+`apps/mobile/capacitor.config.ts`, the generated `apps/mobile/android/` project, Capacitor as
+a dependency of `apps/mobile/package.json`, and native adapters in
+`packages/platform/src/native/` behind the existing ports. A debug APK builds
+(`./gradlew assembleDebug`) but has never been installed or run, so the phase gate is open.
+Phase 5 (the native export plugin) and Phase 7 (release readiness) are not started: the app
+still exports through `src/export/webcodecs.ts`, and there is no iOS project. See
+`docs/adr/ADR-003-mobile-shell.md`.
 
-| Layer | Web (shipped) | Mobile (planned, not built) |
+| Layer | Web (shipped) | Mobile (shell built, export still the web path) |
 |---|---|---|
 | Caption timeline | `packages/core/src/timeline.ts`, seconds (float) | the same TS types, inside the WebView |
 | Resolver | `src/data/resolver.ts` (bundled timings, then QF) | unchanged, with `API_BASE_URL` per environment |
@@ -542,9 +549,10 @@ Capacitor dependency in `package.json`, and no native plugin source in the tree.
 | Delivery | Blob download | filesystem / share / gallery plugins |
 
 No FFmpegKit, and no hand-written Kotlin or Swift renderer. The export decision in
-`docs/plan-mobile.md` (ADR-003 there; it has no file under `docs/adr/` yet) puts the only
+`docs/plan-mobile.md` still has no ADR file of its own under `docs/adr/`; it puts the only
 native code in an encoder plugin that receives rendered frame files, never pixels over the
-bridge.
+bridge. `docs/adr/ADR-003-mobile-shell.md` records the shell itself (numbering note: the
+plan labels the export decision ADR-003 as well).
 
 ---
 
