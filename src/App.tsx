@@ -1364,13 +1364,15 @@ export default function App() {
 
   useEffect(() => {
     const host = window as unknown as { qvg?: AgentSurface | null };
-    const surface = agentSurfaceRef.current;
-    if (!surface) return;
+    if (!agentSurfaceRef.current) return;
+    // Delegate through the ref, not through a captured object: the surface is
+    // rebuilt on every render, and a captured one keeps the first render's
+    // studio state (it exported reciterId '' while the studio showed a reciter).
     host.qvg = {
       version: 1,
-      applyRecipe: (json) => surface.applyRecipe(json),
-      exportRecipe: () => surface.exportRecipe(),
-      exportVideo: () => surface.exportVideo(),
+      applyRecipe: (json) => agentSurfaceRef.current!.applyRecipe(json),
+      exportRecipe: () => agentSurfaceRef.current!.exportRecipe(),
+      exportVideo: () => agentSurfaceRef.current!.exportVideo(),
     };
     return () => {
       delete host.qvg;

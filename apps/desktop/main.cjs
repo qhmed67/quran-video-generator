@@ -261,6 +261,17 @@ app.whenReady().then(async () => {
   const ready = await waitForSurface(win);
   if (!ready) return fail('window.qvg never appeared: the studio did not finish loading');
 
+  // The surface installs before the reciter catalog resolves, and a build
+  // started in that window fails with RECIPE_BUILD_FAILED. Wait for the
+  // studio's own first build to settle (a populated reciter select).
+  for (let i = 0; i < 40; i++) {
+    const settled = await win.webContents.executeJavaScript(
+      "Boolean(document.querySelector('select') && document.querySelector('select').options.length > 1)",
+    );
+    if (settled) break;
+    await sleep(500);
+  }
+
   if (args.dump) {
     let dumped = null;
     for (let i = 0; i < 60; i++) {

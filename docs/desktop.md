@@ -1,6 +1,6 @@
 # The desktop app (Electron)
 
-Status: **shell built and measured on Linux; the studio-side export is not yet proven end to end** (see §5).
+Status: **shell built; a headless export from a clean profile produces a real video file on Linux; the MP4-with-AAC step is demonstrated with ffmpeg but not yet wired into the app** (see §5, §6).
 Labels as in `STATE.md`: **MEASURED** = ran it and read the number · **CHOSEN** = decision · **UNKNOWN** = not established.
 
 ## 1. Why a desktop build at all
@@ -77,26 +77,72 @@ npx electron .                 # window
 npx electron . --recipe r.json --out out.webm     # headless; xvfb-run if no display
 ```
 
-## 5. What is not proven yet
+## 5. The headless export, end to end (MEASURED)
 
-**MEASURED:** the studio loads in the Electron window (landing and `#/studio`
-both render), `window.qvg` installs, and the codec answers above are real
-encodes.
+Two bugs blocked it, both fixed here:
 
-**Blocked, and it is an app bug, not a shell bug:** on a *fresh* studio
-`window.qvg.exportRecipe()` refuses with
-`RECIPE_SCHEMA recitation.reciterId … expected string to have >=1 characters`
-plus `RECIPE_TIMING_PIN_RECITER … the timing pin is for reciter
-muhammad-al-luhaidan but the recipe names ''`. The studio builds a timeline for
-a default reciter while its `reciterId` state is still `''`
-(`App.tsx:432` only sets it when the catalog fetch returns options, and that
-fetch did not return any in the Electron window), so the export path has a
-timeline whose pin names a reciter the recipe does not. Picking a reciter in the
-dropdown clears it. Two candidate fixes, both small: set `reciterId` from the
-resolved timeline before exporting, or refuse with a message that says "choose a
-reciter" instead of a schema error. Until that is fixed the headless CLI cannot
-produce a video from a fresh profile, so **the end-to-end export through the
-desktop shell is UNVERIFIED**.
+1. **The in-page surface was installed once, from the first render.**
+   `window.qvg`'s methods closed over the first render's `recipeState`, so
+   `exportRecipe()` reported `reciterId: ''` while the studio showed
+   muhammad-al-luhaidan in its reciter select. The surface now delegates through
+   `agentSurfaceRef.current`, so every call reads the current state. Not a
+   catalog or MIME problem: the local index fetched fine
+   (`data/reciters/index.json`, 200, `application/json`, 26 reciters).
+2. **A recipe applied before the studio's first build settles is rejected**
+   (`RECIPE_BUILD_FAILED`). The CLI now waits for the reciter select to
+   populate before applying.
+
+With both fixed, on a clean profile:
+
+```
+electron apps/desktop --recipe recipe.json --out out.webm
+{"ok":true,"applied":{"ok":true,"issues":[],"warnings":[],"seconds":22.7},"container":"webm","hasAudio":true}
+{"ok":true,"state":"completed","file":"out.webm","bytes":13545158}
+26.7 s wall clock, 36:1-5, 1080x1920, word timing
+ffprobe: vp9 1080x1920 + opus, 22.72 s
+```
+
+That is a real video file from a recipe, with no human clicking. The container
+is **webm**, as §2 predicts: the recipe pins `container: "mp4"`, and the app
+refuses to substitute, so the CLI run used the documented `"any"` escape hatch
+and reported what it actually wrote.
+
+## 6. The MP4 with AAC, demonstrated outside the app
+
+`ffmpeg` on this machine takes that export to the file the platforms want:
+
+```
+ffmpeg -i out.webm -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
+       -c:a aac -b:a 128k out-h264.mp4           # 10.8 s for a 22.7 s clip
+ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
+ffmpeg -i out-h264.mp4 -f null -   # zero decode errors
+```
+
+So the missing piece is real and small: an ffmpeg binary plus a main-process
+mux step. What is **not** built yet, and the shape it should take:
+
+- The current demonstration **transcodes** (VP9 → H.264), which re-encodes video
+  the renderer could have produced directly. The renderer already encodes
+  `avc1.640033` in software (65 fps measured), so the better pipeline is: the
+  page hands the main process H.264 video chunks and Opus audio, and the main
+  process muxes with `-c:v copy -c:a aac`. That needs the export path to expose
+  its encoded chunks (or a second export mode), which is app work, not shell
+  work.
+- Licence and size of the bundled binary are **UNKNOWN**: an ffmpeg build with
+  `libx264` is GPL-2.0-or-later (and `--enable-gpl` is required for x264), while
+  the native `aac` encoder is LGPL-clean and x264 can be swapped for
+  `h264_videotoolbox`/`h264_nvenc`/OpenH264 (BSD) where present. A static build
+  is roughly 70-80 MB per platform; that number was not measured here.
+- Deciding between "ship a bundled encoder" and "ship Windows/macOS where the
+  platform AAC encoder exists" is the user's call, not this document's.
+
+## 7. What is not proven yet
+
+Packaging was not run: no artifact, so "what it is, how big, does it launch" is
+UNKNOWN beyond the 309 MB unpacked figure (273 MB Electron runtime + 36 MB app).
+Also unproven: signing, auto-update, Windows/macOS builds, hardware-accelerated
+encoding, and the GUI save dialog (the code path exists; every run here was
+headless with `--out`).
 
 **Not done:** packaging (no artifact was produced; `electron-builder` /
 `@electron/packager` were not run), signing, auto-update, Windows/macOS builds,
