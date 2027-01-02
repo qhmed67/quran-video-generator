@@ -58,7 +58,13 @@ const wordStyleOverrides = z
   })
   .strict();
 
-const styleRule = z.object({
+/**
+ * One word-style rule. Exported because the recipe document (ADR-005) carries
+ * the same rule shape: a recipe reuses this schema rather than restating it,
+ * so a rule that the studio rejects is a rule a recipe rejects, with the same
+ * message.
+ */
+export const styleRuleSchema = z.object({
   id: z.string().min(1).max(120),
   target: styleTarget,
   props: wordStyleOverrides,
@@ -108,7 +114,7 @@ export const projectSchema = z.object({
       opacity: z.number().min(0).max(1).optional(),
     })
     .strict(),
-  rules: z.array(styleRule).max(2000),
+  rules: z.array(styleRuleSchema).max(2000),
   annotations: z.array(annotation).max(2000),
 });
 
@@ -118,6 +124,12 @@ export type ParsedProject = z.infer<typeof projectSchema>;
 export interface ValidationIssue {
   path: string;
   message: string;
+  /**
+   * Optional machine-readable reason (ADR-005). Callers that act on a rejection
+   * branch on this; the UI keeps showing `message`. Absent on issues produced
+   * by the project schema, which predates it.
+   */
+  code?: string;
 }
 
 /** Result of parsing an untrusted document. */

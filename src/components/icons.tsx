@@ -123,3 +123,26 @@ export function FolderIcon({ size = 15 }: IconProps) {
     </svg>
   );
 }
+
+/** Agent recipe: a document with a brace, distinct from the project floppy. */
+export function RecipeIcon({ size = 15 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M6 3.5h8.5L19 8v12.5H6z" />
+      <path d="M13.5 3.5V8H19" />
+      <path d="M11.5 11.5c-1.2 0-1.6.6-1.6 1.6s-.4 1.6-1.6 1.6c1.2 0 1.6.6 1.6 1.6s.4 1.6 1.6 1.6" />
+      <path d="M13.5 11.5c1.2 0 1.6.6 1.6 1.6s.4 1.6 1.6 1.6c-1.2 0-1.6.6-1.6 1.6s-.4 1.6-1.6 1.6" />
+    </svg>
+  );
+}
+
+/** Load an agent recipe: the document, with an arrow coming in. */
+export function RecipeLoadIcon({ size = 15 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M8 3.5h6.5L18 7v13.5H8z" />
+      <path d="M14.5 3.5V7H18" />
+      <path d="M12.5 10.5v6M10 14l2.5 2.5L15 14" />
+    </svg>
+  );
+}

@@ -128,6 +128,14 @@ export function useStyleEditing() {
     commit(clearRule(rules, target), 'Reset style');
   }, [target, rules, commit]);
 
+  /** Replace every rule in one undo step (used when a recipe is loaded). */
+  const replaceAll = useCallback(
+    (next: StyleRule[]) => {
+      commit(next, 'Load recipe');
+    },
+    [commit],
+  );
+
   /** Clear every rule (used when the project is replaced). */
   const resetAll = useCallback(() => {
     commit([], 'Clear all styles');
@@ -180,6 +188,7 @@ export function useStyleEditing() {
     setProperty,
     reset,
     resetAll,
+    replaceAll,
     scopeLabel,
     undo,
     redo,

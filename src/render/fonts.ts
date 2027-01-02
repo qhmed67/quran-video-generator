@@ -1,10 +1,21 @@
+import { UTHMANI_FONT_FAMILY } from '@qvg/core';
+
+/**
+ * SHA-256 of the shipped Uthmani face (`public/fonts/KFGQPC-Uthmanic-HAFS.otf`,
+ * 246,428 bytes). It is a recipe pin (ADR-005 §5): the bytes are committed, so
+ * the digest is a constant, and `src/data/recipe.test.ts` recomputes it from
+ * the file so a swapped or re-cut font cannot pass silently.
+ */
+export const UTHMANI_FONT_SHA256 =
+  '59e20b2403687a67854fd199861abed3528068c035d2689898465d5faf39bb31';
+
 export interface FontSet {
   uthmani: string;
   translation: string;
   uthmaniLoaded: boolean;
 }
 
-const KFGQPC_FAMILY = "'KFGQPC HAFS Uthmanic Script'";
+const KFGQPC_FAMILY = `'${UTHMANI_FONT_FAMILY}'`;
 const UTHMANI_FONT = `${KFGQPC_FAMILY}, 'Scheherazade New', 'me_quran', 'Noto Naskh Arabic', serif`;
 const TRANSLATION_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 

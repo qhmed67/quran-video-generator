@@ -9,8 +9,19 @@ import { buildTimeline } from './data/timelineBuilder';
 import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
 import { probeExportContainer } from './export/webcodecs';
-import { compareToWindow, type CaptionTimeline, type VerseTimelineEntry } from '@qvg/core';
+import { compareToWindow, type CaptionTimeline, type Recipe, type VerseTimelineEntry } from '@qvg/core';
 import { GRADIENT_PRESETS, drawBackground } from './render/background';
+import { ASPECTS } from './render/frameSize';
+import type { Aspect } from './render/frameSize';
+import { BrowserFilePort } from '@qvg/platform/web';
+import {
+  parseRecipeText,
+  recipeFileName,
+  recipeFromStudio,
+  studioFromRecipe,
+  verifyRecipe,
+} from './data/recipe';
+import type { StudioRecipeState } from './data/recipe';
 import type { BgImage, GradientPreset } from './render/background';
 import { loadFonts } from './render/fonts';
 import type { FontSet } from './render/fonts';
@@ -27,6 +38,8 @@ import type { CropAspect } from './components/CropModal';
 import {
   ExportIcon,
   FolderIcon,
+  RecipeIcon,
+  RecipeLoadIcon,
   ImageIcon,
   MoonIcon,
   PauseIcon,
@@ -67,14 +80,6 @@ import { AnnotationEditor } from './render/AnnotationEditor';
 import type { Project } from '@qvg/core';
 
 /* ── Types & constants ── */
-
-type Aspect = '9:16' | '1:1' | '4:5';
-
-const ASPECTS: Record<Aspect, { width: number; height: number }> = {
-  '9:16': { width: 1080, height: 1920 },
-  '1:1': { width: 1080, height: 1080 },
-  '4:5': { width: 1080, height: 1350 },
-};
 
 const TRANSLATION_ID = 131;
 const SNAP_PX = 14;
@@ -262,6 +267,12 @@ export default function App() {
     uthmaniLoaded: false,
   });
   const bgImageRef = useRef<BgImage>(null);
+  /**
+   * A recipe loaded from a file, waiting for the timeline that describes it to
+   * build. Verification runs against that timeline, never against the pins
+   * themselves (ADR-005 §5).
+   */
+  const pendingRecipeRef = useRef<Recipe | null>(null);
   const bgPresetRef = useRef<GradientPreset>(GRADIENT_PRESETS[0]);
   const captionsRef = useRef({ uthmani: true, translation: false });
   const boundsRef = useRef<TextBounds>(defaultBounds(1080, 1920));
@@ -372,6 +383,20 @@ export default function App() {
         setTimeline(outcome.timeline);
         setBuiltSelection(built);
         setNotice(outcome.notice);
+        const pendingRecipe = pendingRecipeRef.current;
+        if (pendingRecipe) {
+          pendingRecipeRef.current = null;
+          const verified = await verifyRecipe(pendingRecipe, outcome.timeline);
+          if (!verified.ok) {
+            setError(
+              `Recipe rejected before render. ${verified.issues.map((issue) => issue.message).join(' ')}`,
+            );
+          } else if (verified.warnings.length > 0) {
+            setNotice(`Recipe verified, with ${verified.warnings.length} note(s): ${verified.warnings[0]}`);
+          } else {
+            setNotice('Recipe verified: this is the video it describes.');
+          }
+        }
       } catch (err) {
         if (seq !== buildSeq.current) return;
         // The timeline already on screen stays only when it belongs to this
@@ -1040,6 +1065,108 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stable helper, deps intentionally empty
   }, []);
 
+  /* ── Agent recipe (ADR-005): the studio state, in and out ── */
+
+  const recipeFiles = useMemo(() => new BrowserFilePort(), []);
+
+  /** The studio's state in the shape a recipe expresses. */
+  const recipeState = useCallback(
+    (): StudioRecipeState => ({
+      reciterId,
+      surah,
+      from,
+      to,
+      translationEnabled,
+      aspect,
+      bgId,
+      hasCustomImage: bgImageRef.current !== null,
+      wordHighlightEnabled,
+      maxWordsPerScreen,
+      textColor,
+      glowColor,
+      textOpacity,
+      scrimEnabled,
+      rules: styleEditing.rules,
+      annotations,
+    }),
+    [
+      reciterId,
+      surah,
+      from,
+      to,
+      translationEnabled,
+      aspect,
+      bgId,
+      wordHighlightEnabled,
+      maxWordsPerScreen,
+      textColor,
+      glowColor,
+      textOpacity,
+      scrimEnabled,
+      styleEditing.rules,
+      annotations,
+    ],
+  );
+
+  const handleExportRecipe = useCallback(async () => {
+    const tl = timelineRef.current;
+    if (!tl) {
+      setError('Nothing to export yet — load a recitation range first.');
+      return;
+    }
+    const built = await recipeFromStudio(recipeState(), tl);
+    if (!built.ok) {
+      setError(built.issues.map((issue) => issue.message).join(' '));
+      return;
+    }
+    const name = recipeFileName(built.value.recipe);
+    try {
+      await recipeFiles.saveFile(
+        new File([built.value.json], name, { type: 'application/json' }),
+        name,
+      );
+      setNotice('Recipe exported: an agent can render this exact video from it.');
+    } catch {
+      /* the user dismissed the save dialog */
+    }
+  }, [recipeFiles, recipeState]);
+
+  const handleImportRecipe = useCallback(async () => {
+    const file = await recipeFiles.pickFile({ accept: 'application/json,.qvg-recipe.json' });
+    if (!file) return;
+    const parsed = parseRecipeText(await file.text());
+    if (!parsed.ok) {
+      setError(
+        `Recipe rejected. ${parsed.issues
+          .map((issue) => `${issue.path}: ${issue.message}`)
+          .join(' ')}`,
+      );
+      return;
+    }
+    const next = studioFromRecipe(parsed.value);
+    pendingRecipeRef.current = parsed.value;
+    setReciterId(next.reciterId);
+    setSurah(next.surah);
+    setFrom(next.from);
+    setTo(next.to);
+    setTranslationEnabled(next.translationEnabled);
+    setAspect(next.aspect);
+    setBgId(next.bgId);
+    handleClearImage();
+    wordHighlightChosen.current = true;
+    setWordHighlightEnabled(next.wordHighlightEnabled);
+    setMaxWordsPerScreen(next.maxWordsPerScreen);
+    setTextColor(next.textColor);
+    setGlowColor(next.glowColor);
+    setTextOpacity(next.textOpacity);
+    setScrimEnabled(next.scrimEnabled);
+    styleEditing.replaceAll(next.rules);
+    setNotice(
+      `Recipe loaded for ${next.surah}:${next.from}-${next.to}; checking it against the data…`,
+    );
+    void build(next.reciterId, next.surah, next.from, next.to, next.translationEnabled);
+  }, [build, handleClearImage, recipeFiles, styleEditing]);
+
   /* ── Export ── */
 
   const handleExport = useCallback(async () => {
@@ -1227,6 +1354,23 @@ export default function App() {
             title="Open a saved .qvg.json project"
           >
             <FolderIcon />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={handleExportRecipe}
+            disabled={!timeline}
+            title="Export this state as an agent recipe (.qvg-recipe.json)"
+          >
+            <RecipeIcon />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={handleImportRecipe}
+            title="Load an agent recipe and check it against the data"
+          >
+            <RecipeLoadIcon />
           </button>
           <button
             type="button"
