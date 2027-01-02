@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "caption-timeline.json",
   "title": "QuranicVideo CaptionTimeline",
-  "description": "Single source of truth driving the web canvas renderer AND the Android renderer. Time units: SECONDS (float), relative to clip start (0 = first frame of the clip).",
+  "description": "Single source of truth driving the web canvas renderer, and the same contract any other consumer of these types must follow. Time units: SECONDS (float), relative to clip start (0 = first frame of the clip).",
   "type": "object",
   "required": ["version", "units", "meta", "verses"],
   "properties": {

@@ -19,7 +19,7 @@ note"). Not user-facing; for maintainers and future agents.
 **Gate.** Green. No functional diff in the app.
 
 **Deferred.** None within Phase 1. (The untracked Android Studio/Gradle template
-at the repo root was identified as candidate debris for Phase 6 — not touched.)
+at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 ## Phase 2 — Restructure into packages (2026-11-19)
 
@@ -67,7 +67,7 @@ at the repo root was identified as candidate debris for Phase 6 — not touched.
 **What was learned.**
 
 - The renderer's tiered raster caching and the direct per-word path are fully
-  decoupled — the legacy path is untouched by the new rules logic.
+  decoupled, the legacy path is untouched by the new rules logic.
 - The per-word path must replicate all the legacy ghosting/active-word logic
   (opacity math, timeline fade, word-highlight glow) to ensure visual parity
   when no rules are applied.
@@ -100,7 +100,7 @@ at the repo root was identified as candidate debris for Phase 6 — not touched.
 
 **What changed.**
 
-- Added project document model — the single source of truth for a video.
+- Added project document model, the single source of truth for a video.
 - packages/core/src/project.ts: Project interface with schemaVersion, id, name,
   timestamps, source (reciter + range), format, background, rules, annotations.
   DEFAULT_PROJECT, createProject, updateProject.
@@ -234,7 +234,7 @@ at the repo root was identified as candidate debris for Phase 6 — not touched.
 
 **What changed.**
 
-- `packages/core/src/history.ts`: pure snapshot history per plan §3.4 — capped
+- `packages/core/src/history.ts`: pure snapshot history per plan §3.4, capped
   past stack, redo stack cleared on new edits, same-key commits inside a
   600ms window coalesce into one step (a slider drag undoes once, not forty).
   15 unit tests cover round-trips, capping and coalescing.
@@ -247,7 +247,7 @@ at the repo root was identified as candidate debris for Phase 6 — not touched.
   (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y; native undo wins in text fields).
 - Fixed: `usePreviewPointer` reached `hitTest` via CommonJS `require()`,
   which throws under Vite/ESM in the browser.
-- Fixed: `Inspector.test.tsx`/`OverlayCanvas.test.tsx` never ran — the vitest
+- Fixed: `Inspector.test.tsx`/`OverlayCanvas.test.tsx` never ran, the vitest
   include pattern only matches `*.test.ts`. Renamed to `.ts` with static
   imports; test count went from 12 files/56 tests to 16 files/91 tests.
 - Lint: disabled `react/react-in-jsx-scope` (~360 false positives under the
@@ -258,7 +258,7 @@ at the repo root was identified as candidate debris for Phase 6 — not touched.
 **What was learned.**
 
 - Test include patterns silently drop files: a `.tsx` test under a `*.test.ts`
-  glob is a test that never runs — and `require()` inside it fails under ESM
+  glob is a test that never runs, and `require()` inside it fails under ESM
   the moment it does.
 
 **Gate.** Green (full `npm run check`). 91 unit tests, browser tests and build
@@ -266,7 +266,7 @@ all pass.
 
 **Still open for the Phase 4 gate.** The plan's Playwright scenario (hover a
 word → export unchanged; tap → change colour → export shows only that word;
-undo restores it) needs the Phase 4 components wired into `App.tsx` — today
+undo restores it) needs the Phase 4 components wired into `App.tsx`, today
 they are standalone and unused by the app shell.
 
 ## Deviations from the plan
@@ -278,7 +278,7 @@ they are standalone and unused by the app shell.
   start), mirroring the pre-existing `playClip(clipEndSeconds)` contract; only
   `startOffsetSeconds` is file-absolute.
 - The plan's Phase 2.3 asks for a font-loader port; the shipped shape is
-  `FontLoader` (port) + `FontSet` (core value) — resolved fonts are passed through
+  `FontLoader` (port) + `FontSet` (core value), resolved fonts are passed through
   the render options as today.
 
 ## Phase 4 gate — Per-word styling reaches the frame (2026-11-24)
@@ -337,7 +337,7 @@ they are standalone and unused by the app shell.
 **Gate.** Green: 145 unit tests, 4 golden shots byte-identical (annotations
 off), 9/9 phase-4 gate checks, build clean.
 
-**Known gap.** Annotations have a renderer but no editor UI yet — the
+**Known gap.** Annotations have a renderer but no editor UI yet, the
 Phase 4 AnnotationEditor component is not wired into the app. Word-anchored
 (`inline-after`) annotations are not drawn.
 
@@ -361,7 +361,7 @@ Phase 4 AnnotationEditor component is not wired into the app. Word-anchored
 - Range scope check includes the ayah as well as the word, so a range cannot
   collapse to a single-word scope across two ayahs.
 - Deleting an annotation arms the button on the first tap and confirms on the
-  second within three seconds — no `confirm()` dialog, and no accidental
+  second within three seconds, no `confirm()` dialog, and no accidental
   delete on touch.
 - `AnnotationEditor` is wired into the style rail; notes live in autosave and
   export, and word-anchored notes are drawn under their verse.
@@ -390,3 +390,42 @@ byte-identical, Phase 4 gate 9/9, build clean.
 
 **Known gaps.** No new plan items were implemented here; `renderFrame.ts` (1443
 lines) still awaits splitting after Phase 2's more urgent splits.
+
+## Docs describe the shipped tree (2027-01-02)
+
+**What changed.** Documentation only; no source file was touched.
+
+- `README.md`: the stack is the shipped one, WebCodecs `VideoEncoder`/`AudioEncoder` with
+  `mp4-muxer`/`webm-muxer` (`src/export/webcodecs.ts`), not ffmpeg.wasm. The layout block
+  lists the real tree (`packages/core`, `packages/platform`, the stubbed
+  `packages/{data,render,ui}`, `src/*`, `tools/timing`); there is no `scripts/` and no
+  `src/lib/time.ts`. The audio/timing paragraph names the bundled chapter files and drops
+  the estimated even-split fallback, which the resolver does not have.
+- `docs/architecture.md`: status, constraints, the export-engine box, corrections C2/C5,
+  §2.5, §4 (bitrate-based WebCodecs parameters instead of x264 CRF/preset), §5 (no wasm
+  core, no COEP requirement) and §6 (Capacitor route; phases 5–7 not started) now describe
+  the current code. §6 no longer describes a Kotlin migration. R1–R5 and R7 match the
+  shipped export and timing behaviour.
+- `docs/audit.md`: gate numbers re-measured (276 tests in 37 files, 7 golden shots, 9/9
+  Phase 4 gate, `build:static` 33 MB), module map rebuilt from the tree, `index.css` noted
+  as hand-written CSS on tokens (no Tailwind), and the Phase 2 checklist replaced by what
+  actually shipped, including what did not (`packages/data|render|ui` have no sources,
+  `apps/` does not exist).
+- `docs/reciters.md`: the shipped table now states the measured state, one reciter with
+  word timing (`muhammad-al-luhaidan`, `word` / `measured`), eleven `no-word-timing` /
+  `none` after the 2026-12-31 withdrawal, and points at `docs/timing.md` and the manifests
+  as the source of truth.
+- `docs/plan-mobile.md`: added a per-phase status table (1–4 done with evidence, 5–7 not
+  started) and corrected the MediaRecorder + ffmpeg.wasm premise in §1 and ADR-003.
+- `docs/schemas/caption-timeline.json`: the description no longer claims an Android
+  renderer.
+
+**Gate.** Measured on this branch: `npm ci` clean; `npx vitest run` 276/276 in 37 files;
+`npx tsc --noEmit` exit 0; `npm run test:gate` 9/9; `npm run test:browser` 7/7 at 0.000%;
+`npm run build:static` exit 0 at 33 MB. `npm run format:check` still reports 17 unformatted
+source files (pre-existing at `8668b07`), so `npm run check` stays red on that step until
+someone runs `prettier --write`; this branch does not touch source.
+
+**Known gaps.** No source change, so the docs can only describe the tree as it is: the
+codec/bitrate table is what `webcodecs.ts` sets today, not a measured optimum, and the
+`granularity='estimated'` state exists in the type while nothing produces it.
