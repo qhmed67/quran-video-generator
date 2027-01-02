@@ -1,0 +1,15 @@
+/*
+ * Primitives: the motifs and the controls built from tokens. Nothing here
+ * knows about the studio or the landing page. The parts are imported in the
+ * order of the single sheet this replaces; do not reorder them.
+ */
+
+@import './primitives/motifs.css';
+@import './primitives/utilities.css';
+@import './primitives/badge.css';
+@import './primitives/button.css';
+@import './primitives/field.css';
+@import './primitives/range.css';
+@import './primitives/switch.css';
+@import './primitives/segmented.css';
+@import './primitives/notice.css';

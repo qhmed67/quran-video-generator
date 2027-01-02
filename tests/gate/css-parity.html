@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CSS parity fixture</title>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="route">
+        <div class="app">
+          <header class="app-header">
+            <a class="brand" href="#/" title="Back to the overview"
+              ><img class="brand__mark" alt="" src="/download.png" /><span class="brand__text"
+                ><span class="brand__name">Quranic Video Generator</span
+                ><span class="brand__meta">Surah 36 · ayah 1–5</span></span
+              ></a
+            >
+            <div class="header-spacer"></div>
+            <div class="header-actions">
+              <span class="badge header-granularity">Word timing</span
+              ><span class="badge"><span class="measure">00:22.7</span></span
+              ><button type="button" class="icon-btn" title="Save the project as a .qvg.json file">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 4.5h9.5L19 9v10.5H5z"></path>
+                  <path d="M8 4.5v4h6v-4M8 19.5v-5h8v5"></path>
+                </svg></button
+              ><button type="button" class="icon-btn" title="Open a saved .qvg.json project">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"
+                  ></path>
+                </svg></button
+              ><button type="button" class="icon-btn" aria-label="Switch to dark mode">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20.5 13.3A8.6 8.6 0 0 1 10.7 3.5a8.6 8.6 0 1 0 9.8 9.8z"></path>
+                </svg>
+              </button>
+            </div>
+          </header>
+          <div class="studio">
+            <aside class="rail rail--source" aria-label="Recitation source">
+              <section class="rail__section">
+                <div class="section-head"><span class="section-head__title">Recitation</span></div>
+                <label class="field"
+                  ><span class="field__label"><span>Reciter</span></span
+                  ><span class="select-wrap"
+                    ><select class="select">
+                      <option value="muhammad-al-luhaidan">Mohammed Al-Lohaidan</option>
+                      <option value="abdul-basit-mujawwad">
+                        Abdul Basit Abdul Samad (Mujawwad)
+                      </option>
+                      <option value="abu-bakr-al-shaatri">Abu Bakr al-Shatri</option>
+                      <option value="hani-ar-rifai">Hani ar-Rifai</option>
+                      <option value="husary">Mahmoud Khalil Al-Husary</option>
+                      <option value="husary-muallim">Mahmoud Khalil Al-Husary (Muallim)</option>
+                      <option value="alafasy">Mishari Rashid al-`Afasy</option>
+                      <option value="mohammad-al-tablaway">Mohammad al-Tablaway</option>
+                      <option value="minshawy-mujawwad">
+                        Muhammad Siddiq al-Minshawi (Mujawwad)
+                      </option>
+                      <option value="minshawy-murattal">
+                        Muhammad Siddiq al-Minshawi (Murattal)
+                      </option>
+                      <option value="saood-ash-shuraym">Saood ash-Shuraym</option>
+                      <option value="abdul-basit-murattal">
+                        Abdul Basit Abdul Samad (Murattal)
+                      </option>
+                      <option value="97">Yasser ad-Dussary · Murattal</option>
+                      <option value="2">Abdul Basit Abdul Samad · Murattal</option>
+                      <option value="3">Abdur-Rahman as-Sudais · Murattal</option>
+                      <option value="4">Abu Bakr al-Shatri · Murattal</option>
+                      <option value="5">Hani ar-Rifai · Murattal</option>
+                      <option value="6">Mahmoud Khaleel Al-Husary · Murattal</option>
+                      <option value="10">Sa`ud ash-Shuraym · Murattal</option>
+                      <option value="161">Khalifah Al Tunaiji · Murattal</option>
+                      <option value="1">Abdul Basit Abdul Samad · Mujawwad</option>
+                      <option value="7">Mishari Rashid al-`Afasy · Murattal</option>
+                      <option value="9">Muhammad Siddiq al-Minshawi · Murattal</option>
+                      <option value="12">Mahmoud Khalil Al-Husary · Muallim</option>
+                      <option value="168">
+                        Muhammad Siddiq al-Minshawi(with kids) · Kids repeat
+                      </option>
+                      <option value="173">Mishari Rashid al-`Afasy Streaming · Murattal</option>
+                    </select></span
+                  ></label
+                >
+                <p class="rail__note">Bundled word timing · CC0-1.0</p>
+                <label class="field"
+                  ><span class="field__label"
+                    ><span>Surah</span><span class="field__value">1–114</span></span
+                  ><input
+                    class="input"
+                    inputmode="numeric"
+                    min="1"
+                    max="114"
+                    type="number"
+                    value="36"
+                /></label>
+                <div class="rail__row">
+                  <label class="field"
+                    ><span class="field__label"><span>From ayah</span></span
+                    ><input
+                      class="input"
+                      inputmode="numeric"
+                      min="1"
+                      type="number"
+                      value="1" /></label
+                  ><label class="field"
+                    ><span class="field__label"><span>To ayah</span></span
+                    ><input class="input" inputmode="numeric" min="1" type="number" value="5"
+                  /></label>
+                </div>
+                <p class="rail__note">Surah 36 · ayah 1–5</p>
+              </section>
+              <section class="rail__section">
+                <div class="section-head"><span class="section-head__title">Output</span></div>
+                <label class="field"
+                  ><span class="field__label"
+                    ><span>Format</span><span class="field__value">1080×1920</span></span
+                  >
+                  <div class="segmented" role="group" aria-label="Aspect ratio">
+                    <button type="button" aria-pressed="true">Vertical 9:16</button
+                    ><button type="button" aria-pressed="false">Square 1:1</button
+                    ><button type="button" aria-pressed="false">Portrait 4:5</button>
+                  </div></label
+                ><label class="field"
+                  ><span class="field__label"
+                    ><span>Words per screen</span><span class="field__value">auto</span></span
+                  >
+                  <div class="words-row">
+                    <div class="segmented" role="group" aria-label="Words per screen">
+                      <button type="button" aria-pressed="true">Auto</button
+                      ><button type="button" aria-pressed="false">1</button
+                      ><button type="button" aria-pressed="false">2</button
+                      ><button type="button" aria-pressed="false">3</button>
+                    </div>
+                    <input
+                      class="input words-row__count"
+                      inputmode="numeric"
+                      min="1"
+                      max="20"
+                      aria-label="Custom words per screen"
+                      placeholder="4–20"
+                      type="number"
+                      value=""
+                    /></div
+                ></label>
+              </section>
+              <section class="rail__section">
+                <div class="section-head"><span class="section-head__title">Playback</span></div>
+                <p class="rail__note">
+                  Space plays and pauses, arrow keys step one second, or drag the ribbon under the
+                  frame to seek.
+                </p>
+              </section>
+            </aside>
+            <section class="stage" aria-label="Preview">
+              <div class="stage-head">
+                <span class="badge">9:16 · <span class="measure">1080×1920</span></span
+                ><span class="stage-head__spacer"></span>
+              </div>
+              <div class="stage-body">
+                <div class="stage-frame" style="--ratio: 0.5625">
+                  <canvas width="378" height="672" aria-label="Video preview" tabindex="0"></canvas
+                  ><canvas
+                    class="stage-overlay-canvas"
+                    width="1080"
+                    height="1920"
+                    aria-hidden="true"
+                  ></canvas>
+                </div>
+              </div>
+              <div class="stage-foot">
+                <div class="stage-foot__verse">
+                  <span class="rosette" aria-hidden="true"><span>3</span></span
+                  ><span class="stage-foot__verse-label"
+                    >Ayah <span class="measure">3</span
+                    ><span class="stage-foot__of"> of <span class="measure">5</span></span></span
+                  >
+                </div>
+                <span class="stage-foot__spacer"></span
+                ><span class="stage-foot__hint">Preview: middle of the range</span>
+              </div>
+            </section>
+            <aside class="rail rail--look" aria-label="Look and captions">
+              <section class="rail__section">
+                <div class="section-head"><span class="section-head__title">Background</span></div>
+                <div class="swatches">
+                  <button type="button" class="swatch" aria-pressed="true">
+                    <span
+                      class="swatch__chip"
+                      style="
+                        background: linear-gradient(
+                          160deg,
+                          rgb(11, 46, 38),
+                          rgb(20, 83, 45) 58%,
+                          rgb(10, 15, 30)
+                        );
+                      "
+                    ></span
+                    ><span class="swatch__label">Deep Forest</span></button
+                  ><button type="button" class="swatch" aria-pressed="false">
+                    <span
+                      class="swatch__chip"
+                      style="
+                        background: linear-gradient(
+                          160deg,
+                          rgb(30, 27, 75),
+                          rgb(124, 45, 18) 58%,
+                          rgb(15, 23, 42)
+                        );
+                      "
+                    ></span
+                    ><span class="swatch__label">Desert Dusk</span></button
+                  ><button type="button" class="swatch" aria-pressed="false">
+                    <span
+                      class="swatch__chip"
+                      style="
+                        background: linear-gradient(
+                          160deg,
+                          rgb(8, 47, 73),
+                          rgb(19, 78, 74) 58%,
+                          rgb(2, 6, 23)
+                        );
+                      "
+                    ></span
+                    ><span class="swatch__label">Ocean Night</span>
+                  </button>
+                </div>
+                <div class="image-row">
+                  <label class="btn btn--secondary btn--sm" for="bg-image"
+                    ><svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="4.5" width="18" height="15" rx="2"></rect>
+                      <circle cx="8.6" cy="10" r="1.6"></circle>
+                      <path
+                        d="M3.6 17.2l4.5-4.3a1.8 1.8 0 0 1 2.5 0l3.4 3.3M13.4 15l1.8-1.7a1.8 1.8 0 0 1 2.5 0l2.7 2.6"
+                      ></path></svg
+                    >Image</label
+                  ><input id="bg-image" class="visually-hidden" accept="image/*" type="file" /><span
+                    class="image-row__name"
+                    >No image</span
+                  >
+                </div>
+                <p class="rail__note">
+                  Uploaded images are cropped to the frame and drawn edge to edge.
+                </p>
+              </section>
+              <section class="rail__section">
+                <div class="section-head"><span class="section-head__title">Captions</span></div>
+                <label class="switch"
+                  ><input type="checkbox" /><span class="switch__track" aria-hidden="true"></span
+                  ><span class="switch__text"
+                    ><span class="switch__name">Translation</span
+                    ><span class="switch__hint"
+                      >Adds an English line under the Uthmani text.</span
+                    ></span
+                  ></label
+                ><label class="switch"
+                  ><input type="checkbox" /><span class="switch__track" aria-hidden="true"></span
+                  ><span class="switch__text"
+                    ><span class="switch__name">Caption backdrop</span
+                    ><span class="switch__hint"
+                      >Dark band behind the text, for busy photographs.</span
+                    ></span
+                  ></label
+                ><label class="switch"
+                  ><input type="checkbox" /><span class="switch__track" aria-hidden="true"></span
+                  ><span class="switch__text"
+                    ><span class="switch__name">Word highlight</span
+                    ><span class="switch__hint">Lights the word being recited.</span></span
+                  ></label
+                ><label class="switch"
+                  ><input type="checkbox" /><span class="switch__track" aria-hidden="true"></span
+                  ><span class="switch__text"
+                    ><span class="switch__name">Safe-area guides</span
+                    ><span class="switch__hint"
+                      >Shows the platform safe area the captions stay inside (preview only).</span
+                    ></span
+                  ></label
+                >
+              </section>
+              <section class="rail__section">
+                <div class="section-head"><span class="section-head__title">Type</span></div>
+                <div class="color-pair">
+                  <div class="color-control">
+                    <span class="color-control__name">Caption text</span
+                    ><canvas
+                      class="color-wheel"
+                      width="132"
+                      height="132"
+                      tabindex="0"
+                      role="application"
+                      aria-label="Caption text colour wheel — hue 0 degrees, saturation 0 percent, brightness 100 percent. Arrow keys adjust hue and brightness; hold Shift for larger steps."
+                    ></canvas
+                    ><span class="color-control__readout">0° 0% 100%</span>
+                  </div>
+                  <div class="color-control">
+                    <span class="color-control__name">Glow</span
+                    ><canvas
+                      class="color-wheel"
+                      width="132"
+                      height="132"
+                      tabindex="0"
+                      role="application"
+                      aria-label="Glow colour wheel — hue 38 degrees, saturation 60 percent, brightness 100 percent. Arrow keys adjust hue and brightness; hold Shift for larger steps."
+                    ></canvas
+                    ><span class="color-control__readout">38° 60% 100%</span>
+                  </div>
+                </div>
+                <label class="field"
+                  ><span class="field__label"
+                    ><span>Text opacity</span><span class="field__value">100%</span></span
+                  ><input class="range" min="0" max="100" type="range" value="100" /></label
+                ><label class="switch"
+                  ><input type="checkbox" /><span class="switch__track" aria-hidden="true"></span
+                  ><span class="switch__text"
+                    ><span class="switch__name">Position text</span
+                    ><span class="switch__hint"
+                      >Drag and resize the caption block directly on the frame.</span
+                    ></span
+                  ></label
+                >
+              </section>
+            </aside>
+            <div class="rail rail--style" aria-label="Word style">
+              <aside class="inspector inspector--open">
+                <button
+                  class="inspector-toggle"
+                  type="button"
+                  aria-expanded="true"
+                  aria-label="Hide style inspector"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+                <div class="inspector-content">
+                  <div class="inspector-header">
+                    <h2 class="inspector-title">Word style</h2>
+                    <span class="badge">Word</span>
+                  </div>
+                  <div class="inheritance-info">
+                    <span class="inheritance-text">No word selected</span
+                    ><button
+                      class="reset-button"
+                      type="button"
+                      disabled=""
+                      title="Nothing to reset at this scope"
+                    >
+                      ↺ Reset
+                    </button>
+                  </div>
+                  <p class="inspector-empty">
+                    Select a word on the frame — or use the arrow keys — to style it.
+                  </p>
+                </div>
+              </aside>
+              <section class="annotation-editor annotation-editor--empty">
+                <p class="inspector-empty">Select a word to attach a note to it.</p>
+              </section>
+            </div>
+          </div>
+          <div class="transport">
+            <div class="transport__row">
+              <div class="transport__buttons">
+                <button type="button" class="btn btn--primary transport__play" aria-label="Play">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    stroke="none"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M8.4 5.2a1 1 0 0 1 1.52-.85l8.1 6.8a1 1 0 0 1 0 1.7l-8.1 6.8a1 1 0 0 1-1.52-.85z"
+                    ></path>
+                  </svg></button
+                ><button type="button" class="btn btn--secondary">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    stroke="none"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="6.5" y="6.5" width="11" height="11" rx="1.6"></rect></svg
+                  >Stop
+                </button>
+              </div>
+              <div class="transport__scrub">
+                <div
+                  class="ribbon"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Seek within the recitation"
+                  aria-valuemin="0"
+                  aria-valuemax="23"
+                  aria-valuenow="0"
+                  aria-valuetext="00:00.0 of 00:22.7"
+                >
+                  <div class="ribbon__track" aria-hidden="true">
+                    <span class="ribbon__seg is-active" style="flex-grow: 6.12"></span
+                    ><span class="ribbon__seg" style="flex-grow: 3.42"></span
+                    ><span class="ribbon__seg" style="flex-grow: 4.06"></span
+                    ><span class="ribbon__seg" style="flex-grow: 4.82"></span
+                    ><span class="ribbon__seg" style="flex-grow: 4.28"></span>
+                  </div>
+                  <div class="ribbon__playhead" aria-hidden="true" style="left: 0%"></div>
+                </div>
+                <div class="transport__time">
+                  <span>00:00.0</span><span class="transport__time-sep">/</span
+                  ><span class="transport__time-total">00:22.7</span>
+                </div>
+              </div>
+              <div class="transport__actions">
+                <button type="button" class="btn btn--primary">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3.5v11M8.2 7.3 12 3.5l3.8 3.8"></path>
+                    <path d="M4.5 14.5v3.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.2"></path></svg
+                  >Export WebM
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="landing">
+          <nav class="landing__nav">
+            <a class="brand" href="#/"
+              ><img class="brand__mark" alt="" src="/download.png" /><span class="brand__text"
+                ><span class="brand__name">مولد الفيديو القرآني</span></span
+              ></a
+            >
+            <div class="landing__nav-spacer"></div>
+            <div class="lang-toggle" role="group" aria-label="Language">
+              <button type="button" aria-pressed="true" lang="ar">عربي</button
+              ><button type="button" aria-pressed="false" lang="en">EN</button>
+            </div>
+            <button type="button" class="icon-btn" aria-label="Switch to dark mode">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20.5 13.3A8.6 8.6 0 0 1 10.7 3.5a8.6 8.6 0 1 0 9.8 9.8z"></path>
+              </svg>
+            </button>
+          </nav>
+          <main class="landing__main">
+            <section class="landing__copy" lang="ar" dir="rtl">
+              <p class="eyebrow">
+                <span class="rosette" aria-hidden="true"></span>من المصحف إلى الفيديو
+              </p>
+              <h1 class="landing__title" dir="rtl">
+                فيديوهات قرآنية تتزامن كلماتها مع التلاوة، من المصحف مباشرة.
+              </h1>
+              <p class="landing__lede">
+                اختر نطاق الآيات والقارئ. تتبع الكلمات التلاوة — كلمة بكلمة عند توفر توقيت الكلمات،
+                وآية بآية عند غيابه — بخط المصحف العثماني، ثم تُصدَّر فيديو MP4 جاهزًا.
+              </p>
+              <div class="landing__cta">
+                <a class="btn btn--primary" href="#/studio">افتح الاستوديو</a>
+              </div>
+              <p class="landing__hint">بدون حساب ولا طابور رفع. يُصدَّر الفيديو داخل هذا المتصفح.</p>
+              <ul class="facts">
+                <li class="fact">
+                  <span class="rosette" aria-hidden="true"></span>
+                  <div>
+                    <div class="fact__name">الخط العثماني</div>
+                    <div class="fact__desc">النصوص بخط مجمع الملك فهد لطباعة المصحف الشريف.</div>
+                  </div>
+                </li>
+                <li class="fact">
+                  <span class="rosette" aria-hidden="true"></span>
+                  <div>
+                    <div class="fact__name">صيغتان</div>
+                    <div class="fact__desc">
+                      عمودي ٩:١٦ للريلز، ومربع ١:١ للمنشورات، بعرض ١٠٨٠ بكسل.
+                    </div>
+                  </div>
+                </li>
+                <li class="fact">
+                  <span class="rosette" aria-hidden="true"></span>
+                  <div>
+                    <div class="fact__name">توقيت صادق</div>
+                    <div class="fact__desc">
+                      يُستخدم توقيت الكلمات من القارئ عند توفره، وإلا تبقى الآيات متزامنة والاستوديو
+                      يوضّح ذلك.
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section class="landing__preview" aria-label="إطار مُصدَّر · سورة ق، الآية ٤٥">
+              <div class="reel" lang="ar" dir="rtl">
+                <div class="reel__top"><span>سورة ق · ٤٥</span><span dir="ltr">9:16</span></div>
+                <p class="reel__verse">
+                  نَحْنُ أَعْلَمُ بِمَا يَقُولُونَ ۖ وَمَا أَنتَ عَلَيْهِم بِجَبَّارٍ ۖ فَذَكِّرْ بِالْقُرْآنِ مَن يَخَافُ وَعِيدِ<span
+                    class="reel__ayah"
+                    aria-hidden="true"
+                    >٤٥</span
+                  >
+                </p>
+                <div class="reel__bottom">
+                  <div class="reel__ribbon" aria-hidden="true">
+                    <span class="is-active" style="flex-grow: 3"></span
+                    ><span style="flex-grow: 2"></span><span style="flex-grow: 4"></span
+                    ><span style="flex-grow: 1"></span>
+                  </div>
+                  <div class="reel__meta">
+                    <span dir="ltr">00:04.2 / 00:20.0</span><span dir="ltr">1080 × 1920</span>
+                  </div>
+                </div>
+              </div>
+              <p class="preview-caption">
+                <span class="rosette" aria-hidden="true"></span>إطار مُصدَّر · سورة ق، الآية ٤٥
+              </p>
+            </section>
+          </main>
+          <footer class="landing__footer">
+            <span>صُنع بحب للأمة.</span><span class="landing__footer-spacer"></span
+            ><a class="btn btn--quiet btn--sm" href="#/studio">افتح الاستوديو</a>
+          </footer>
+        </div>
+      </div>
+
+      <!-- Synthetic blocks for components that need interaction to appear in the real DOM -->
+      <div class="notice-stack">
+        <div class="notice notice--warn">
+          <svg viewBox="0 0 24 24" width="15" height="15"></svg
+          ><span class="notice__text">Warning sentence</span
+          ><button class="notice__close" type="button">
+            <svg viewBox="0 0 24 24" width="13" height="13"></svg>
+          </button>
+        </div>
+        <div class="notice notice--danger"><span class="notice__text">Error sentence</span></div>
+        <div class="notice notice--info"><span class="notice__text">Saved</span></div>
+      </div>
+      <div class="stage-body">
+        <div class="stage-frame">
+          <canvas width="200" height="356"></canvas>
+          <div class="stage-overlay">
+            <div class="skeleton-lines">
+              <span class="skeleton-line"></span><span class="skeleton-line"></span
+              ><span class="skeleton-line"></span>
+            </div>
+            <div class="stage-overlay__title">Loading</div>
+            <div class="stage-overlay__hint">Hint</div>
+          </div>
+        </div>
+      </div>
+      <div class="export-bar">
+        <span class="export-bar__track"
+          ><span class="export-bar__fill" style="width: 40%"></span></span
+        ><span class="export-bar__pct">40%</span>
+      </div>
+      <div class="modal-backdrop">
+        <div class="modal">
+          <div class="modal__head">
+            <h2 class="modal__title">Crop</h2>
+            <button class="icon-btn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16"></svg>
+            </button>
+          </div>
+          <div class="modal__canvas"><canvas width="300" height="200"></canvas></div>
+          <div class="modal__foot">
+            <p class="modal__hint">Hint</p>
+            <button class="btn btn--secondary">Cancel</button
+            ><button class="btn btn--primary">Apply</button>
+          </div>
+        </div>
+      </div>
+      <div class="rule-frame">
+        <div class="stack">
+          <div class="row">
+            <span class="muted">muted</span><span class="measure">00:12.4</span>
+          </div>
+        </div>
+      </div>
+      <div class="badge">1080x1920</div>
+      <div class="badge badge--warn">estimated</div>
+      <div class="badge badge--accent">word</div>
+      <div class="field">
+        <label class="field__label" for="pf1">Label</label
+        ><input class="input" id="pf1" type="text" value="value" /><span class="field__value"
+          >value</span
+        ><textarea class="textarea">text</textarea>
+        <div class="select-wrap">
+          <select class="select">
+            <option>one</option>
+          </select>
+        </div>
+        <input class="input" type="number" value="3" />
+      </div>
+      <div class="switch switch--disabled">
+        <input type="checkbox" id="ps1" /><span class="switch__track"></span
+        ><span class="switch__text"
+          ><span class="switch__name">Switch</span><span class="switch__hint">Hint</span></span
+        >
+      </div>
+      <div class="segmented">
+        <button type="button" aria-pressed="true">A</button
+        ><button type="button" aria-pressed="false">B</button>
+      </div>
+      <div class="undo-redo-bar">
+        <button class="btn btn--quiet btn--sm" type="button">Undo</button>
+      </div>
+      <div class="swatches">
+        <button class="swatch" type="button" aria-pressed="true">
+          <span class="swatch__chip"></span><span class="swatch__label">Deep Forest</span></button
+        ><button class="swatch" type="button">
+          <span class="swatch__chip"></span><span class="swatch__label">Paper</span>
+        </button>
+      </div>
+      <div class="words-row">
+        <div class="segmented"><button type="button" aria-pressed="true">3</button></div>
+        <input class="words-row__count" type="number" value="5" />
+      </div>
+      <div class="color-pair">
+        <div class="color-control">
+          <span class="color-control__name">Fill</span
+          ><button class="color-wheel" type="button"></button
+          ><span class="color-control__readout">H 40 S 20 V 90</span>
+        </div>
+      </div>
+      <div class="image-row">
+        <span class="image-row__name">bg.jpg</span><button class="icon-btn" type="button">x</button>
+      </div>
+      <div class="inspector inspector--open">
+        <div class="inspector-header">
+          <span class="inspector-title">Word</span
+          ><span class="inheritance-info"
+            ><span class="inheritance-text">inherited from ayah</span></span
+          ><button class="reset-button" type="button">Reset</button>
+        </div>
+        <div class="inspector-content">
+          <div class="property-groups">
+            <div class="group-tabs">
+              <button class="group-tab active" type="button">Text</button
+              ><button class="group-tab" type="button">Fill</button>
+            </div>
+            <div class="property-controls">
+              <div class="property-control">
+                <span class="property-label">Size</span><span class="property-from">ayah</span
+                ><input class="range-input" type="range" value="30" /><input
+                  class="checkbox-input"
+                  type="checkbox"
+                /><input class="color-input" type="color" value="#ffffff" />
+              </div>
+              <div class="property-control property-control--effect">
+                <div class="effect-head"><span class="property-label">Glow</span></div>
+                <div class="effect-body">
+                  <div class="effect-row">
+                    <span class="effect-row__label">Blur</span
+                    ><span class="effect-row__value">4</span>
+                  </div>
+                </div>
+                <p class="effect-note">note</p>
+              </div>
+              <p class="property-unavailable">unavailable</p>
+            </div>
+          </div>
+          <p class="inspector-empty">Nothing selected</p>
+        </div>
+      </div>
+      <div class="annotation-editor">
+        <button class="annotation-toggle" type="button">
+          Notes<span class="annotation-count">2</span>
+        </button>
+        <div class="editor-content">
+          <div class="annotation-list">
+            <div class="annotation-item">
+              <div class="annotation-preview">preview</div>
+              <div class="annotation-text">text</div>
+              <div class="annotation-actions">
+                <button class="btn btn--sm btn--quiet" type="button">edit</button
+                ><button class="icon-btn icon-btn--armed" type="button">del</button>
+              </div>
+            </div>
+          </div>
+          <form class="annotation-form">
+            <div class="form-group">
+              <label for="pf2">Label</label><input id="pf2" type="number" value="2" /><textarea>
+note</textarea>
+            </div>
+            <div class="style-controls"></div>
+            <div class="form-actions">
+              <button class="btn btn--primary" type="button">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="fatal">
+        <div class="fatal__body">
+          <h1 class="fatal__title">Something broke</h1>
+          <p class="fatal__message">message</p>
+          <button class="btn btn--secondary">Reload</button>
+        </div>
+      </div>
+      <div class="app">
+        <header class="app-header">
+          <a class="brand" href="#/"
+            ><span class="brand__mark"></span
+            ><span class="brand__text"
+              ><span class="brand__name">name</span><span class="brand__meta">meta</span></span
+            ></a
+          ><span class="header-spacer"></span>
+          <div class="header-actions">
+            <span class="badge header-granularity">word</span
+            ><button class="icon-btn" type="button">t</button>
+          </div>
+        </header>
+      </div>
+    </div>
+  </body>
+</html>

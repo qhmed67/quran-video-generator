@@ -1,0 +1,133 @@
+/*
+ * Design tokens. One source of truth for colour, type, radius, spacing,
+ * elevation and motion; components read var(--…) only. DESIGN.md is the
+ * document these values implement, and the font faces load here.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');
+
+@font-face {
+  font-family: 'KFGQPC HAFS Uthmanic Script';
+  src: url('/fonts/KFGQPC-Uthmanic-HAFS.otf') format('opentype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Tokens — one source of truth. Components read var(--…) only.
+   Contrast pairs are recorded with their ratios in DESIGN.md.
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  color-scheme: light;
+
+  /* Paper & ink */
+  --paper: #f5f2e9;
+  --surface: #fbf9f2;
+  --surface-2: #f0ece0;
+  --surface-raised: #ffffff;
+  --ink: #161a18;
+  --ink-2: #3f4744;
+  --muted: #5f6b66;
+  --rule: #ddd7c6;
+  --rule-strong: #c9c1ab;
+  --stage-surface: #efeade;
+
+  /* Frame content — the video's own background, shared with the renderer */
+  --frame-top: #0b2e26;
+  --frame-mid: #14532d;
+  --frame-base: #0a0f1e;
+  --scrim: rgb(0 0 0 / 0.62);
+
+  /* The one accent */
+  --accent: #1c6b4b;
+  --accent-on: #fbf9f2;
+  --accent-soft: #e7efe7;
+  --accent-hover: color-mix(in oklab, var(--accent), black 8%);
+  --accent-active: color-mix(in oklab, var(--accent), black 14%);
+  --accent-ring: color-mix(in oklab, var(--accent), transparent 70%);
+
+  /* Status */
+  --danger: #a3301f;
+  --danger-soft: color-mix(in oklab, var(--danger), transparent 92%);
+  --warn: #7c5310;
+  --warn-soft: color-mix(in oklab, var(--warn), transparent 92%);
+
+  /* Type */
+  --font-ui: 'IBM Plex Sans Arabic', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mushaf: 'KFGQPC HAFS Uthmanic Script', 'Scheherazade New', serif;
+  --font-measure: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+
+  --leading-body: 1.6;
+  --leading-tight: 1.2;
+
+  /* Space — 4px scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-14: 56px;
+
+  /* Shape */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 9999px;
+
+  /* Tinted ink shadows, never pure black */
+  --shadow-1: 0 0 0 1px var(--rule), 0 1px 2px rgb(22 26 24 / 0.06);
+  --shadow-2: 0 0 0 1px var(--rule), 0 24px 60px rgb(22 26 24 / 0.14);
+  --shadow-modal: 0 0 0 1px var(--rule), 0 32px 80px rgb(22 26 24 / 0.28);
+  --focus-ring: 0 0 0 3px var(--accent-ring);
+
+  /* Motion — one scale, one owner per property */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* Motif 1 — ayah rosette, painted with currentColor */
+  --rosette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.1' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.6'/%3E%3Cpath d='M12 1.6v3.1M12 19.3v3.1M1.6 12h3.1M19.3 12h3.1M4.7 4.7l2.1 2.1M17.2 17.2l2.1 2.1M19.3 4.7l-2.1 2.1M6.8 17.2l-2.1 2.1'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #101413;
+  --surface: #171c1a;
+  --surface-2: #1b211e;
+  --surface-raised: #1e2422;
+  --ink: #eef0e9;
+  --ink-2: #c7cec8;
+  --muted: #a2aca6;
+  --rule: #2f3833;
+  --rule-strong: #414c45;
+  --stage-surface: #0b0f0e;
+
+  --accent: #58c99b;
+  --accent-on: #0b1411;
+  --accent-soft: color-mix(in oklab, var(--accent), transparent 86%);
+  --accent-hover: color-mix(in oklab, var(--accent), white 10%);
+  --accent-active: color-mix(in oklab, var(--accent), white 18%);
+  --accent-ring: color-mix(in oklab, var(--accent), transparent 65%);
+
+  --danger: #f0857a;
+  --danger-soft: color-mix(in oklab, var(--danger), transparent 88%);
+  --warn: #e0b46a;
+  --warn-soft: color-mix(in oklab, var(--warn), transparent 88%);
+
+  --shadow-1: 0 0 0 1px var(--rule), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 0 0 1px var(--rule), 0 24px 60px rgb(0 0 0 / 0.55);
+  --shadow-modal: 0 0 0 1px var(--rule), 0 32px 80px rgb(0 0 0 / 0.7);
+}

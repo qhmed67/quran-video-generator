@@ -1,0 +1,317 @@
+/*
+ * Landing page. Imported before studio.css because the sheet this replaces
+ * had the landing block ahead of the responsive rules, the inspector and the
+ * annotation editor; its rules must stay in front of those media queries.
+ */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Landing
+   ═══════════════════════════════════════════════════════════════════ */
+
+.landing {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--paper);
+}
+
+.landing__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-8);
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.landing__nav-spacer {
+  flex: 1;
+}
+
+.lang-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+
+.lang-toggle button {
+  min-width: 44px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out);
+}
+
+.lang-toggle button:hover {
+  color: var(--ink);
+}
+
+.lang-toggle button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+
+.landing__main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-8) var(--s-14);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+  gap: var(--s-14);
+  align-items: center;
+  min-height: calc(100vh - 220px);
+}
+
+.landing__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-5);
+  max-width: 34rem;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.eyebrow .rosette {
+  width: 18px;
+  height: 18px;
+  color: var(--rule-strong);
+}
+
+.landing__title {
+  font-size: clamp(30px, 4.4vw, 54px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.landing__title[dir='rtl'] {
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.landing__lede {
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  color: var(--ink-2);
+  max-width: 30rem;
+}
+
+.landing__lede[dir='rtl'] {
+  line-height: 1.85;
+}
+
+.landing__cta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding-top: var(--s-2);
+}
+
+.landing__cta .btn {
+  min-height: 48px;
+  padding: 0 var(--s-8);
+  font-size: var(--text-md);
+}
+
+.landing__hint {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.fact .rosette {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--rule-strong);
+}
+
+.fact__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.fact__desc {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* Signature moment — the reel */
+.landing__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.reel {
+  height: min(560px, calc(100vh - 250px));
+  width: auto;
+  aspect-ratio: 9 / 16;
+  position: relative;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-2);
+  background: linear-gradient(
+    180deg,
+    var(--frame-top) 0%,
+    var(--frame-mid) 55%,
+    var(--frame-base) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--s-5) var(--s-4) var(--s-4);
+  color: #f2f5ee;
+}
+
+.reel::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgb(242 245 238 / 0.16);
+  border-radius: calc(var(--r-lg) - 6px);
+  pointer-events: none;
+}
+
+.reel__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-family: var(--font-measure);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(242 245 238 / 0.6);
+}
+
+.reel__verse {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-mushaf);
+  font-size: clamp(20px, 2.4vw, 27px);
+  line-height: 1.95;
+  text-align: center;
+  color: #fdfcf6;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 0 26px rgb(120 220 170 / 0.16);
+}
+
+.reel__ayah {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  margin-inline-start: 0.35em;
+  font-family: var(--font-ui);
+  font-size: 0.5em;
+  font-weight: 600;
+  color: rgb(242 245 238 / 0.86);
+  border: 1px solid rgb(242 245 238 / 0.45);
+  border-radius: 50%;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.reel__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  position: relative;
+  z-index: 1;
+}
+
+.reel__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-family: var(--font-measure);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  color: rgb(242 245 238 / 0.62);
+}
+
+.reel__ribbon {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+
+.reel__ribbon span {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: rgb(242 245 238 / 0.28);
+}
+
+.reel__ribbon span.is-active {
+  background: #58c99b;
+}
+
+.preview-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.landing__footer {
+  border-top: 1px solid var(--rule);
+  padding: var(--s-5) var(--s-8);
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.landing__footer-spacer {
+  flex: 1;
+}
