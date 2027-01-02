@@ -323,10 +323,23 @@ properties excluded from the hash: a custom property is an input, not a painted
 value, so adding an alias must not read as a style change. Anything an alias
 paints still shows up in the longhand that uses it.
 
-Cost, measured with `npm run build` on `f3a4433` and on this branch:
-JavaScript 471,768 -> 550,800 bytes (+79.0 kB raw, +25.7 kB gzip);
-CSS 37,142 -> 37,421 bytes. The JavaScript is Radix's focus management, portals,
-dismissable layers and the roving-focus group, which is the behaviour this ADR
-set out to stop hand-rolling. If that number needs to come down, the lever is
-importing the primitives individually rather than through the package index,
-which is a follow-up with its own measurement.
+Cost, measured with `npm run build` (default mode, `dist/`) on a clean worktree
+of `main` `f3a4433` and on this branch at `45ab2ad`, sizes from `stat` and
+`gzip -c | wc -c`:
+
+| Build (`npm run build`) | main `f3a4433` | branch `45ab2ad` | delta |
+| --- | --- | --- | --- |
+| JavaScript | `index-D87YzKTR.js`, 471,768 B, gzip 140,119 B | `index-JigLtxSb.js`, 550,806 B, gzip 165,642 B | +79,038 B raw, +25,523 B gzip |
+| CSS | `index-BMqXphM8.css`, 37,142 B, gzip 7,900 B | `index-8AKGndfD.css`, 37,421 B, gzip 7,965 B | +279 B raw, +65 B gzip |
+
+The JavaScript delta is Radix's focus management, portals, dismissable layers
+and roving focus, which is the behaviour this ADR set out to stop hand-rolling:
+the branch bundle contains those primitives and `main`'s does not. If the number
+needs to come down, the lever is importing the primitives individually rather
+than through the package index, which is a follow-up with its own measurement.
+
+One more gap to name: **the crop modal and the inspector tabs have no pixel
+comparison.** The golden shots do not render them, and the parity fixture covers
+their CSS but not the DOM the primitives render. Their behaviour is covered by
+`tests/gate/a11y-keyboard.mjs`; their pixels are not covered anywhere, so a
+padding or radius regression inside those two controls would pass every gate.
