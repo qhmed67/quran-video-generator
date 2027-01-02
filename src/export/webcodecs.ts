@@ -1,5 +1,12 @@
 import * as Mp4Muxer from 'mp4-muxer';
 import * as WebmMuxer from 'webm-muxer';
+import {
+  annexBToLengthPrefixed,
+  buildAvcDecoderConfigRecord,
+  DEFAULT_COLOR_SPACE,
+  findParameterSets,
+  splitAnnexB,
+} from './avcConfig';
 import { renderFrame } from '../render/renderFrame';
 import type { FrameRenderOptions } from '../render/renderFrame';
 
@@ -196,9 +203,34 @@ export function assertVideoTrackUsable(state: {
   }
 }
 
+/**
+ * WebCodecs is allowed to leave `duration` null on a chunk (Chrome does it for
+ * VideoEncoder output, and so does the Android WebView encoder). mp4-muxer
+ * rejects a chunk whose duration is not a number before it ever records the
+ * sample, which surfaced on device as the unrelated-looking
+ * `Cannot read properties of null (reading 'colorSpace')` at finalize: the
+ * track had no samples and no decoder config. Give the chunk the frame
+ * duration we already know when the platform does not.
+ */
+export function ensureChunkDuration(
+  chunk: EncodedVideoChunk,
+  fallbackUs: number,
+): EncodedVideoChunk {
+  if (chunk.duration !== null) return chunk;
+  const data = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(data);
+  return new EncodedVideoChunk({
+    type: chunk.type,
+    timestamp: chunk.timestamp,
+    duration: fallbackUs,
+    data,
+  });
+}
+
 interface VideoCodecChoice {
   config: VideoEncoderConfig;
   muxerCodec: MuxerVideoCodec;
+  annexB?: boolean;
 }
 
 interface AudioCodecChoice {
@@ -214,10 +246,22 @@ async function pickVideoCodec(
   webmOnly = false,
 ): Promise<VideoCodecChoice | null> {
   const base = { width, height, bitrate: VIDEO_BITRATE, framerate: fps };
+  const annexB = { format: 'annexb' as const };
   const candidates: VideoCodecChoice[] = [
     {
-      config: { codec: 'avc1.640033', ...base, hardwareAcceleration: 'prefer-hardware' },
+      config: {
+        codec: 'avc1.640033',
+        ...base,
+        hardwareAcceleration: 'prefer-hardware',
+        avc: annexB,
+      },
       muxerCodec: 'avc',
+      annexB: true,
+    },
+    {
+      config: { codec: 'avc1.640033', ...base, avc: annexB },
+      muxerCodec: 'avc',
+      annexB: true,
     },
     { config: { codec: 'avc1.640033', ...base }, muxerCodec: 'avc' },
     {
@@ -786,11 +830,39 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
 
   let videoChunks = 0;
   let sawDecoderConfig = false;
+  let synthesizedConfig: VideoDecoderConfig | null = null;
+  const annexBPath = container === 'mp4' && videoChoice.muxerCodec === 'avc' && videoChoice.annexB;
   const videoEncoder = new VideoEncoder({
     output: (chunk, meta) => {
       videoChunks += 1;
       if (meta?.decoderConfig) sawDecoderConfig = true;
-      muxer?.addVideoChunk(chunk, meta);
+      let outChunk: EncodedVideoChunk = chunk;
+      let outMeta = meta;
+      if (annexBPath) {
+        const bytes = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(bytes);
+        if (!synthesizedConfig) {
+          const sets = findParameterSets(splitAnnexB(bytes));
+          if (sets) {
+            synthesizedConfig = {
+              codec: videoChoice.config.codec,
+              codedWidth: width,
+              codedHeight: height,
+              description: buildAvcDecoderConfigRecord(sets.sps, sets.pps),
+              colorSpace: DEFAULT_COLOR_SPACE,
+            };
+            sawDecoderConfig = true;
+          }
+        }
+        outChunk = new EncodedVideoChunk({
+          type: chunk.type,
+          timestamp: chunk.timestamp,
+          duration: chunk.duration ?? Math.round(frameDurationUs),
+          data: annexBToLengthPrefixed(bytes),
+        });
+        outMeta = synthesizedConfig ? { decoderConfig: synthesizedConfig } : meta;
+      }
+      muxer?.addVideoChunk(ensureChunkDuration(outChunk, frameDurationUs), outMeta);
     },
     error: (e) => {
       videoError = new Error(`VideoEncoder failed: ${e.message}`);
@@ -804,7 +876,20 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
       audioEncoder = new AudioEncoder({
         output: (chunk, meta) => {
           audioChunksAdded += 1;
-          muxer?.addAudioChunk(chunk, meta);
+          let outAudio = chunk;
+          if (chunk.duration === null) {
+            const data = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(data);
+            outAudio = new EncodedAudioChunk({
+              type: chunk.type,
+              timestamp: chunk.timestamp,
+              duration: Math.round(
+                (1_000_000 * (container === 'mp4' ? 1024 : 960)) / audioChoice.config.sampleRate,
+              ),
+              data,
+            });
+          }
+          muxer?.addAudioChunk(outAudio, meta);
         },
         error: (e) => {
           audioError = new Error(`AudioEncoder failed: ${e.message}`);
