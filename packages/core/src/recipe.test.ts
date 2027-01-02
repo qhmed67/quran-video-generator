@@ -72,6 +72,16 @@ function validRecipe(): Record<string, unknown> {
         sha256: HEX_B,
       },
       fonts: { uthmani: { family: UTHMANI_FONT_FAMILY, sha256: HEX_A } },
+      translation: {
+        translationId: 131,
+        language: 'en',
+        verses: [
+          { verseKey: '36:1', sha256: HEX_B },
+          { verseKey: '36:2', sha256: HEX_B },
+          { verseKey: '36:3', sha256: HEX_B },
+        ],
+        sha256: HEX_B,
+      },
     },
   };
 }
@@ -131,11 +141,13 @@ describe('recipe schema: the accepted shape', () => {
     const reversed = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(reversed);
       if (value === null || typeof value !== 'object') return value;
-      return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>)
-          .reverse()
-          .map(([key, child]) => [key, reversed(child)]),
-      );
+      const entries = Object.entries(value as Record<string, unknown>);
+      const out: Record<string, unknown> = {};
+      for (let i = entries.length - 1; i >= 0; i -= 1) {
+        const [key, child] = entries[i]!;
+        out[key] = reversed(child);
+      }
+      return out;
     };
     expect(canonicalJson(reversed(b))).toBe(canonicalJson(a));
     expect(recipeSchema.safeParse(b).success).toBe(true);
@@ -182,18 +194,16 @@ describe('recipe schema: the locked things are rejected with a reason', () => {
   });
 
   it('rejects annotations, which draw user text into the frame', () => {
-    const result = parseRecipe(
-      mutated((d) => (d.annotations = [{ id: 'a', text: 'my note' }])),
-    );
+    const result = parseRecipe(mutated((d) => (d.annotations = [{ id: 'a', text: 'my note' }])));
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.issues[0]?.message).toContain('draw user text into the frame');
   });
 
   it('rejects a custom background image, which can contain any text', () => {
-    expect(codesOf(mutated((d) => (d.background.customImage = 'data:image/png;base64,AA')))).toContain(
-      'RECIPE_FORBIDDEN_FIELD',
-    );
+    expect(
+      codesOf(mutated((d) => (d.background.customImage = 'data:image/png;base64,AA'))),
+    ).toContain('RECIPE_FORBIDDEN_FIELD');
   });
 
   it('rejects a publish intent inside the recipe, and says where it belongs', () => {
@@ -259,9 +269,7 @@ describe('recipe schema: cross-field rejections a caller can act on', () => {
   });
 
   it('rejects a text pin for a different surah', () => {
-    expect(
-      parseRecipe(mutated((d) => (d.pins.canonicalText.surah = 35))).ok,
-    ).toBe(false);
+    expect(parseRecipe(mutated((d) => (d.pins.canonicalText.surah = 35))).ok).toBe(false);
   });
 
   it('rejects a word highlight on ayah-level timing instead of falling back', () => {
@@ -331,8 +339,37 @@ describe('recipe schema: cross-field rejections a caller can act on', () => {
     expect(result.issues[0]?.message).toContain('even');
   });
 
+  it('rejects a translation that renders without a pin', () => {
+    const result = parseRecipe(mutated((d) => delete d.pins.translation));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const issue = result.issues.find((i) => i.path === 'pins.translation');
+    expect(issue?.message).toContain('must pin it');
+  });
+
+  it('accepts the explicit "any container" escape hatch', () => {
+    const result = parseRecipe(
+      mutated((d) => {
+        d.output.container = 'any';
+        d.output.audioCodec = 'opus';
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.recipe.output.container).toBe('any');
+  });
+
+  it('rejects a translation pin for a different translation id', () => {
+    const result = parseRecipe(mutated((d) => (d.pins.translation.translationId = 20)));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues[0]?.path).toBe('pins.translation.translationId');
+  });
+
   it('rejects a malformed digest', () => {
-    expect(parseRecipe(mutated((d) => (d.pins.canonicalText.sha256 = 'not-a-digest'))).ok).toBe(false);
+    expect(parseRecipe(mutated((d) => (d.pins.canonicalText.sha256 = 'not-a-digest'))).ok).toBe(
+      false,
+    );
   });
 
   it('reports every problem, not only the first', () => {

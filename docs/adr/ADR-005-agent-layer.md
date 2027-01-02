@@ -93,7 +93,9 @@ A recipe is a JSON document with `kind: "qvg.recipe"` and `recipeVersion: 1`. A 
   "pins": {
     "canonicalText": { "source": "qf-v4:quran/uthmani", "surah": 36, "verses": [ { "verseKey": "36:1", "tokens": 1 } ], "sha256": "…" },
     "timing": { "sourceChain": ["local:muhammad-al-luhaidan:word"], "reciterId": "…", "granularity": "word", "wordTimingKind": "measured", "clipStartOffsetMs": 2410, "verses": [ { "verseKey": "36:1", "startMs": 0, "endMs": 1150, "words": 1 } ], "rejectedAyahs": [], "sha256": "…" },
-    "fonts": { "uthmani": { "family": "KFGQPC HAFS Uthmanic Script", "sha256": "…" } }
+    "fonts": { "uthmani": { "family": "KFGQPC HAFS Uthmanic Script", "sha256": "…" } },
+    // present exactly when captions.translation.enabled is true:
+    "translation": { "translationId": 131, "language": "en", "verses": [ { "verseKey": "36:1", "sha256": "…" } ], "sha256": "…" }
   }
 }
 ```
@@ -114,6 +116,8 @@ A recipe is a JSON document with `kind: "qvg.recipe"` and `recipeVersion: 1`. A 
 | `output` | `aspect`, `width`, `height`, `videoCodec`, `audioCodec`, `container` | **required** — the output is pinned, not negotiated |
 | `output` | `fps` (30), `videoBitrate` (8 000 000) | optional, defaults are the app's current values (`src/export/webcodecs.ts:122-124, 866`) |
 | `pins` | `canonicalText`, `timing`, `fonts` | **required**: a recipe without pins is a wish, not a specification |
+| `pins.translation` | | **required exactly when `captions.translation.enabled` is true**: a translation that renders must be pinned, per ayah, so a revision upstream rejects the recipe and names the ayah |
+| `output.container` | | `mp4` or `webm` fail rather than substitute; `any` is the explicit escape hatch (a WebView without AAC writes WebM), and the produced container is reported in the output metadata |
 
 **Forbidden**, each rejected by name at any depth outside `pins` (`FORBIDDEN_FIELDS` in `packages/core/src/recipe.ts`), with the reason in the error:
 
@@ -139,6 +143,7 @@ The user's words, as relayed: *the agent must not reach the recitation, the lett
 | **The letters** (canonical text) | a surah and a range | The text is `fetchQfUthmani`'s answer, carried into `CaptionTimeline.verses[].uthmani`. The recipe's `pins.canonicalText` is compared to it by `verifyRecipe` (token counts per ayah, then a SHA-256 over the text rows). No code path writes to `verse.uthmani`. | **Validated**, by `parseRecipe` (shape) and `verifyRecipe` (content). The type cannot express text, so the only risk left is a *stale* pin, which is a rejection. |
 | **The numbers** (ayah numbering, word timing, token counts) | nothing but pins | `renderInputsFromRecipe` — the only thing the renderer consumes — has **no timing, count or numbering field at all**. `verifyRecipe` compares every pinned window and count to the resolved timeline and rejects on any difference. A pin that *matches* the data changes nothing, because the data is what renders. | **Both.** Unrepresentable as render input; pins validated. |
 | **The frame** (nothing but the canonical text, the served translation, the preset backdrop) | colours, opacity, scrim, per-word rules, a background preset id | `annotations` and `customImage` are refused at export (`recipeFromStudio` returns `RECIPE_NOT_REPRESENTABLE` rather than dropping them) and rejected at import. Background is a preset id from a closed list. | **Both.** No field carries free text; the preset is validated against `GRADIENT_PRESETS`. |
+| **The translation** (the only non-canonical text on screen) | on/off, and a served id | The id must be in `SUPPORTED_TRANSLATION_IDS`, and the served text is pinned per ayah (`pins.translation`). The agent cannot supply, edit or reword it. | **Validated**, by `parseRecipe` and `verifyRecipe`. |
 | **The font** | nothing | `pins.fonts.uthmani.sha256` is compared to the shipped file's digest; the family is a literal in the schema. | **Validated**, by `verifyRecipe`. |
 | **Publishing** | nothing, in a recipe | `publish`/`platforms`/`schedule` are rejected by name, with a message pointing at `PublishPlan`. | **Validated**, by `parseRecipe`. |
 
@@ -213,9 +218,12 @@ Publishing was added to the scope during this pass: the agent should also be abl
       "title": "…", "description": "…", "tags": ["…"] },
     { "platform": "tiktok", "accountId": "…", "caption": "…" }
   ],
-  "scheduleAt": "2027-01-05T09:00:00+02:00"
+  "scheduleAt": "2027-01-05T09:00:00+02:00",
+  "approval": { "proposedBy": "agent", "approvedBy": "user", "approvedAt": "2027-01-04T18:12:00+02:00" }
 }
 ```
+
+**The agent proposes the metadata; a person approves it.** Title, description, caption and tags are free text published under the user's name, so they follow the same rule as any message sent as him: the agent may draft them, and nothing is posted until he has approved the exact words. The `approval` block records who approved and when; the publisher refuses a target whose text has no approval. That is the conservative reading of "the agent controls the dashboard": it may prepare the whole plan, and a human presses the last button.
 
 Why not a `publish` section inside the recipe:
 
@@ -236,6 +244,7 @@ So publishing is the **first feature that breaks the zero-backend constraint**, 
 - The **agent layer stays serverless**. A recipe is rendered in a browser; the CLI is local; no secret is involved in rendering.
 - **Publishing is a separate service**, and it must hold refresh tokens per user per platform. That is a database and a secret store, not a stateless function. Where it runs is a decision for the publishing ADR, but the constraint to name now is: **a static host cannot do it**. Cloudflare Pages (the current deployment target) cannot store per-user refresh tokens without Workers + KV/D1, and Vercel functions without a database cannot either.
 - The **proxy relationship**: `api/proxy.ts` exists because the browser cannot reach upstreams under COEP. Publishing is not a proxying problem; it is an authorisation-and-storage problem. They should not be merged: the proxy is stateless and host-whitelisted, the publish service is stateful and per-user. Merging them would put long-lived refresh tokens behind the same function that fetches public audio.
+- **Where it runs is undecided, and it is the user's call** because it needs his account. So the design constraint is: the publisher is a thin, replaceable component behind one interface — `publish(plan, artifact) → { platform, postId } | { platform, error }` plus `accounts()` — so the choice between a Cloudflare Pages Function with KV/D1, the existing Vercel functions with a database, or anything else stays outside the app. Nothing in the studio or the recipe may depend on which one it is.
 
 ### 7.3 What each platform actually costs (checked 2027-01-02 against the platform's own docs)
 
@@ -272,9 +281,9 @@ What makes A honest rather than hand-wavy: the CLI does not need a new renderer,
 
 ### 9.1 The target, stated precisely
 
-**Same recipe → same frames.** That is testable with the existing golden harness (`npm run test:browser`, 7 shots, `changed=0`).
+**Deterministic means the same frames, not the same file** (decided in review, 2027-01-02). The existing golden harness proves it: `npm run test:browser`, 7 shots, `changed=0 (0.000%)`.
 
-**Same recipe → byte-identical file: not promised, and here is why.** The encoder is the platform's. **MEASURED** the export tries `avc1.640033` with `prefer-hardware`, then default, then `prefer-software`, then VP9, then AV1 (`src/export/webcodecs.ts:322-341`), and takes AAC when the browser has it, else Opus. Two machines therefore produce different bytes for the same frames, and hardware encoders are not even deterministic run-to-run on one machine.
+**The file is reproducible in content, not byte-identical, and that is the accepted target.** The encoder is the platform's. The encoder is the platform's. **MEASURED** the export tries `avc1.640033` with `prefer-hardware`, then default, then `prefer-software`, then VP9, then AV1 (`src/export/webcodecs.ts:322-341`), and takes AAC when the browser has it, else Opus. Two machines therefore produce different bytes for the same frames, and hardware encoders are not even deterministic run-to-run on one machine. Pinning a software encoder would buy that guarantee only on one browser build, at the cost of the hardware speed the export path exists for, and it still would not hold across versions — so it is not worth having. What is promised instead: the same frames, the same codec and container, the same parameters, and a recipe digest that identifies them.
 
 ### 9.2 What is nondeterministic today, and what the recipe pins
 
@@ -283,7 +292,7 @@ What makes A honest rather than hand-wavy: the CLI does not need a new renderer,
 | the canonical text | fetched live by `fetchQfUthmani` at build time | `pins.canonicalText`: per-ayah token counts + SHA-256 over the text rows; mismatch rejects |
 | the timing data | bundled chapter file → QF → `no-word-timing`; no version is compared at load | `pins.timing`: `sourceChain`, granularity, kind, clip offset, per-ayah windows, word counts, rejected ayat, and a SHA-256 over all of it including per-word windows |
 | the font | `public/fonts/KFGQPC-Uthmanic-HAFS.otf`, 246 428 bytes | `pins.fonts.uthmani.sha256` = `59e20b24…39bb31`, compared; a re-cut font rejects every old recipe |
-| the translation text | fetched live by `fetchQfTranslation`; **no digest is pinned** | **Gap, named below.** The id and language are pinned; the served text is not. |
+| the translation text | fetched live by `fetchQfTranslation` | `pins.translation`: a per-ayah digest plus one over the whole range, required whenever the recipe draws a translation. A revision upstream rejects the recipe and names the ayah whose wording moved. |
 | the translation *font* | `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` (`src/render/fonts.ts`) | **Gap, named below.** Metrics differ across OSes, so line wrapping can differ. |
 | codec / container | chosen by probing the browser | pinned: `videoCodec`, `audioCodec`, `container` are required fields; a browser that cannot encode the pinned combination must fail rather than substitute |
 | fps, bitrate, size | fixed in code (30 fps, 8 Mbps, `ASPECTS`) | pinned as fields, so a future change to a default cannot silently re-render old recipes |
@@ -291,10 +300,11 @@ What makes A honest rather than hand-wavy: the CLI does not need a new renderer,
 
 **The digest covers the frame.** `sha256(canonicalJson(recipe))` changes when any rendering input changes — a colour, a rule, an fps. That is what a `PublishPlan` references, so "publish the video this plan was approved for" is checkable.
 
-### 9.3 The two gaps, stated rather than papered over
+### 9.3 The one gap left, stated rather than papered over
 
-1. **Translation text is not pinned.** A QF translation revision would change the frame while every pin still matched. The fix is a `pins.translation.sha256` over `[{verseKey, text}]`, mirroring the canonical-text pin. Left out of this slice because it needs a decision: is a translation revision a rejection (strict) or a re-render with a note (pragmatic)? **Open question for the user.**
-2. **The translation face is a system stack.** Even with a perfect pin set, two OSes can wrap a translation line differently. The fix is to ship a bundled Latin face, as the Uthmani face already is. That is a repo change (a font file + `LICENSE-NOTES.md`), not a recipe change, and it belongs to a follow-up.
+**The translation face is a system stack** (`system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`). Even with a perfect pin set, two OSes can wrap a translation line differently, so "same frames" holds on a given platform but not necessarily across platforms. The fix is to ship a bundled Latin face, as the Uthmani face already is: a repo change (a font file plus `LICENSE-NOTES.md`), not a recipe change, and it belongs to a follow-up. Until then, a recipe rendered on two machines can differ in translation line breaks — a real limit, and the only one left in this table.
+
+Translation text is no longer a gap: it is pinned (§9.2) and rejected on a revision, because a silent visual change is exactly what the pins exist to prevent.
 
 ---
 
@@ -311,18 +321,29 @@ What makes A honest rather than hand-wavy: the CLI does not need a new renderer,
 | `src/render/useStyleEditing.ts` | `replaceAll(rules)`: loading a recipe replaces the rule list in one undo step |
 | `src/App.tsx` | two header buttons: export the current state as a recipe; load a recipe (which applies the settings, then verifies the result against the timeline it built, and reports the rejection reason if it does not match) |
 | `src/components/icons.tsx` | `RecipeIcon`, `RecipeLoadIcon` |
-| `packages/core/src/recipe.test.ts` | 27 tests: the accepted shape, defaults, key-order stability, every forbidden name, and each cross-field rejection |
-| `src/data/recipe.test.ts` | 23 tests: the round trip, determinism of the export, the digest covering the frame, both refusals (annotations, custom image), every verification rejection, the two predictable outcomes, and the font pin against the real file bytes |
+| `packages/core/src/recipe.test.ts` | 30 tests: the accepted shape, defaults, key-order stability, every forbidden name, the translation-pin requirement, the `any` container, and each cross-field rejection |
+| `src/data/recipe.test.ts` | 26 tests: the round trip, determinism of the export, the digest covering the frame, both refusals (annotations, custom image), every verification rejection including a revised translation, the two predictable outcomes, and the font pin against the real file bytes |
+| `.gitignore` | the bare `core/` rule became `/core/`: it was silently ignoring every new file under `packages/core/`, which is how the two new core files were nearly lost |
 
-**MEASURED:** 50/50 tests pass.
+**MEASURED**, run in this environment against the repo's own config:
 
 ```
 node node_modules/vitest/vitest.mjs run packages/core/src/recipe.test.ts src/data/recipe.test.ts
  Test Files  2 passed (2)
-      Tests  50 passed (50)
+      Tests  56 passed (56)
+
+node node_modules/typescript/bin/tsc --noEmit
+ 0 errors (whole repo: src, packages, api, tests, tools)
+
+node node_modules/vite/bin/vite.js build
+ ✓ built in 16.39s
+
+node node_modules/oxlint/bin/oxlint .
+ 1 error, 45 warnings — the error is pre-existing (tools/timing/derive-ayat-timing.ts:177,
+ unused `clamped`); no diagnostic in any file this ADR adds or changes
 ```
 
-Caveat, stated because it is a gap and not a detail: the full dependency tree (`npm ci`) did not finish installing in this environment, so `vitest` was run from a minimal install with the same config, and **`npm run typecheck`, `npm run lint` and `npm run build` were not run.** The two modules under test are covered; the `App.tsx` wiring is not type-checked here and must be before merge. CI runs all of it.
+How the checks were made to run, stated because the first attempt failed: `npm ci` did not finish here (the full tree is large and slow in this environment), so the packages `tsc`, `vite` and the tests need were installed into a scratch prefix at the versions in `package-lock.json` and linked into `node_modules/`. `npm run check` was therefore not run end to end; the four commands above are the ones it wraps, and they pass.
 
 ### The round trip, concretely
 
@@ -334,16 +355,25 @@ The import path in the studio does not trust the file: it applies the settings, 
 
 ---
 
-## 11. Open questions for the user
+## 11. Questions closed in review (2027-01-02)
 
-1. **Byte-identical output.** Should determinism mean "same frames" (what this design gives, proved by the golden shots) or "same file" (which would require pinning a software encoder, losing hardware speed, and is still not guaranteed across browser versions)? This ADR assumes frames.
-2. **Custom background images.** A recipe currently refuses them, because an image can contain any text. If the agent should be able to use one, the safe form is "the image already in the project, referenced by digest", not a URL the agent supplies.
-3. **Annotations.** Same question: refused today, because they draw user text. If the agent should be able to add a note, that is text on a Qur'an video and needs an explicit decision.
-4. **Translation pinning** (§9.3): reject on a revision, or re-render with a note? And should more than translation 131 be supported?
-5. **Codec pinning has a cost.** A recipe that pins `avc1.640033` + `mp4a.40.2` cannot render on a browser without AAC (Android WebViews have been the case in this repo's own Phase 6 work). Fail, or allow a `webm` fallback recipe variant?
-6. **Publishing metadata.** Title, description, caption and tags are free text. They belong to `PublishPlan` (§7.1) — but should the agent be able to *write* them, or only propose them for the user's approval?
-7. **ACP.** Is live, interactive studio control by a harness wanted at all? If yes, it is a later phase on top of the same in-page surface.
-8. **Where the publish service lives**, given §7.2: publishing needs a database and a secret store, which the current static/Vercel deployment does not have.
+The eight questions this ADR first left open were answered in review. Each answer is now part of the design above; they are recorded here so the reasoning is not lost.
+
+| Question | Answer | Where it landed |
+| --- | --- | --- |
+| Does deterministic mean the same frames or the same file? | **Same frames.** A pinned software encoder would cost the hardware speed for a guarantee no browser can give across versions. The file is reproducible in content, not byte-identical, with the reason stated. | §9.1 |
+| Custom background images? | **Refused, keep it.** An image can carry text and the boundary is absolute. | §3.2, §4 |
+| Annotations? | **Refused for the agent.** It draws the user's own text on a Qur'an video, and the user stated the boundary himself. | §3.2, §4 |
+| Translation pinning? | **Pin the digest and reject on a revision, naming the ayah.** No re-render with a note: a silent visual change is what the pins exist to prevent. More translation ids is separate work. | §9.2, §9.3, and implemented |
+| A pinned codec that the platform cannot produce? | **Fail with a named reason, never substitute.** An explicit `container: "any"` escape hatch is allowed, and the produced container is recorded in the output metadata. The Android WebView case is real, so the hatch is worth having — but it is chosen, not fallen back to. | §3.2, §8 |
+| Publishing metadata? | **The agent proposes title, description, caption and tags; a human approves before anything is posted.** Same rule as anything that goes out under his name. | §7.1 |
+| ACP now? | **Not now.** The recipe plus CLI surface is the foundation; ACP would sit on top of it later. | §8 |
+| Where does the publish service live? | **Undecided, and it is his call** because it needs his account. Design it as a thin, replaceable component behind an interface so the choice does not leak into the app. | §7.2 |
+
+Two things remain genuinely open, and neither blocks review:
+
+1. **The translation face** (§9.3): ship a bundled Latin face so translation line breaks are identical across platforms. Repo work, not recipe work.
+2. **The publish service's home** (§7.2), which waits on the user's account.
 
 ---
 
@@ -362,5 +392,5 @@ The import path in the studio does not trust the file: it applies the settings, 
 
 - The CLI itself, the in-page command surface it calls, and the headless-WebCodecs spike (§8).
 - Publishing, its service, its token store, and its ADR (§7).
-- Translation pinning and a bundled Latin face (§9.3).
+- A bundled Latin face for the translation (§9.3). The translation *text* is pinned; its *face* is still a system stack.
 - Scheduling as a product feature (the roadmap item that precedes this one): a `PublishPlan` with a `scheduleAt` needs a scheduler that survives a closed browser tab, which is the same service as §7.2.

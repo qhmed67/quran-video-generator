@@ -61,7 +61,9 @@ tests/export-loop-results
 AGENTS.md
 agent
 .opencode/
-core/
+# Root-anchored on purpose: a bare `core/` also matched packages/core/, so
+# every new file in the core package was silently untracked.
+/core/
 .plan/
 
 # Design exploration folders that never ship

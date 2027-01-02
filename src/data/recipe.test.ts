@@ -1,7 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { canonicalJson, parseRecipe, type CaptionTimeline, type VerseTimelineEntry } from '@qvg/core';
+import {
+  canonicalJson,
+  parseRecipe,
+  type CaptionTimeline,
+  type VerseTimelineEntry,
+} from '@qvg/core';
 import {
   fontPinFor,
   parseRecipeText,
@@ -69,7 +74,10 @@ function timeline(overrides: Partial<CaptionTimeline['meta']> = {}): CaptionTime
       versesTo: 3,
       audioUrl: 'https://cdn.example.test/036.mp3',
       clipStartOffsetSeconds: 2.41,
-      captions: { uthmani: true, translation: { enabled: true, translationId: 131, language: 'en' } },
+      captions: {
+        uthmani: true,
+        translation: { enabled: true, translationId: 131, language: 'en' },
+      },
       ...overrides,
     },
     verses,
@@ -118,7 +126,9 @@ describe('recipe round trip: the studio state comes back unchanged', () => {
     if (!reimported.ok) return;
 
     expect(studioFromRecipe(reimported.value)).toEqual(state);
-    expect(renderInputsFromRecipe(reimported.value)).toEqual(renderInputsFromRecipe(built.value.recipe));
+    expect(renderInputsFromRecipe(reimported.value)).toEqual(
+      renderInputsFromRecipe(built.value.recipe),
+    );
 
     // And the pins describe the data the studio was showing.
     const verified = await verifyRecipe(reimported.value, timeline());
@@ -150,7 +160,10 @@ describe('recipe round trip: the studio state comes back unchanged', () => {
 
   it('the digest covers the frame: a styling change changes it', async () => {
     const a = await recipeFromStudio(studioState(), timeline());
-    const b = await recipeFromStudio(studioState({ textColor: { h: 120, s: 50, l: 50 } }), timeline());
+    const b = await recipeFromStudio(
+      studioState({ textColor: { h: 120, s: 50, l: 50 } }),
+      timeline(),
+    );
     expect(a.ok && b.ok).toBe(true);
     if (!a.ok || !b.ok) return;
     expect(await sha256Hex(canonicalJson(a.value.recipe))).not.toBe(
@@ -164,7 +177,14 @@ describe('recipe export refuses what a recipe cannot carry', () => {
     const built = await recipeFromStudio(
       studioState({
         annotations: [
-          { id: 'a1', anchor: { kind: 'ayah', surah: 36, ayah: 1 }, placement: 'below', text: 'note', lang: 'en', style: {} },
+          {
+            id: 'a1',
+            anchor: { kind: 'ayah', surah: 36, ayah: 1 },
+            placement: 'below',
+            text: 'note',
+            lang: 'en',
+            style: {},
+          },
         ],
       }),
       timeline(),
@@ -227,6 +247,43 @@ describe('recipe verification rejects instead of repairing', () => {
     expect(verified.issues.some((i) => i.code === 'RECIPE_TEXT_TOKEN_MISMATCH')).toBe(false);
   });
 
+  it('rejects a translation that was revised upstream, naming the ayah', async () => {
+    const built = await recipeFromStudio(studioState(), timeline());
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const revised = timeline();
+    revised.verses[1]!.translation = 'By the wise Qur’an, (revised)';
+    const verified = await verifyRecipe(built.value.recipe, revised);
+    expect(verified.ok).toBe(false);
+    if (verified.ok) return;
+    const issue = verified.issues.find((i) => i.code === 'RECIPE_TRANSLATION_DIGEST_MISMATCH');
+    expect(issue?.path).toBe('pins.translation.verses.36:2');
+    expect(issue?.message).toContain('revised upstream');
+  });
+
+  it('does not pin a translation that is not drawn', async () => {
+    const built = await recipeFromStudio(studioState({ translationEnabled: false }), timeline());
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.value.recipe.pins.translation).toBeUndefined();
+  });
+
+  it('passes the "any container" escape hatch through to the render inputs', async () => {
+    const built = await recipeFromStudio(studioState(), timeline());
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const doc = JSON.parse(built.value.json);
+    doc.output.container = 'any';
+    doc.output.audioCodec = 'opus';
+    const parsed = parseRecipeText(JSON.stringify(doc));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const verified = await verifyRecipe(parsed.value, timeline());
+    expect(verified.ok).toBe(true);
+    if (!verified.ok) return;
+    expect(verified.value.container).toBe('any');
+  });
+
   it('rejects a reciter whose timing source changed rather than substituting it', async () => {
     const built = await recipeFromStudio(studioState(), timeline());
     expect(built.ok).toBe(true);
@@ -269,7 +326,10 @@ describe('recipe verification rejects instead of repairing', () => {
     const built = await recipeFromStudio(studioState(), timeline());
     expect(built.ok).toBe(true);
     if (!built.ok) return;
-    const verified = await verifyRecipe(built.value.recipe, timeline({ clipStartOffsetSeconds: 2.75 }));
+    const verified = await verifyRecipe(
+      built.value.recipe,
+      timeline({ clipStartOffsetSeconds: 2.75 }),
+    );
     expect(verified.ok).toBe(false);
     if (verified.ok) return;
     expect(verified.issues.some((i) => i.path === 'pins.timing.clipStartOffsetMs')).toBe(true);

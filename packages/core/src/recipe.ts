@@ -23,7 +23,6 @@
 import { z } from 'zod';
 import { styleRuleSchema } from './validate';
 import type { StyleRule } from './style';
-import type { TimingGranularity, WordTimingKind } from './timeline';
 import type { ValidationIssue } from './validate';
 
 /** Discriminator, so a project file or a timeline is never read as a recipe. */
@@ -72,8 +71,10 @@ export const FORBIDDEN_FIELDS: Readonly<Record<string, string>> = {
   glyphs: 'glyphs come from the canonical data; a recipe may not carry them',
 
   // The recitation: audio comes from the bundled and served files.
-  audio: 'audio comes from the reciter\u2019s own served file; a recipe may not point at audio of its own',
-  audioUrl: 'audio comes from the reciter\u2019s own served file; a recipe may not point at audio of its own',
+  audio:
+    'audio comes from the reciter\u2019s own served file; a recipe may not point at audio of its own',
+  audioUrl:
+    'audio comes from the reciter\u2019s own served file; a recipe may not point at audio of its own',
   recitationUrl: 'audio comes from the reciter\u2019s own served file',
   url: 'a recipe names a reciter, not a resource location',
 
@@ -93,19 +94,23 @@ export const FORBIDDEN_FIELDS: Readonly<Record<string, string>> = {
   wordIndex: 'word indices come from the data; a recipe may not state them',
 
   // The frame: nothing that puts text or foreign pixels on screen.
-  annotations: 'annotations draw user text into the frame; a recipe may not carry text that renders',
+  annotations:
+    'annotations draw user text into the frame; a recipe may not carry text that renders',
   notes: 'annotations draw user text into the frame; a recipe may not carry text that renders',
   overlayText: 'text drawn into the frame is not part of a recipe',
   captionText: 'caption text is the canonical text or the served translation, never supplied text',
   watermark: 'a recipe may not draw text or a mark into the frame',
-  customImage: 'a custom background image can contain any text; a recipe names a background preset instead',
-  backgroundImage: 'a custom background image can contain any text; a recipe names a background preset instead',
+  customImage:
+    'a custom background image can contain any text; a recipe names a background preset instead',
+  backgroundImage:
+    'a custom background image can contain any text; a recipe names a background preset instead',
   image: 'a recipe names a background preset, not pixels',
   fontFamily: 'the face is pinned by the font pin, not chosen per recipe',
   font: 'the face is pinned by the font pin, not chosen per recipe',
 
   // Publishing: a separate document that references this recipe.
-  publish: 'publishing is a separate PublishPlan document that references the recipe digest (ADR-005 \u00a77); it never travels inside a recipe',
+  publish:
+    'publishing is a separate PublishPlan document that references the recipe digest (ADR-005 \u00a77); it never travels inside a recipe',
   publishTo: 'publishing is a separate PublishPlan document (ADR-005 \u00a77)',
   platforms: 'publishing is a separate PublishPlan document (ADR-005 \u00a77)',
   schedule: 'a schedule belongs to the PublishPlan document, not to what renders (ADR-005 \u00a77)',
@@ -137,12 +142,19 @@ const captionsSchema = z.strictObject({
   translation: z
     .strictObject({
       enabled: z.boolean(),
-      translationId: z.number().int().refine((id) => SUPPORTED_TRANSLATION_IDS.includes(id), {
-        message: `must be one of the served translation ids (${SUPPORTED_TRANSLATION_IDS.join(', ')})`,
-      }),
+      translationId: z
+        .number()
+        .int()
+        .refine((id) => SUPPORTED_TRANSLATION_IDS.includes(id), {
+          message: `must be one of the served translation ids (${SUPPORTED_TRANSLATION_IDS.join(', ')})`,
+        }),
       language: z.literal('en'),
     })
-    .default({ enabled: false, translationId: SUPPORTED_TRANSLATION_IDS[0] as number, language: 'en' }),
+    .default({
+      enabled: false,
+      translationId: SUPPORTED_TRANSLATION_IDS[0] as number,
+      language: 'en',
+    }),
 });
 
 const highlightSchema = z.strictObject({
@@ -189,7 +201,13 @@ const outputSchema = z
     /** Pinned, not negotiated: the same recipe must not silently change codec. */
     videoCodec: z.enum(['avc1.640033', 'vp09.00.10.08', 'av01.0.05M.08']),
     audioCodec: z.enum(['mp4a.40.2', 'opus', 'none']),
-    container: z.enum(['mp4', 'webm']),
+    /**
+     * `any` is the explicit escape hatch: the platform picks the container it
+     * can actually write (a WebView without AAC produces WebM), and the
+     * produced container is reported in the output metadata. It is chosen, not
+     * fallen back to; `mp4` and `webm` fail instead of substituting.
+     */
+    container: z.enum(['mp4', 'webm', 'any']),
   })
   .superRefine((out, ctx) => {
     if (out.container === 'webm' && out.audioCodec !== 'opus') {
@@ -257,6 +275,26 @@ const fontPinSchema = z.strictObject({
   }),
 });
 
+const translationPinSchema = z.strictObject({
+  translationId: z.number().int(),
+  language: z.literal('en'),
+  /**
+   * One row per ayah. A translation can be revised upstream without any change
+   * to the canonical text, so its digest is the revision identity: the ayah
+   * whose text moved is named in the rejection.
+   */
+  verses: z
+    .array(
+      z.strictObject({
+        verseKey: verseKeySchema,
+        sha256: sha256Schema,
+      }),
+    )
+    .min(1)
+    .max(300),
+  sha256: sha256Schema,
+});
+
 const pinsSchema = z.strictObject({
   /**
    * Named `canonicalText`, not `text`: the key is a pin *about* the canonical
@@ -266,6 +304,8 @@ const pinsSchema = z.strictObject({
   canonicalText: textPinSchema,
   timing: timingPinSchema,
   fonts: fontPinSchema,
+  /** Present exactly when the recipe draws a translation. */
+  translation: translationPinSchema.optional(),
 });
 
 /** Every word reference a style rule can carry, for the in-range check. */
@@ -361,6 +401,34 @@ export const recipeSchema = z
       }
     }
 
+    // A translation that renders must be pinned: a revision upstream would
+    // otherwise change the frame while every other pin still matched.
+    if (recipe.captions.translation.enabled && !recipe.pins.translation) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pins', 'translation'],
+        message:
+          'the recipe draws a translation, so it must pin it: add pins.translation (per-ayah digests of the served translation), or set captions.translation.enabled to false',
+      });
+    }
+    if (recipe.pins.translation) {
+      if (recipe.pins.translation.translationId !== recipe.captions.translation.translationId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pins', 'translation', 'translationId'],
+          message: `the translation pin is for id ${recipe.pins.translation.translationId} but the recipe draws id ${recipe.captions.translation.translationId}`,
+        });
+      }
+      const translationKeys = recipe.pins.translation.verses.map((row) => row.verseKey);
+      if (translationKeys.join(',') !== expectedKeys.join(',')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pins', 'translation', 'verses'],
+          message: 'the translation pin must list one digest per ayah in range order',
+        });
+      }
+    }
+
     // A word-level highlight cannot be asked for on ayah-level timing.
     if (recipe.highlight.wordHighlight && recipe.pins.timing.granularity !== 'word') {
       ctx.addIssue({
@@ -374,8 +442,7 @@ export const recipeSchema = z
     // range would silently do nothing, which is a caller error, not a style.
     recipe.style.rules.forEach((rule, index) => {
       for (const ref of ruleRefs(rule as StyleRule)) {
-        const inRange =
-          ref.surah === surah && ref.ayah >= fromAyah && ref.ayah <= toAyah;
+        const inRange = ref.surah === surah && ref.ayah >= fromAyah && ref.ayah <= toAyah;
         if (!inRange) {
           ctx.addIssue({
             code: 'custom',
@@ -391,8 +458,7 @@ export const recipeSchema = z
 export type Recipe = z.infer<typeof recipeSchema>;
 
 export type RecipeParseResult =
-  | { ok: true; recipe: Recipe }
-  | { ok: false; issues: ValidationIssue[] };
+  { ok: true; recipe: Recipe } | { ok: false; issues: ValidationIssue[] };
 
 /**
  * Where a forbidden name is legitimate.
@@ -461,7 +527,8 @@ export function parseRecipe(input: unknown): RecipeParseResult {
       // The forbidden-key scan already explained these, with a better message.
       if (issue.code === 'unrecognized_keys') {
         const keys = (issue as unknown as { keys?: string[] }).keys ?? [];
-        const explained = keys.length > 0 && keys.every((key) => forbiddenPaths.has(`${path}.${key}`));
+        const explained =
+          keys.length > 0 && keys.every((key) => forbiddenPaths.has(`${path}.${key}`));
         if (explained) continue;
       }
       issues.push({ path, message: issue.message });

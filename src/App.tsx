@@ -9,7 +9,12 @@ import { buildTimeline } from './data/timelineBuilder';
 import type { ReciterOption } from './data/types';
 import { exportClip } from './export/exporter';
 import { probeExportContainer } from './export/webcodecs';
-import { compareToWindow, type CaptionTimeline, type Recipe, type VerseTimelineEntry } from '@qvg/core';
+import {
+  compareToWindow,
+  type CaptionTimeline,
+  type Recipe,
+  type VerseTimelineEntry,
+} from '@qvg/core';
 import { GRADIENT_PRESETS, drawBackground } from './render/background';
 import { ASPECTS } from './render/frameSize';
 import type { Aspect } from './render/frameSize';
@@ -384,7 +389,7 @@ export default function App() {
         setBuiltSelection(built);
         setNotice(outcome.notice);
         const pendingRecipe = pendingRecipeRef.current;
-        if (pendingRecipe) {
+        if (pendingRecipe && outcome.timeline) {
           pendingRecipeRef.current = null;
           const verified = await verifyRecipe(pendingRecipe, outcome.timeline);
           if (!verified.ok) {
@@ -392,7 +397,9 @@ export default function App() {
               `Recipe rejected before render. ${verified.issues.map((issue) => issue.message).join(' ')}`,
             );
           } else if (verified.warnings.length > 0) {
-            setNotice(`Recipe verified, with ${verified.warnings.length} note(s): ${verified.warnings[0]}`);
+            setNotice(
+              `Recipe verified, with ${verified.warnings.length} note(s): ${verified.warnings[0]}`,
+            );
           } else {
             setNotice('Recipe verified: this is the video it describes.');
           }

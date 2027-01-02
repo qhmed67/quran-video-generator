@@ -84,12 +84,12 @@ export interface RecipeRenderInputs {
   videoBitrate: number;
   videoCodec: 'avc1.640033' | 'vp09.00.10.08' | 'av01.0.05M.08';
   audioCodec: 'mp4a.40.2' | 'opus' | 'none';
-  container: 'mp4' | 'webm';
+  /** `any` = the platform chooses; the produced container is in ExportResult. */
+  container: 'mp4' | 'webm' | 'any';
 }
 
 export type RecipeOutcome<T> =
-  | { ok: true; value: T; warnings: string[] }
-  | { ok: false; issues: ValidationIssue[] };
+  { ok: true; value: T; warnings: string[] } | { ok: false; issues: ValidationIssue[] };
 
 /** SHA-256 of a UTF-8 string, lowercase hex. Available in browsers and Node 22. */
 export async function sha256Hex(text: string): Promise<string> {
@@ -99,7 +99,9 @@ export async function sha256Hex(text: string): Promise<string> {
 }
 
 /** The canonical text a pin is computed over: the letters and their token counts. */
-function textRows(timeline: CaptionTimeline): { verseKey: string; uthmani: string; tokens: number }[] {
+function textRows(
+  timeline: CaptionTimeline,
+): { verseKey: string; uthmani: string; tokens: number }[] {
   return timeline.verses.map((verse) => ({
     verseKey: verse.verseKey,
     uthmani: verse.uthmani,
@@ -137,7 +139,9 @@ function timingRows(timeline: CaptionTimeline): unknown {
   };
 }
 
-export async function textPinFor(timeline: CaptionTimeline): Promise<Recipe['pins']['canonicalText']> {
+export async function textPinFor(
+  timeline: CaptionTimeline,
+): Promise<Recipe['pins']['canonicalText']> {
   const rows = textRows(timeline);
   return {
     source: CANONICAL_TEXT_SOURCE,
@@ -161,7 +165,37 @@ export async function timingPinFor(timeline: CaptionTimeline): Promise<Recipe['p
       endMs: Math.round(secondsToMs(verse.endSeconds)),
       words: verse.words?.length ?? 0,
     })),
-    rejectedAyahs: [...(timeline.meta.rejectedAyahs ?? [])].map((rejected) => rejected.verseKey).sort(),
+    rejectedAyahs: [...(timeline.meta.rejectedAyahs ?? [])]
+      .map((rejected) => rejected.verseKey)
+      .sort(),
+    sha256: await sha256Hex(canonicalJson(rows)),
+  };
+}
+
+/**
+ * The translation's own revision identity.
+ *
+ * A translation can be revised upstream with no change to the canonical text,
+ * so it needs its own pin: per-ayah digests, so the rejection can name the ayah
+ * whose wording moved.
+ */
+export async function translationPinFor(
+  timeline: CaptionTimeline,
+): Promise<NonNullable<Recipe['pins']['translation']>> {
+  const rows = timeline.verses.map((verse) => ({
+    verseKey: verse.verseKey,
+    text: verse.translation,
+  }));
+  const verses = await Promise.all(
+    rows.map(async (row) => ({
+      verseKey: row.verseKey,
+      sha256: await sha256Hex(row.text),
+    })),
+  );
+  return {
+    translationId: timeline.meta.captions.translation.translationId,
+    language: 'en',
+    verses,
     sha256: await sha256Hex(canonicalJson(rows)),
   };
 }
@@ -245,6 +279,7 @@ export async function recipeFromStudio(
       canonicalText: await textPinFor(timeline),
       timing: await timingPinFor(timeline),
       fonts: fontPinFor(),
+      ...(state.translationEnabled ? { translation: await translationPinFor(timeline) } : {}),
     },
   };
 
@@ -274,9 +309,21 @@ export function studioFromRecipe(recipe: Recipe): StudioRecipeState {
     glowColor: { ...recipe.style.glowColor },
     textOpacity: recipe.style.textOpacity,
     scrimEnabled: recipe.style.scrim,
-    rules: recipe.style.rules.map((rule) => structuredClone(rule)),
+    rules: rulesOf(structuredClone(recipe.style.rules)),
     annotations: [],
   };
+}
+
+/**
+ * The parsed rule shape is the project's own (`styleRuleSchema`), and its
+ * `entrance` prop is `{ kind, durationMs }` while `@qvg/core`'s `AnimationSpec`
+ * is `{ kind, start, end }`. That mismatch predates this ADR and cannot change
+ * a frame: `renderFrame` never reads `entrance` (MEASURED, ADR-005 §4). The
+ * cast lives in this one function so the gap is visible instead of spreading
+ * through the call sites.
+ */
+function rulesOf(rules: Recipe['style']['rules']): StyleRule[] {
+  return rules as unknown as StyleRule[];
 }
 
 /** What the renderer and the encoder take from a verified recipe. */
@@ -289,7 +336,7 @@ export function renderInputsFromRecipe(recipe: Recipe): RecipeRenderInputs {
     glowColor: { ...recipe.style.glowColor },
     textOpacity: recipe.style.textOpacity,
     scrimEnabled: recipe.style.scrim,
-    rules: recipe.style.rules as StyleRule[],
+    rules: rulesOf(recipe.style.rules),
     backgroundPreset: recipe.background.preset,
     frame: { width: recipe.output.width, height: recipe.output.height },
     fps: recipe.output.fps,
@@ -367,6 +414,46 @@ export async function verifyRecipe(
     });
   }
 
+  // 2b. The translation the recipe draws: its wording is pinned the same way,
+  //     because a revision upstream changes the frame without touching the
+  //     canonical text.
+  if (recipe.captions.translation.enabled) {
+    const pin = recipe.pins.translation;
+    if (!pin) {
+      issues.push({
+        path: 'pins.translation',
+        code: 'RECIPE_TRANSLATION_DIGEST_MISMATCH',
+        message:
+          'the recipe draws a translation but carries no translation pin, so a revision upstream could change the frame unnoticed',
+      });
+    } else {
+      const translationRowsNow = timeline.verses.map((verse) => ({
+        verseKey: verse.verseKey,
+        text: verse.translation,
+      }));
+      const pinnedByKey = new Map(pin.verses.map((row) => [row.verseKey, row.sha256]));
+      for (const row of translationRowsNow) {
+        const pinnedHash = pinnedByKey.get(row.verseKey);
+        const actual = await sha256Hex(row.text);
+        if (pinnedHash !== undefined && pinnedHash !== actual) {
+          issues.push({
+            path: `pins.translation.verses.${row.verseKey}`,
+            code: 'RECIPE_TRANSLATION_DIGEST_MISMATCH',
+            message: `${row.verseKey}: the served translation for id ${recipe.captions.translation.translationId} hashes to ${actual}, the recipe pins ${pinnedHash}. The translation was revised upstream; the recipe is rejected rather than re-rendered over different wording.`,
+          });
+        }
+      }
+      const digest = await sha256Hex(canonicalJson(translationRowsNow));
+      if (digest !== pin.sha256) {
+        issues.push({
+          path: 'pins.translation.sha256',
+          code: 'RECIPE_TRANSLATION_DIGEST_MISMATCH',
+          message: `the served translation for ${wanted.surah}:${wanted.fromAyah}-${wanted.toAyah} hashes to ${digest}, but the recipe pins ${pin.sha256}`,
+        });
+      }
+    }
+  }
+
   // 3. The timing data: source, then windows and word counts, then the digest.
   const timing = recipe.pins.timing;
   if (!sameStrings(timing.sourceChain, got.sourceChain)) {
@@ -376,7 +463,10 @@ export async function verifyRecipe(
       message: `the recipe pins timing from ${timing.sourceChain.join(' -> ')}, but ${got.reciterId} ${got.surah} now resolves from ${got.sourceChain.join(' -> ')}. A reciter whose timing source changed is not substituted silently; the recipe is rejected.`,
     });
   }
-  if (timing.granularity !== got.granularity || timing.wordTimingKind !== (got.wordTimingKind ?? 'none')) {
+  if (
+    timing.granularity !== got.granularity ||
+    timing.wordTimingKind !== (got.wordTimingKind ?? 'none')
+  ) {
     issues.push({
       path: 'pins.timing.granularity',
       code: 'RECIPE_TIMING_SOURCE_MISMATCH',
@@ -449,10 +539,7 @@ export async function verifyRecipe(
     });
   }
   const expectedSize = ASPECTS[recipe.output.aspect];
-  if (
-    recipe.output.width !== expectedSize.width ||
-    recipe.output.height !== expectedSize.height
-  ) {
+  if (recipe.output.width !== expectedSize.width || recipe.output.height !== expectedSize.height) {
     issues.push({
       path: 'output',
       code: 'RECIPE_OUTPUT_ASPECT_SIZE',
