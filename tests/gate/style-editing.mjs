@@ -194,6 +194,30 @@ try {
     };
   };
 
+  // Wait for the preview to settle before capturing the baseline. The Uthmani
+  // face rasterises after first paint, so a frame captured too early differs
+  // from every later one by a few glyph pixels (measured: 32 light pixels at
+  // first paint, 24 once the font is ready), which then fails the hover and
+  // undo checks for no real reason. This waits for two identical consecutive
+  // frames rather than a fixed delay, so a genuine rendering regression (a
+  // frame that keeps changing) still shows up instead of being slept through.
+  await page.evaluate(() => document.fonts.ready);
+  let previousFrame = null;
+  for (let i = 0; i < 40; i += 1) {
+    const frame = await page.evaluate(COUNT_PIXELS);
+    if (
+      frame &&
+      frame.light > 0 &&
+      previousFrame &&
+      frame.red === previousFrame.red &&
+      frame.light === previousFrame.light
+    ) {
+      break;
+    }
+    previousFrame = frame;
+    await page.waitForTimeout(150);
+  }
+
   const before = await page.evaluate(COUNT_PIXELS);
   check('baseline has no styled word', before && before.red === 0, `red=${before?.red}`);
 
