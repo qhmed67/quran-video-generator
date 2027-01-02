@@ -132,6 +132,22 @@ So the definition changed, deliberately, in two parts:
   moving into a chunk that loads on a click. If the lazy chunk grows, this number
   moves even when first paint does not.
 
+### What those two numbers do not see, and when to re-derive them
+
+**Both JS checks look only at `dist-static/assets/*.js`.** The total budget globs that
+directory, and the first-paint number adds up the files it finds there (a pre-load script
+whose file is not in `assets/` contributes 0). A chunk emitted anywhere else — a Web
+Worker bundle, a copy of a vendor script served from `public/` — would be invisible to
+both budgets. If anything starts being emitted outside `assets/`, extend both checks in
+the same commit; do not add a third number beside them.
+
+**The two limits are independent, not derived from each other.** 175,000 and 185,000 were
+each chosen against the tree they were measured on, so a change that shrinks the entry
+buys the lazy side nothing, and a lazy chunk that grows does not move the first-paint
+number. When the agent CLI lands and the recipe layer grows, **re-derive both from a
+fresh measurement** rather than raising whichever one goes red: raising one alone is how a
+budget quietly stops describing the thing it was written to protect.
+
 Measured with the gate, same dependency set, static build:
 
 | Tree | first-paint JS | total JS | Result |
