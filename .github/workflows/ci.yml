@@ -57,6 +57,12 @@ jobs:
       - name: Keyboard accessibility gate
         run: npm run test:gate:a11y-keyboard
 
+      # The 2x2 crash matrix (surah 112 and 36, word highlight on and off) used
+      # to be a manual check after a change; a crash in one cell shipped
+      # silently. Each cell now exports for real and asserts on the file.
+      - name: Export matrix gate (2x2 crash matrix)
+        run: npm run test:gate:export-matrix
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
