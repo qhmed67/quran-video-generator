@@ -1,49 +1,50 @@
 # Quranic Video Generator — Technical Architecture
 
-> **Status:** Reference document for Phase 1 (Web) and Phase 2 (Android).
-> **Stack:** Vite + React + TypeScript · Vercel (static SPA + two serverless functions).
+> **Status:** Reference document for the shipped web app. Plan phases 1–4 are done and
+> 5–7 are not started (`docs/plan-mobile.md`); the mobile route is the Capacitor shell
+> recorded in `docs/adr/ADR-001-mobile-strategy-capacitor.md`.
+> **Stack:** Vite + React + TypeScript SPA · `@qvg/core` + `@qvg/platform` workspace
+> packages · WebCodecs export (`mp4-muxer` / `webm-muxer`) · Vercel (static SPA + two
+> serverless functions), or any static host via `npm run build:static`.
 > **Constraints enforced:** zero backend, zero cost, no ASR/STT, memory-safe export, correct
-> Unicode for Quranic text, cross-origin isolation for `ffmpeg.wasm` threading, no `FFmpegKit`
-> on Android.
+> Unicode for Quranic text, no local model or local alignment, no FFmpeg on web or mobile.
 
 ---
 
 ## 1. Corrected End-to-End Architecture
 
 ```
-┌────────────────────────────────── BROWSER (Vite + React SPA) ──────────────────────────────────┐
+┌────────────────────────────────── BROWSER (Vite + React SPA) ────────────────────────────────────┐
 │                                                                                                  │
 │  User input: reciter · surah · verse range · background (image/loop video) · captions ·          │
-│              translation (on/off + language)                                                      │
+│              translation (on/off + language)                                                     │
 │                                                                                                  │
-│  ┌─ data-fetching / alignment engine ──────────────────────────────────────────────────────┐     │
-│  │  reciter capability index (IndexedDB-cached)                                             │     │
-│  │  resolver.ts: QF v4 word/ayah ─▶ mp3quran v3 ayah ─▶ quran-align/QUL word  (fallback     │     │
-│  │  state machine, per reciter)                                                             │     │
-│  │  timelineBuilder.ts ─▶ CaptionTimeline  ⚠ units: SECONDS (float) — single source of truth│     │
-│  └───────────────────────────────────────────────────────────────────────────────────────────┘     │
-│        │ CaptionTimeline (JSON, seconds)                                                           │
-│  ┌─ render / canvas engine ─────────────────────────────────────────────────────────────────┐     │
-│  │  ONE renderCanvas @ export resolution (CSS-scaled for preview)                            │     │
-│  │  renderFrame(ctx, tSeconds)  =  RTL per-word draw + highlight + ayah marker U+06DD        │     │
-│  │  Preview: RAF loop, clock = audioEl.currentTime − clipStartOffset (seconds)              │     │
-│  └───────────────────────────────────────────────────────────────────────────────────────────┘     │
-│        │ same canvas, same renderFrame (NO libass/ass renderer anywhere)                           │
-│  ┌─ export engine ──────────────────────────────────────────────────────────────────────────┐     │
-│  │  canvas.captureStream(30) + audioEl.captureStream() → MediaRecorder(webm/vp8, ~10Mbps)   │     │
-│  │  → single Blob (compressed — never accumulates raw frames)                                │     │
-│  │  → ffmpeg.wasm core-mt (worker) webm→mp4: libx264 CRF 23 / preset fast / faststart        │     │
-│  └───────────────────────────────────────────────────────────────────────────────────────────┘     │
+│  ┌─ data-fetching / alignment engine ─────────────────────────────────────────────────────┐      │
+│  │  reciter catalog: bundled index.json first, then the QF catalog (cached per session)   │      │
+│  │  resolver.ts: bundled chapter file ─▶ QF chapter_recitations ─▶ no-word-timing         │      │
+│  │  (per reciter, per surah; nothing is estimated)                                        │      │
+│  │  timelineBuilder.ts ─▶ CaptionTimeline  units: SECONDS (float), one source of truth    │      │
+│  └────────────────────────────────────────────────────────────────────────────────────────┘      │
+│        │ CaptionTimeline (JSON, seconds)                                                         │
+│  ┌─ render / canvas engine ───────────────────────────────────────────────────────────────┐      │
+│  │  ONE renderCanvas @ export resolution (CSS-scaled for preview)                         │      │
+│  │  renderFrame(ctx, tSeconds) = RTL per-word draw + highlight + ayah marker U+06DD       │      │
+│  │  Preview: RAF loop, clock = audioEl.currentTime − clipStartOffset (seconds)            │      │
+│  └────────────────────────────────────────────────────────────────────────────────────────┘      │
+│        │ same canvas, same renderFrame (no libass/ass renderer anywhere)                         │
+│  ┌─ export engine ────────────────────────────────────────────────────────────────────────┐      │
+│  │  deterministic frame loop: renderFrame(ctx, i/fps) → VideoEncoder(avc1/vp9/av1)        │      │
+│  │  + AudioEncoder(AAC or Opus) → mp4-muxer (MP4) or webm-muxer (WebM) → single Blob      │      │
+│  └────────────────────────────────────────────────────────────────────────────────────────┘      │
 │                                                                                                  │
 │  All outbound data through Vercel only:  POST /api/oauth-token   ·   GET /api/proxy?url=…        │
-└────────────────────────────────────────────────────────────────────────────────────────────────────┘
-          ▲  OAuth (client_secret stays in env)                  │  JSON + binary streams
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+          ▲  OAuth (client_secret stays in env)
           │                                                      ▼  (COEP-safe: same-origin)
    ┌──────────────  VERCEL  ──────────────┐         ┌────────────────────────────────────────┐
-   │  headers: COOP same-origin,          │         │  QF API v4 (OAuth)                      │
-   │  COEP require-corp, CORP same-origin │         │  mp3quran.net v3 (no auth)              │
-   └──────────────────────────────────────┘         │  quran-align / QUL (bundled static,      │
-                                                    │    served from Vercel = same-origin)    │
+   │  headers: COOP same-origin,          │         │  QF API v4 (api.quran.com, no auth)    │
+   │  COEP require-corp, CORP same-origin │         │  mp3quran CDN (audio)                  │
+   └──────────────────────────────────────┘         │  bundled timings + fonts (same-origin) │
                                                     └────────────────────────────────────────┘
 ```
 
@@ -51,18 +52,18 @@
 
 | # | Naive assumption | Corrected design | Why |
 |---|---|---|---|
-| C1 | Browser calls QF/mp3quran directly | All outbound traffic through `/api/proxy` (whitelist); OAuth exchange through `/api/oauth-token` | COEP `require-corp` blocks non-CORS cross-origin subresources; binary media needs CORS for `captureStream`; `client_secret` must never reach the browser |
-| C2 | Stream raw canvas frames into ffmpeg.wasm VFS | `MediaRecorder` first pass (VP8) → ffmpeg.wasm transcode | Raw 1080×1920 RGBA = 8.3 MB/frame → 124 GB for a 60 s/30 fps clip; impossible in JS. Compressed pass stays in tens of MB and fits the wasm 1 GB VFS limit |
+| C1 | Browser calls QF/mp3quran directly | All outbound traffic through `/api/proxy` (whitelist); OAuth exchange through `/api/oauth-token` | COEP `require-corp` blocks non-CORS cross-origin subresources; binary media needs CORS for playback and for the export's audio fetch; `client_secret` must never reach the browser |
+| C2 | Stream raw canvas frames into an encoder buffer | `renderFrame(ctx, i/fps)` → `VideoEncoder` → muxer, one frame and one encoded chunk at a time | Raw 1080×1920 RGBA is 8.3 MB per frame (124 GB for a 60 s/30 fps clip), so nothing may hold raw frames. The encoder emits compressed chunks straight into the muxer and `encodeQueueSize` caps the backlog at 5 |
 | C3 | Separate subtitle burn-in for export | Export reuses the identical `renderFrame` on the identical canvas | Constraint 8; guarantees preview == export |
-| C4 | Word timing from any reciter | Word data only from same-reciter sources (QF segments or quran-align); otherwise degrade to ayah granularity | Cross-reciter proportional rescale is a known reliability hazard; fallback is an explicit state, not an afterthought |
-| C5 | ffmpeg.wasm assumed available everywhere | Capability probe: `core-mt` if cross-origin isolated, else `core-st` single-thread, else Safari `MediaRecorder(mp4)` fast path | Safari has no `SharedArrayBuffer` → multi-thread core cannot load |
+| C4 | Word timing from any reciter | Word data only from same-reciter sources (a bundled chapter file or the QF segments for that reciter); a reciter with neither ships `no-word-timing` and renders ayah-level | Cross-reciter proportional rescale is a known reliability hazard (the eleven derived reciters were withdrawn on 2026-12-31 for missing the error bars); the fallback is an explicit state, not an afterthought |
+| C5 | WebCodecs assumed available everywhere | `VideoEncoder` / `AudioEncoder` are probed with `isConfigSupported` at export time; a browser without them gets an explicit "WebCodecs VideoEncoder is not supported in this browser" error | Codec and container support differs by browser and build; the probe picks the first supported combination instead of failing mid-export |
 | C6 | Uthmani font loaded from quran.com CDN | Font self-hosted in `public/fonts/` | Under COEP, cross-origin font loads require CORP/CORS the CDN may not send; self-hosting eliminates it |
 
 ---
 
 ## 2. Module Specifications
 
-### 2.1 `src/lib/time.ts` — the ONLY unit-conversion surface (constraint 1)
+### 2.1 `packages/core/src/time.ts` — the ONLY unit-conversion surface (constraint 1)
 
 Every API timestamp (milliseconds) and every `currentTime` (seconds) boundary passes through this module. No inline `/1000` anywhere else.
 
@@ -96,94 +97,103 @@ export function clampSeconds(v: number): number;
 
 | Boundary | Unit | Conversion |
 |---|---|---|
-| QF v4 / mp3quran / quran-align raw payloads | ms (integers) | — |
+| QF v4 / mp3quran / quran-align raw payloads | ms (integers) |, |
 | alignment engine → `CaptionTimeline` | **seconds (float)** | via `msToSeconds`, once, at assembly |
-| `CaptionTimeline` (schema) | seconds (float) | — |
+| `CaptionTimeline` (schema) | seconds (float) |, |
 | render loop `tSeconds` (from `currentTime`) | seconds (float) | direct compare, **no conversion** |
-| export capture pass | seconds (float, wall-clock) | MediaRecorder handles µs internally |
-| Android `MediaPlayer.currentPosition` | ms | ported `msToSeconds` in Kotlin; timeline stays seconds |
+| export frame loop | seconds (float) | frame `i` is rendered at `i / fps`; `VideoFrame` timestamps are µs |
+| Native media position (future Capacitor export plugin) | ms | reuse `msToSeconds`; the timeline stays seconds |
 
 ### 2.2 Data-fetching / alignment engine (`src/data/`)
 
 ```ts
-// ---------------------------------------------------------------- sources
-// All QF calls go through the same-origin /api/proxy (auth headers added server-side).
+// ---------------------------------------------------------------- sources (sources.ts)
+function proxiedUrl(targetUrl: string): string;   // '/api/proxy?url=…' when VITE_PROXY_BASE is set
+async function fetchQfChapterReciters(language?: string): Promise<QfChapterReciter[]>;
+async function fetchQfChapterAudio(reciterId: number, chapter: number, withSegments?: boolean):
+  Promise<QfChapterAudioFile | null>;              // audio_url + ms timestamps, or null
 async function fetchQfUthmani(range: VerseRange): Promise<{ verseKey: string; textUthmani: string }[]>;
 async function fetchQfTranslation(range: VerseRange, translationId: number): Promise<{ verseKey: string; text: string }[]>;
-// QF audio timestamp endpoint. Returns word segments when the reciter has them, else verse windows.
-async function fetchQfAudioTiming(reciterId: string, range: VerseRange):
-  Promise<{ granularity: 'word' | 'ayah'; perVerse: QfVerseTiming[] } | null>;   // QfVerseTiming uses ms
-async function fetchMp3quranAyahTiming(surah: number, readId: number):            // ms
-  Promise<Map<string, { startMs: number; endMs: number }> | null>;
-async function loadQuranAlignSurah(reciterKey: string, surah: number):            // ms
-  Promise<QuranAlignSurah | null>;                                                // [{surah,ayah,segments:[[wi0,wi1,sMs,eMs],…]}]
-async function fetchReciterCapabilities(): Promise<ReciterCapability[]>;
-```
+function dedupeWordSegments(segments: [number, number, number][]): [number, number, number][];
 
-```ts
-// ---------------------------------------------------------------- resolver
-type TimingGranularity = 'word' | 'ayah' | 'estimated';   // explicit fallback state (constraint)
+// ---------------------------------------------------------------- bundled timings (localTimings.ts)
+function fetchLocalReciterIndex(): Promise<ReciterOption[]>;                 // public/data/reciters/index.json
+function fetchLocalChapter(slug: string, surah: number): Promise<LocalChapterFile | null>;
 
-interface TimingResolution {
-  granularity: TimingGranularity;
-  sourceChain: string[];                 // e.g. ["qf-v4:word"] or ["qf-v4:ayah→mp3quran:ayah"]
-  perVerse: { verseKey: string; startSeconds: number; endSeconds: number }[];   // SECONDS
-  wordSegments: Record<string, WordSegmentSeconds[]> | null;                    // SECONDS
-  audioUrl: string;                      // via /api/proxy (COEP-safe)
-  clipStartOffsetSeconds: number;        // clip start within the audio file
-  warnings: string[];
-}
-
+// ---------------------------------------------------------------- resolver (resolver.ts)
+async function fetchReciterCatalog(): Promise<{ options: ReciterOption[]; remoteError: string | null }>;
 async function resolveTiming(req: { reciterId: string; surah: number; verses: [number, number] }): Promise<TimingResolution>;
+async function probeWordTiming(reciterId: string, surah: number): Promise<WordTimingEvidence>;
 ```
 
-**Runtime selection chain (per reciter, evaluated once per request):**
+`TimingResolution` (`src/data/types.ts`) carries `granularity`, `wordTimingKind`, `sourceChain`,
+`perVerse`, `wordSegments`, `audioUrl`, `clipStartOffsetSeconds`, `warnings` and optional
+`rejectedAyahs`. The timeline is seconds; API payloads are milliseconds and pass through
+`msToSeconds` once, at assembly. `clipStartOffsetSeconds` is the selected range's start inside
+the audio file (`inRange[0].timestamp_from`), so verse windows are re-based on it.
 
-1. **QF v4** — does `apis.quran.foundation` provide audio timing for this reciter?
-   - Word segments available → `granularity='word'`, source chain `["qf-v4:word"]`. Stop.
-   - Verse windows only → remember as candidate `qf-v4:ayah`, continue (mp3quran often has the same data more reliably).
-2. **quran-align / QUL** — is there a downloaded word-timing file for this reciter (bundled in `public/timing/` at build time, small, same-origin)?
-   - Present and covers the surah → `granularity='word'`, chain `["quran-align:word"]`. Stop.
-3. **mp3quran v3** — `ayat_timing?surah=…&read=…` (covers virtually every mp3quran reciter) →
-   - `granularity='ayah'`, chain includes `["mp3quran:ayah"]`.
-4. **Estimated** (only if none of the above resolved, practically unreachable because mp3quran covers its own reciters):
-   - Evenly divide the audio duration across verses weighted by word/char count. `granularity='estimated'`, UI shows a persistent warning badge, captions render ayah-level.
+**Resolution chain (per reciter, per request):**
 
-**Granularity degradation is explicit:** the renderer receives `granularity` in the timeline; a `word` timeline falls back *per verse* to ayah rendering if word-count reconciliation fails (below) — never silently.
+1. **Bundled reciter** (`localSlug` set), read `public/data/reciters/<slug>/chapter/<surah>.json`.
+   Word segments present → `granularity='word'`, chain `local:<slug>:word`, with
+   `wordTimingKind` taken from the file's own provenance block. Verses whose segments the
+   ingest guard rejected keep their window and render ayah-level. A file marked
+   `no-word-timing`, or one with no segments → `no-word-timing`, with the file's
+   `wordTiming.reason` as the warning.
+2. **QF reciter** (`qfReciterId` set), `chapter_recitations` for the surah. Segments present
+   → `qf-v4:chapter:word`; verse windows only → `qf-v4:chapter:ayah`; no timestamps →
+   `no-word-timing`, and `markNoWordTiming` records that evidence on the cached catalog entry.
+3. **Nothing**, `noWordTimingResolution()`: `granularity='no-word-timing'`,
+   `wordTimingKind='none'`, empty `perVerse`, `audioUrl=''`, a warning. Nothing is estimated.
 
-**Basmala/ta'awwudh offset:** whole-surah mp3quran files begin with a basmala/ta'awwudh prefix on some reciters. The resolver compares the first verse's duration across available sources; if the mp3quran first-window is > 1.6× the other source's window, it treats the delta as a lead-in offset and aligns to the *end* of the window, setting `clipStartOffsetSeconds` accordingly.
+Basmala and ta'awwudh lead-ins need no runtime comparison: the bundled chapter files carry
+per-verse windows measured against the audio that the file itself names, and the QF path
+uses the API's own absolute timestamps.
 
 ```ts
-// ---------------------------------------------------------------- alignment / reconciliation
-/** Tokenizes uthmani text by U+0020, must index exactly into quran-align/QF segment indices.
- *  Returns null when counts mismatch → caller degrades that verse to ayah granularity. */
+// ---------------------------------------------------------------- timeline (timelineBuilder.ts)
 function reconcileWords(verseTextUthmani: string, segmentsMs: [number, number, number, number][]):
-  { words: string[]; segments: WordSegmentSeconds[] } | null;   // SECONDS out
-
+  { words: string[]; segments: WordSegmentSeconds[] } | null;   // null on any count/index defect
+function canonicalTokenCount(verseText: string): number;
+function tokenCountRejectionReason(verseKey: string, fileTokens: number, canonicalTokens: number): string | null;
+function validateTimeline(t: CaptionTimeline): ValidationIssue[];
+function timelineWarnings(t: CaptionTimeline): string[];
 async function buildTimeline(req: TimelineRequest, res: TimingResolution): Promise<CaptionTimeline>;
-function validateTimeline(t: CaptionTimeline): ValidationIssue[];   // monotonicity, gaps, in-range words, marker presence
 ```
 
 ### 2.3 Render / canvas engine (`src/render/`)
 
 ```ts
 interface FrameRenderOptions {
-  tSeconds: number;                // SECONDS, relative to clip start
+  tSeconds: number;                       // SECONDS, relative to clip start
   timeline: CaptionTimeline;
-  highlightMode: 'word' | 'verse'; // from timeline.granularity
+  frameWidth?: number;                    // logical (authored) size; omitted = canvas size
+  frameHeight?: number;
   captionsOn: { uthmani: boolean; translation: boolean };
-  fonts: FontSet;                  // loaded via FontFace + document.fonts.ready
+  fonts: FontSet;
+  textAlignX?: HorizontalAlign;
+  bounds?: TextBounds;
+  showSafeAreaGuides?: boolean;
+  scrimEnabled?: boolean;
+  wordHighlightEnabled?: boolean;
+  maxWordsPerScreen?: number;             // 0 = no cap
+  textColor?: HslColor;                   // legacy flat controls, used when `rules` is absent
+  glowColor?: HslColor;
+  textOpacity?: number;
+  drawBackground?: (ctx: Canvas2DContext, tSeconds: number) => void;
+  rules?: StyleRule[];                    // per-word style rules (phase 3)
+  annotations?: Annotation[];             // user notes anchored to this recitation
 }
 
-/** THE shared draw routine — preview RAF loop and export capture loop both call this. */
-function renderFrame(ctx: CanvasRenderingContext2D, opts: FrameRenderOptions): void;
+/** THE shared draw routine. Preview and export both call this, on the same canvas code. */
+function renderFrame(canvas: CanvasLike, opts: FrameRenderOptions): void;
 ```
 
-- Single `renderCanvas` at export resolution (e.g. 1080×1920). Preview shows it CSS-scaled → pixel-identical export (constraint 8).
-- RTL caption layout: words drawn **one per `fillText`** from the right edge (avoids bidi shaping; the standard approach for word-level highlight). Line wrapping: even split of words across `maxRows` (default 2), `fontSize` auto-shrinks to fit. Current word gets a highlight rect + full opacity; others at 55%.
+- One canvas at export resolution (e.g. 1080×1920). The preview passes a smaller backing store plus `frameWidth`/`frameHeight`, so it is the same drawing code at a different scale (constraint 8).
+- RTL caption layout: words drawn **one per `fillText`** from the right edge (avoids bidi shaping; the standard approach for word-level highlight). Words are split across rows and `fontSize` shrinks to fit; `maxWordsPerScreen` caps a screen when set. The active word gets a highlight rect at full opacity, the rest sit at `IDLE_OPACITY = 0.35`.
+- Fades come from the timeline: `timeline.fade.inSeconds` / `outSeconds` (0.25 s each).
 - Ayah-end marker: renderer appends `\u06DD` + **Arabic-Indic digits** of the ayah number to the last word/verse (constraint 5). It also strips any `\uFD3E`/`\uFD3F` present in source text.
-- Fades: `fade.inSeconds = 0.25`, `fade.outSeconds = 0.25` (from timeline).
-- `@font-face` (self-hosted, COEP-safe):
+- `@font-face` (self-hosted; same-origin is what the renderer needs, no COEP):
 
 ```
 font-family: 'KFGQPC HAFS Uthmanic Script';
@@ -194,46 +204,65 @@ src: url('/fonts/KFGQPC-Uthmanic-HAFS.otf') format('opentype');
 ### 2.4 Audio engine (`src/audio/`)
 
 ```ts
-async function playClip(audioUrl: string, clipStartOffsetSeconds: number): Promise<HTMLAudioElement>;
-function clipTimeSeconds(audioEl: HTMLAudioElement, clipStartOffsetSeconds: number): number;
-//   = Math.max(0, audioEl.currentTime - clipStartOffsetSeconds)   ← seconds, canonical clock
+interface ClipPlayer {
+  element: HTMLAudioElement;
+  play: () => Promise<void>;
+  pause: () => void;
+  stop: () => void;
+  timeSeconds: () => number;   // seconds since the clip start
+  seek: (offsetSeconds: number) => void;   // offset from the clip start, not the file start
+}
+
+async function playClip(audioUrl: string, clipStartOffsetSeconds: number, clipEndSeconds?: number): Promise<ClipPlayer>;
+function seekTo(player: ClipPlayer, offsetSeconds: number): void;
 ```
+
+`playClip` creates an `HTMLAudioElement`, waits for the seek target to be seekable (with a
+timeout), seeks to `clipStartOffsetSeconds`, and exposes the clip-relative clock the preview
+RAF loop reads. The element is the clock: there is no separate timer.
 
 ### 2.5 Export engine (`src/export/`)
 
 ```ts
-// Path A — primary (memory-safe, all browsers with MediaRecorder):
-async function capturePass(
-  canvas: HTMLCanvasElement, audioEl: HTMLAudioElement,
-  durationSeconds: number, fps = 30,
-): Promise<Blob>;   // webm (vp8, videoBitrate ~10 Mbps, audio opus 128k)
+// src/export/webcodecs.ts, the entire export path, in the page
+async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<EncodeResult>;
+//  video candidates, first supported wins:
+//    avc1.640033 with hardwareAcceleration 'prefer-hardware', then the default, then
+//    'prefer-software'; then vp09.00.10.08; then av01.0.05M.08
+//  audio: mp4a.40.2 (AAC) when the browser can encode it, else opus
+//  muxer: mp4-muxer when the audio is AAC, webm-muxer when it is Opus (Opus-in-MP4 never)
+//  video bitrate 8 Mbps, audio 128 kbps, 30 fps unless the caller passes another value
 
-// Path B — transcode/remux:
-async function loadFfmpeg(): Promise<FFmpeg>;   // core-mt if crossOriginIsolated, else core-st
-async function transcodeWebmToMp4(webm: Blob): Promise<Blob>;
-//  -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -profile:v high -level 4.0
-//  -movflags +faststart -threads N  (N = min(4, navigator.hardwareConcurrency))
-//  -c:a aac -b:a 160k -ar 44100 -ac 2
-
-// Safari fast path (no SharedArrayBuffer): if MediaRecorder supports 'video/mp4;codecs=avc1…', skip ffmpeg entirely.
-
-async function exportClip(opts: ExportOptions): Promise<void>;   // orchestrates A then B, progress events
+// src/export/exporter.ts, the facade the app calls
+async function exportClip(opts: ExportOptions): Promise<ExportResult>;
+//  { blob, container: 'mp4' | 'webm', hasAudio, wordHighlighted }
 ```
 
-Export run is **real-time** (1:1): the same RAF loop drives the audio element and the canvas; `canvas.captureStream(30)` + `audioEl.captureStream()` are merged into one `MediaRecorder`, so A/V sync is handled by the browser clock. `MediaRecorder` writes compressed chunks → single Blob (bounded memory, ~15–45 MB for 60 s). ffmpeg decodes compressed VP8 → encodes H.264 in the worker; the VFS holds only the compressed webm + output mp4, never raw frames. Tab-visibility detection warns the user to keep the tab focused (RAF throttling drops frames otherwise).
+Export is **not real-time**: the loop renders frame `i` at `t = i / fps` into an
+`OffscreenCanvas`, encodes it, and moves on. No audio element drives the clock, and a
+backgrounded tab cannot drop frames. `encodeQueueSize` is capped at 5, so at most a handful
+of frames is ever in flight, and each encoded chunk goes straight into the muxer, memory
+holds the compressed output, not raw frames. The audio track is decoded from the source MP3
+in byte slices (`preflightAudio` refuses a range that would need more decoded audio than a
+tab can hold, before a single frame is rendered) and encoded concurrently with the video.
+
+The container follows the audio codec, which is why `probeExportContainer()` runs once on
+mount: the download button must name the container the export will really write.
+`ExportResult.wordHighlighted` reports whether the frames actually carried word highlighting
+or fell back to ayah-level captions for the selected range.
 
 ---
 
 ## 3. Caption Timeline — Single Source of Truth (JSON Schema)
 
-File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, and later by Android via `kotlinx.serialization`). All times in **seconds (float)**. This schema doubles as the documented ".ass-like" **data contract** for caption timing — not a subtitle-filter pipeline (constraint 10).
+File: `docs/schemas/caption-timeline.json` (mirrored by the TypeScript types in `packages/core/src/timeline.ts`). All times in **seconds (float)**. This schema doubles as the documented ".ass-like" **data contract** for caption timing, not a subtitle-filter pipeline (constraint 10).
 
 ```jsonc
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "caption-timeline.json",
   "title": "QuranicVideo CaptionTimeline",
-  "description": "Single source of truth driving the web canvas renderer AND the Android renderer. Time units: SECONDS (float), relative to clip start (0 = first frame of the clip).",
+  "description": "Single source of truth driving the web canvas renderer, and the same contract any other consumer of these types must follow. Time units: SECONDS (float), relative to clip start (0 = first frame of the clip).",
   "type": "object",
   "required": ["version", "units", "meta", "verses"],
   "properties": {
@@ -245,9 +274,19 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
     },
     "meta": {
       "type": "object",
-      "required": ["granularity", "sourceChain", "surah", "versesFrom", "versesTo", "reciterId", "audioUrl", "clipStartOffsetSeconds", "captions"],
+      "required": [
+        "granularity",
+        "sourceChain",
+        "surah",
+        "versesFrom",
+        "versesTo",
+        "reciterId",
+        "audioUrl",
+        "clipStartOffsetSeconds",
+        "captions"
+      ],
       "properties": {
-        "granularity": { "enum": ["word", "ayah", "estimated"] },
+        "granularity": { "enum": ["word", "ayah", "estimated", "no-word-timing"] },
         "sourceChain": { "type": "array", "items": { "type": "string" } },
         "reciterId": { "type": "string" },
         "surah": { "type": "integer", "minimum": 1, "maximum": 114 },
@@ -270,6 +309,22 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
               }
             }
           }
+        },
+        "rejectedAyahs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["verseKey", "reason"],
+            "properties": {
+              "verseKey": { "type": "string", "pattern": "^\\d+:\\d+$" },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Non-fatal observations (e.g. long inter-ayah pauses above VERSE_GAP_TOLERANCE_MS). Never changes granularity."
         }
       }
     },
@@ -277,17 +332,27 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["verseKey", "ayahNumber", "startSeconds", "endSeconds", "uthmani", "translation"],
+        "required": [
+          "verseKey",
+          "ayahNumber",
+          "startSeconds",
+          "endSeconds",
+          "uthmani",
+          "translation"
+        ],
         "properties": {
           "verseKey": { "type": "string", "pattern": "^\\d+:\\d+$" },
           "ayahNumber": { "type": "integer" },
           "startSeconds": { "type": "number", "minimum": 0 },
           "endSeconds": { "type": "number", "minimum": 0 },
-          "uthmani": { "type": "string", "description": "Raw verse text; renderer appends U+06DD + Arabic-Indic digits; FD3E/FD3F stripped if present" },
+          "uthmani": {
+            "type": "string",
+            "description": "Raw verse text; renderer appends U+06DD + Arabic-Indic digits; FD3E/FD3F stripped if present"
+          },
           "translation": { "type": "string" },
           "words": {
             "type": ["array", "null"],
-            "description": "null/omitted when granularity is 'ayah' or 'estimated'. Each word text is the U+0020-split token of `uthmani`, so word indices align with the text.",
+            "description": "null/omitted when granularity is 'ayah', 'estimated', or 'no-word-timing'. Each word text is the U+0020-split token of `uthmani`, so word indices align with the text.",
             "items": {
               "type": "object",
               "required": ["index", "text", "startSeconds", "endSeconds"],
@@ -297,6 +362,17 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
                 "startSeconds": { "type": "number" },
                 "endSeconds": { "type": "number" }
               }
+            }
+          }
+        },
+        "rejectedAyahs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["verseKey", "reason"],
+            "properties": {
+              "verseKey": { "type": "string", "pattern": "^\\d+:\\d+$" },
+              "reason": { "type": "string" }
             }
           }
         }
@@ -316,7 +392,18 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
 
 ### Validation invariants (`validateTimeline`)
 
-`verses[i].endSeconds === verses[i+1].startSeconds` (zero-gap); all word windows ⊆ verse window; monotonic `startSeconds < endSeconds`; ≥1 `words` entry when `granularity='word'`; `words` null when `granularity!=='word'`; every verse ends with the ayah marker at render time.
+`validateTimeline` (`src/data/timelineBuilder.ts`) enforces:
+
+- every verse window is positive: `endSeconds > startSeconds`;
+- verse windows may not overlap by more than 1 ms. Gaps are allowed (an inter-ayah pause is
+  a property of the recording); a gap above 2 s is reported by `timelineWarnings`, never as
+  an issue, and never downgrades granularity;
+- a word segment may lead its verse start by up to 1500 ms and trail its end by up to 500 ms
+  (`LEAD_TOLERANCE_MS` / `TAIL_TOLERANCE_MS` in `packages/core/src/time.ts`); further out is
+  "word outside verse window";
+- `granularity='word'` requires at least one verse that actually carries words.
+
+At render time every verse ends with the ayah marker.
 
 ### Example instance (granularity `word`)
 
@@ -326,8 +413,8 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
   "units": { "time": "seconds" },
   "meta": {
     "granularity": "word",
-    "sourceChain": ["qf-v4:word"],
-    "reciterId": "mishari-alafasy",
+    "sourceChain": ["local:muhammad-al-luhaidan:word"],
+    "reciterId": "muhammad-al-luhaidan",
     "surah": 36, "versesFrom": 1, "versesTo": 5,
     "audioUrl": "/api/proxy?url=https%3A%2F%2Fserver.mp3quran.net%2Fafasy%2F036.mp3",
     "clipStartOffsetSeconds": 2.41,
@@ -358,20 +445,28 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
 
 ---
 
-## 4. Encoding Parameter Table (browser, CPU-only)
+## 4. Encoding Parameters (browser, WebCodecs)
 
-| Aspect ratio | Resolution | fps | Codec | CRF | Preset | Expected size (60 s) | Use case |
-|---|---|---|---|---|---|---|---|
-| 9:16 | 1080×1920 | 30 | H.264 (libx264) | **23** | **fast** | ~20–35 MB | Default (TikTok/Reels standard) |
-| 1:1 | 1080×1080 | 30 | H.264 | 23 | fast | ~15–25 MB | Default square |
-| 9:16 (speed tier) | 720×1280 | 30 | H.264 | **26** | **veryfast** | ~8–15 MB | Low-RAM devices / quick export |
+`VideoEncoder` is configured with a bitrate, not a CRF. The table below is what
+`src/export/webcodecs.ts` sets: `VIDEO_BITRATE` 8 Mbps, `AUDIO_BITRATE` 128 kbps, 30 fps
+unless the caller passes another value.
 
-### Justification (why not "lossless" / why 23/fast)
+| Aspect | Resolution | fps | Video codec candidates (first supported wins) | Video bitrate | Audio | Container |
+|---|---|---|---|---|---|---|
+| 9:16 | 1080×1920 | 30 | `avc1.640033` (hardware → default → software) → `vp09.00.10.08` → `av01.0.05M.08` | 8 Mbps | AAC `mp4a.40.2` 128 kbps, else Opus | MP4 when AAC is supported, else WebM |
+| 1:1 | 1080×1080 | 30 | same | 8 Mbps | same | same |
+| 4:5 | 1080×1350 | 30 | same | 8 Mbps | same | same |
 
-- x264 CRF 23 is the encoder default: visually near-transparent for this content class (photographic nature background + large text overlays), at roughly half the bitrate of CRF 18.
-- **The first pass is already one generation** (VP8 ~10 Mbps is near-lossless for input, then H.264 CRF 23 is gen-2), and **target platforms (TikTok/IG) recompress to ~2.5–4 Mbps anyway**. Pushing CRF below ~20 yields no visible gain after platform recompression — hence 23, never 18, never "lossless".
-- `preset fast` vs `medium`: medium costs ~1.3–1.5× CPU time on WASM for a PSNR gain that platform recompression destroys. `fast` is the right speed/quality pivot for CPU-only; `veryfast` only for the speed tier.
-- Audio: AAC 160 kbps / 44.1 kHz / stereo (recitation is voice; 96–128 k mono is a lean alternative). Output needs `-pix_fmt yuv420p` (yuv444 plays black in some players) and `-movflags +faststart` (moov at front for streaming upload).
+### Justification
+
+- **One encode, no transcoding generation.** Frames go from the canvas into the encoder that
+  the browser exposes (hardware when it has one), so there is no second lossy pass.
+- **The container follows the audio codec.** AAC pairs with MP4, Opus pairs with WebM, and
+  Opus-in-MP4 is never written.
+- **8 Mbps at 1080 wide is a working value, not a measured optimum.** The target platforms
+  recompress to roughly 2.5–4 Mbps, so a higher bitrate buys nothing visible after upload.
+- **A keyframe every 2 s** (`i % (fps * 2) === 0`) keeps seeking responsive without
+  inflating the file.
 
 ---
 
@@ -385,7 +480,7 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Cross-Origin-Opener-Policy",  "value": "same-origin" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
         { "key": "Cross-Origin-Embedder-Policy", "value": "require-corp" },
         { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" },
         { "key": "Permissions-Policy", "value": "cross-origin-isolated=(self)" }
@@ -394,51 +489,62 @@ File: `docs/schemas/caption-timeline.json` (used by web TS types via JSON→TS, 
   ],
   "functions": {
     "api/oauth-token.ts": { "maxDuration": 10 },
-    "api/proxy.ts":       { "maxDuration": 30 }
+    "api/proxy.ts": { "maxDuration": 30 }
   }
 }
 ```
 
-These two headers make `self.crossOriginIsolated === true` and unlock `SharedArrayBuffer` for `@ffmpeg/core-mt`. Consequences: COEP requires every cross-origin subresource to be CORS-enabled or proxied (we proxy them), and popup-based OAuth breaks — not applicable here (client-credentials only).
+These headers set `self.crossOriginIsolated === true`. Nothing in the app uses
+`SharedArrayBuffer` today; the export path is WebCodecs, which needs no cross-origin
+isolation, so on Vercel they mainly keep every cross-origin subresource CORS-enabled or
+proxied (we proxy them). The static build deliberately omits COEP (`public/_headers`,
+`docs/deploy.md`) because it would block the cross-origin audio and font responses.
 
-**ffmpeg core is self-hosted** in `public/ffmpeg/` (copied from `@ffmpeg.wasm/core-mt/dist/esm/`), loaded via `toBlobURL(fetch → Blob)` so wasm+worker are same-origin. Startup probe: `crossOriginIsolated` → `core-mt`; else `core-st`; both unavailable → Safari `MediaRecorder(mp4)` fast path or a clearly worded limitation.
+**There is no wasm core and no ffmpeg in the app.** `src/export/webcodecs.ts` is the whole
+export path: it probes codecs, renders frames into an `OffscreenCanvas`, feeds
+`VideoEncoder`/`AudioEncoder`, and muxes with `mp4-muxer` or `webm-muxer`. Nothing is
+self-hosted under `public/` for export, and no binary encoder ships.
 
 ### Function 1 — `api/oauth-token.ts` (OAuth proxy)
 
-- `POST`. Reads `QF_CLIENT_ID` / `QF_CLIENT_SECRET` / `QF_TOKEN_ENDPOINT` from Vercel env. Exchanges `client_credentials` + `scope=content` (form-encoded) at the QF token endpoint.
-- Returns `{ access_token, expires_in }`; **secret never leaves the server**.
-- Caches the token in module scope (per warm isolate) and sets `Cache-Control: s-maxage=300, stale-while-revalidate=120` so the Vercel CDN serves it edge-side between cold starts.
-- On `401`/`403` from QF: purge cache, retry once with a fresh exchange.
+- `POST` only (405 otherwise). Reads `QF_CLIENT_ID` / `QF_CLIENT_SECRET` / `QF_TOKEN_ENDPOINT` from Vercel env. Exchanges `client_credentials` + `scope=content` (form-encoded, HTTP Basic) at the QF token endpoint.
+- Returns `{ access_token }`; **the secret never leaves the server**.
+- `api/lib/token.ts` caches the token in module scope (per warm isolate) until 60 s before `expires_in`, and the response carries `Cache-Control: s-maxage=300, stale-while-revalidate=120` so the Vercel CDN serves it between cold starts.
+- A failed exchange returns 500 with the reason; there is no silent retry.
 
 ### Function 2 — `api/proxy.ts` (CORS fallback proxy)
 
-- `GET` (and `HEAD`), param `url`, **strict host whitelist** (SSRF guard): `apis.quran.foundation`, `apis-prelive.quran.foundation`, `mp3quran.net` and `*.mp3quran.net` (+ `server*.mp3quran.net`). Anything else → 403.
-- If target host is QF: attaches `x-auth-token` + `x-client-id` from env — **browser never holds QF credentials**.
-- Streams the upstream body through (pipe; supports binary audio/video, not just JSON), forwards content-type/length, adds `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, and `Cache-Control` (short TTL for audio).
-- Runtime probe optimization: app first tries direct `fetch(audioUrl, { mode: 'cors' })` with `crossOrigin='anonymous'`; if the source lacks CORS headers the request fails → fall back to proxying. Keeps Vercel free-tier bandwidth (100 GB/mo) low for users whose sources are CORS-friendly.
+- `GET`, param `url`, **strict host whitelist** (SSRF guard), https only: `apis.quran.foundation`, `apis-prelive.quran.foundation`, `api.quran.com`, `download.quranicaudio.com`, `audio.qurancdn.com`, `cdn.qurancdn.com`, `verses.quran.com`, plus any host ending `.quranicaudio.com`, `.qurancdn.com` or `.mp3quran.net`. Anything else → 403; a missing or unparsable `url` → 400.
+- If the target host is `apis.quran.foundation` or `apis-prelive.quran.foundation`: attaches `x-client-id` from env and `x-auth-token` from `getQfToken()`, **the browser never holds QF credentials**.
+- Streams the upstream body through (binary audio included), forwards `Range` upstream and `Content-Range` / `Accept-Ranges` / `Content-Length` / `Cache-Control` back, and adds `Access-Control-Allow-Origin: *` plus `Cross-Origin-Resource-Policy: cross-origin`. A non-2xx upstream is logged with its body and passed through with its status.
+- `VITE_PROXY_BASE` decides the route at build time. The default (`/api/proxy`) sends every upstream call through the function; an empty value makes the app call the upstream hosts directly, which is what the static build uses, because both upstreams answer `access-control-allow-origin: *` (measured 2027-01-01 on `api.quran.com` and `cdn.mp3quran.net`).
 
 ---
 
-## 6. Android Migration (Post-FFmpegKit)
+## 6. Mobile (Capacitor, per ADR-001)
 
-| Layer | Web (Phase 1) | Android (Phase 2) | Notes / trade-offs |
-|---|---|---|---|
-| Caption timeline | TS types + `caption-timeline.json` | `kotlinx.serialization` + same schema | One contract, two consumers (constraint 10). Seconds floats ported directly. |
-| Alignment/resolver | TS `resolver.ts` fallback state machine | Kotlin port (same logic, same chain QF→quran-align→mp3quran) | Reciters/capabilities fetched the same way; QF still via OAuth — callable directly from Android with the client secret obfuscated/remoted or a thin serverless call. |
-| Text rendering | Canvas 2D per-word RTL | Compose Canvas (`android.graphics.Canvas`) | Same `drawFrame(canvas, tSeconds)` algorithm; KFGQPC font bundled as asset. |
-| Audio playback | `HTMLAudioElement` clock | `MediaPlayer` / ExoPlayer | `positionSeconds = currentPosition_ms × 0.001` via ported `msToSeconds`. |
-| Video encode | MediaRecorder(vp8) + ffmpeg.wasm(libx264) | **MediaCodec (H.264, surface input) + MediaMuxer** | No FFmpeg. HW encoder = real-time 1080p30. Render frames into MediaCodec input surface canvas; mux audio (decode via MediaExtractor/MediaCodec → AAC encoder) with MediaMuxer. |
-| **FFmpegKit (arthenica)** | — | **NOT USED** — retired Jan 2025, binaries gone from Maven Central | See alternatives below. |
-| Export delivery | Blob download | MediaStore / FileProvider share | — |
+The Kotlin/Android migration this section used to describe is superseded by
+`docs/adr/ADR-001-mobile-strategy-capacitor.md`: the apps are a Capacitor WebView shell
+around this same SPA, so the renderer, timeline, styles and interaction keep exactly one
+implementation.
 
-### Two real alternatives to FFmpegKit
+**Status: not built.** Plan phases 5 (native export plugin), 6 (the shells) and 7 (release
+readiness) are not started: there is no `apps/` directory, no `capacitor.config.*`, no
+Capacitor dependency in `package.json`, and no native plugin source in the tree.
 
-| Option | How | Trade-offs |
+| Layer | Web (shipped) | Mobile (planned, not built) |
 |---|---|---|
-| **(a) Build FFmpeg via NDK/Gradle** | Custom FFmpeg build scripts (`externalNativeBuild`, cross-compile for arm64-v8a/armeabi-v7a/x86_64), ship `.so`; full filter graph available | Full control but heavy: per-ABI build matrix + CI, +30–50 MB per ABI, perpetual maintenance of build config. Only worth it if the app needs ffmpeg *filters* (concat, complex watermarks, transitions). |
-| **(b) Native MediaCodec + MediaMuxer** | Canvas/GL render → MediaCodec H.264 surface input → MediaMuxer; audio via MediaExtractor/MediaCodec→AAC | HW-accelerated (near-real-time 1080p), no FFmpeg dependency, smaller binary. Constraint: no complex filter graphs — but this project renders captions app-side anyway (mirroring web constraint 8), so it needs only **overlay + mux**. |
+| Caption timeline | `packages/core/src/timeline.ts`, seconds (float) | the same TS types, inside the WebView |
+| Resolver | `src/data/resolver.ts` (bundled timings, then QF) | unchanged, with `API_BASE_URL` per environment |
+| Text rendering | `src/render/renderFrame.ts`, canvas 2D per-word RTL | unchanged, the same canvas in the WebView |
+| Audio playback | `src/audio/engine.ts` (`HTMLAudioElement` clock) | unchanged |
+| Video encode | `src/export/webcodecs.ts` (WebCodecs + muxers) | a native `QvgExport` plugin behind `packages/platform/src/ports/ExportEngine.ts` |
+| Delivery | Blob download | filesystem / share / gallery plugins |
 
-**Recommendation: (b).** This project's actual complexity is overlay + mux; the rendering pipeline is already app-side and shared (same timeline schema). FFmpeg on Android adds weight and build pain for zero required capability. Defer (a) as a contingency only if a future feature genuinely needs ffmpeg filters — and even then, implement those effects in the renderer instead.
+No FFmpegKit, and no hand-written Kotlin or Swift renderer. The export decision in
+`docs/plan-mobile.md` (ADR-003 there; it has no file under `docs/adr/` yet) puts the only
+native code in an encoder plugin that receives rendered frame files, never pixels over the
+bridge.
 
 ---
 
@@ -446,13 +552,13 @@ These two headers make `self.crossOriginIsolated === true` and unlock `SharedArr
 
 | # | Risk | Naive expectation | Mitigation / fallback |
 |---|---|---|---|
-| R1 | Raw-frame accumulation | "Stream frames to ffmpeg.wasm VFS" | MediaRecorder VP8 first pass; ffmpeg.wasm only transcode. Wasm 1 GB hard limit respected (compressed webm + mp4 only). |
-| R2 | Safari has no `SharedArrayBuffer` | ffmpeg core-mt everywhere | Capability probe → `core-st` (slow but works) or Safari `MediaRecorder(video/mp4)` direct (skips ffmpeg). WebM-only delivery as documented last resort. |
-| R3 | Gen-2 quality loss (VP8→H.264) | "CRF 18 = near lossless" | Record VP8 at ~10 Mbps (gen-1 near-lossless), then H.264 CRF 23 — platform recompression makes tighter CRF pointless. No value labelled "lossless". |
-| R4 | Cross-reciter word timing | "Rescale Afasy segments to any reciter" | Rejected: tempo/pause variance makes it unreliable. Word data only from same-reciter sources; else explicit `ayah` granularity with a UI badge. Rescale remains a flagged off-switch for later. |
-| R5 | No timing source at all | "Guess by word count" | `granularity='estimated'` state with persistent warning; rendered ayah-level. Practically unreachable since mp3quran covers its own reciters. |
+| R1 | Raw-frame accumulation | "Stream frames to an encoder buffer" | One frame is rendered, encoded and released before the next; `encodeQueueSize` is capped at 5 and encoded chunks go straight to the muxer, so memory holds the output, not raw frames. |
+| R2 | A browser without WebCodecs or without any candidate codec | "Export works everywhere" | `VideoEncoder` and `isConfigSupported` are probed before rendering; the export fails with a named error ("no supported video codec in this browser") instead of writing a broken file. |
+| R3 | Quality loss | "CRF 18 = near lossless" | There is no second generation: frames are encoded once, straight into the output codec, at 8 Mbps for 1080-wide frames. Nothing in the UI is labelled "lossless". |
+| R4 | Cross-reciter word timing | "Rescale Afasy segments to any reciter" | Rejected: tempo/pause variance makes it unreliable. Word data only from same-reciter sources; a reciter with none ships as `no-word-timing` and renders ayah-level with a UI badge. |
+| R5 | No timing source at all | "Guess by word count" | The resolver returns `no-word-timing` with a warning; `granularity='estimated'` exists in the type but is never produced. Nothing is invented to fill the gap. |
 | R6 | COEP breaks popups/embeds/analytics | Assume everything works | client-credentials only (no popup OAuth); analytics are fetch-based (fine); `Permissions-Policy` cross-origin-isolated declared. |
-| R7 | Cross-origin media under COEP (audio/images/fonts) | "Just fetch from mp3quran/quran.com" | Everything routed via whitelisted `/api/proxy` (CORS + CORP added) or self-hosted (fonts, wasm core, quran-align files) → same-origin. Direct-CORS runtime probe avoids unnecessary proxying. |
+| R7 | Cross-origin media under COEP (audio/images/fonts) | "Just fetch from mp3quran/quran.com" | Everything routed via whitelisted `/api/proxy` (CORS + CORP added) or served same-origin (fonts, bundled timings under `public/data/`). A direct-CORS runtime probe avoids unnecessary proxying. |
 | R8 | mp3quran whole-surah audio basmala lead-in | "Verse 1 starts at 0 s" | Anchor-window duration comparison (>1.6×) → lead-in offset; `clipStartOffsetSeconds` set; align to end of window. |
 | R9 | Word-index mismatch between text and timing (different tokenizations) | Assume alignment | `reconcileWords` splits `text_uthmani` on U+0020 and checks against segment indices; mismatch → per-verse ayah fallback, never mis-highlighted words. |
 | R10 | Background-tab throttling corrupts export | "RAF keeps running" | Real-time export + `visibilitychange` guard that pauses/warns; frames captured live so dropped RAF ticks drop frames, not corrupt the container. |

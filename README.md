@@ -1,15 +1,28 @@
 # Quranic Video Generator
 
-Client-side web app (Phase 1) that generates short-form vertical (9:16) or square (1:1)
-videos combining a nature background, official Quranic recitation, and word-synchronized
-Uthmani captions. Phase 2 targets Android/Kotlin (see `docs/architecture.md`).
+Client-side web app that generates short-form vertical (9:16), square (1:1) or 4:5
+videos combining a nature background, official Quranic recitation, and
+word-synchronized Uthmani captions. Everything runs in the browser; there is no
+backend at runtime.
+
+The mobile route is a Capacitor shell around this same app (ADR-001,
+`docs/adr/ADR-001-mobile-strategy-capacitor.md`). No Kotlin or Swift renderer is
+written by hand, and the shell itself is not built yet. Per-phase status is in
+`docs/plan-mobile.md`.
 
 ## Stack
 
-- Vite + React + TypeScript (pure SPA, all processing client-side)
-- Vercel: static hosting + two serverless functions (`api/oauth-token.ts`, `api/proxy.ts`)
-- ffmpeg.wasm (`@ffmpeg.wasm/main` + self-hosted `core-mt`/`core-st` cores)
-- No backend, no GPU, no ASR — timing/text comes from pre-verified sources
+- Vite + React + TypeScript SPA, plus two workspace packages that hold the shared
+  engine: `@qvg/core` (timeline, time units, project model, styles, history,
+  migrations, validation) and `@qvg/platform` (port interfaces + web adapters)
+- Export: WebCodecs `VideoEncoder`/`AudioEncoder` muxed by `mp4-muxer` (H.264/AAC
+  MP4) or `webm-muxer` (VP9/AV1 + Opus WebM) in `src/export/webcodecs.ts`. No
+  MediaRecorder, no ffmpeg.wasm, nothing leaves the page
+- Vercel: static hosting + two serverless functions (`api/oauth-token.ts`,
+  `api/proxy.ts`). `npm run build:static` builds a copy that needs no server at
+  all (`docs/deploy.md`)
+- No backend, no GPU, no ASR; timing/text comes from pre-verified sources
+  bundled under `public/data/reciters/`
 
 ## Quick start
 
@@ -24,7 +37,7 @@ everything works without Vercel.
 Production:
 
 ```bash
-npm run build      # copies ffmpeg cores into public/, typechecks, builds
+npm run build      # typechecks (tsc --noEmit), then vite build
 npm run typecheck
 ```
 
@@ -48,9 +61,13 @@ tab's credentials for all 114 surahs. For Prelive set:
 - `QF_API_BASE=https://apis-prelive.quran.foundation`
 - `VITE_QF_API_BASE=https://apis-prelive.quran.foundation/content/api/v4`
 
-Audio and per-word timing come from the QF v4 `chapter_recitations` endpoint (single
-mp3 per surah with absolute timestamps/segments). If chapter audio is unavailable the
-timeline falls back to estimated even-split captions with no audio.
+For the twelve bundled reciters the audio is hotlinked from the provider URL recorded in
+each manifest (mp3quran CDN) and the timing comes from the bundled chapter files under
+`public/data/reciters/`: one reciter carries measured word timing, the other eleven render
+ayah-level (`docs/reciters.md`). Live QF catalog reciters are fetched at runtime from the
+QF v4 `chapter_recitations` endpoint, which returns per-surah audio with verse and word
+segments. A range with no timing source at all resolves to `no-word-timing`; the
+resolver never invents estimated windows.
 
 ## Fonts
 
@@ -61,15 +78,30 @@ absent.
 ## Layout
 
 ```
-api/            Vercel serverless functions (OAuth proxy, CORS proxy)
-docs/           architecture.md + caption-timeline JSON schema
-scripts/        copy-ffmpeg.mjs (self-hosts ffmpeg cores into public/)
-src/
-  lib/          time unit conversion (ms <-> s), timeline types
-  data/         sources (QF v4), resolver, timeline builder
-  render/       shared renderFrame (canvas), RTL layout, fonts, backgrounds
+api/            Vercel serverless functions (OAuth token + CORS proxy)
+packages/
+  core/         pure TypeScript: timeline, time units, project model, styles,
+                history, migrations, validation (no DOM, no React)
+  platform/     port interfaces + web adapters (audio, file, fonts, haptics,
+                http, storage) and the project store
+  data/         workspace stub (package.json only, no sources yet)
+  render/       workspace stub (package.json only, no sources yet)
+  ui/           workspace stub (package.json only, no sources yet)
+src/            the Vite SPA
+  App.tsx       the studio shell (1779 lines)
+  Landing.tsx   the landing page
+  data/         bundled local timings, QF catalog client, resolver, timeline builder
+  render/       renderFrame, RTL layout, layout index, inspector, overlay canvas,
+                annotations, range handles, undo/redo bar
+  export/       WebCodecs exporter (webcodecs.ts) + exportClip facade (exporter.ts)
   audio/        audio engine (HTMLAudioElement clock)
-  export/       MediaRecorder capture + ffmpeg.wasm transcode
+  components/   crop modal, studio controls, icons
+  lib/          theme (localStorage)
+public/data/reciters/  index.json + per-reciter manifests and 114 chapter files each
+tools/timing/   ingest, scoring, boundary and audio-duration checks
+tests/          vitest fixtures, golden-image harness, Phase 4 style gate, probes
+docs/           architecture, audit, plan-mobile, timing, reciters, deploy, ADRs
 ```
 
-See `docs/architecture.md` for the full design, fallback logic, and Android plan.
+See `docs/architecture.md` for the design, and `docs/plan-mobile.md` plus
+`docs/adr/ADR-001-mobile-strategy-capacitor.md` for the mobile route.

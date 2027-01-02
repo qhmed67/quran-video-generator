@@ -5,6 +5,25 @@
 
 ---
 
+## Status (measured 2027-01-02 at `8668b07`)
+
+| Phase | State | Evidence in the tree |
+|---|---|---|
+| 1. Audit and safety net | **Done** | `docs/audit.md`; oxlint + Prettier + `tsc --noEmit` + Vitest + the Playwright golden runner; `.github/workflows/ci.yml` |
+| 2. Restructure into packages | **Done** | `packages/core` and `packages/platform` carry sources; ports in `packages/platform/src/ports/`; web adapters in `packages/platform/src/adapters/web/`; boundary rules in `.oxlintrc.json` |
+| 3. Project model, styles, annotations | **Done** | `packages/core/src/{project,style,annotation,history,migrations,validate}.ts`; `renderFrame` resolves per-word rules; `packages/platform/src/projectStore.ts` (autosave, `.qvg.json` import/export); annotations drawn by the renderer and edited in `src/render/AnnotationEditor.tsx` |
+| 4. Interaction and inspector | **Done** | `src/render/layoutIndex.ts`, `rangeHandles.ts`, `usePreviewPointer.ts`; `Inspector.tsx` driven by `wordStyleProps.ts`; `OverlayCanvas.tsx`; `UndoRedoBar.tsx` + `undoShortcuts.ts`; `ResponsiveLayout.tsx`; automated gate `tests/gate/style-editing.mjs` (9/9 checks) |
+| 5. Native export plugin | **Not started** | No `QvgExport` plugin, no Kotlin/Swift source, no `docs/adr/003-export-benchmark.md`; the only export path is `src/export/webcodecs.ts` |
+| 6. Mobile shells | **Not started** | No `apps/`, no `capacitor.config.*`, no Capacitor dependency in `package.json` |
+| 7. Release readiness | **Not started** | No `docs/performance.md`, no `docs/compliance.md`; `CONTRIBUTING.md` and `docs/deploy.md` exist |
+
+Two premises in the body below are no longer true, and are corrected where they appear: the
+web app does not export with MediaRecorder plus ffmpeg.wasm (it uses WebCodecs, see
+`src/export/webcodecs.ts`), and there is no `src/lib/time.ts`: the unit-conversion surface
+is `packages/core/src/time.ts`.
+
+---
+
 ## 0. Goals (what "done" means)
 
 1. **Full customization down to the single word.** The user can style, annotate and
@@ -27,12 +46,20 @@ From the README and `DESIGN.md` (the only files that were readable when this pla
 - Vite + React + TypeScript pure SPA, everything client-side.
 - Vercel hosts static files and two serverless functions: `api/oauth-token.ts`, `api/proxy.ts`
   (the Quran Foundation client secret lives only there).
-- Layout: `src/lib` (time units, timeline types), `src/data` (QF v4 sources, resolver,
-  timeline builder), `src/render` (shared `renderFrame` on canvas, RTL layout, fonts,
-  backgrounds), `src/audio` (audio engine), `src/export` (MediaRecorder capture + ffmpeg.wasm).
-- Audio and word timings come from QF v4 `chapter_recitations`; fallback is estimated even-split captions with no audio.
-- `docs/architecture.md` exists and mentions a *Phase 2: Android/Kotlin* idea.
-  **This plan supersedes that idea** (see ADR-001). Update that doc when you are done.
+- Layout as it was when this plan was written: `src/lib` (time units, timeline types),
+  `src/data` (QF v4 sources, resolver, timeline builder), `src/render` (shared `renderFrame`
+  on canvas, RTL layout, fonts, backgrounds), `src/audio` (audio engine), `src/export`
+  (export path). **Corrected 2027-01-02:** `src/lib/time.ts` and the `src/lib/types` timeline
+  types are gone: they are `packages/core/src/time.ts` and `packages/core/src/timeline.ts`.
+  The export path is WebCodecs (`src/export/webcodecs.ts`), not MediaRecorder plus
+  ffmpeg.wasm.
+- Audio and word timings come from QF v4 `chapter_recitations`, from the bundled chapter
+  files under `public/data/reciters/`, or from the reciter's own provider URL.
+  **Corrected:** there is no estimated even-split fallback; a range with no timing source
+  resolves to `no-word-timing` and renders ayah-level.
+- `docs/architecture.md` exists and mentioned a *Phase 2: Android/Kotlin* idea.
+  **This plan supersedes that idea** (see ADR-001); `docs/architecture.md` §6 now records the
+  Capacitor route instead.
 - `DESIGN.md` is the design-token source of truth: one green accent, no palette values
   inside components, tokens only, no new font families. **Keep following it.**
 
@@ -94,7 +121,9 @@ CI fails on violations. This is what keeps the code from turning into a heap.
 device's hardware encoder** (Android `MediaCodec` + `MediaMuxer`, iOS `AVAssetWriter` / AVFoundation).
 The WebView keeps doing the only thing it must do: render frames with the *single* shared
 `renderFrame`. Native code never draws, lays out or styles anything.
-The web app keeps MediaRecorder + ffmpeg.wasm.
+The web app keeps its WebCodecs exporter (`src/export/webcodecs.ts`: `VideoEncoder`/
+`AudioEncoder` + `mp4-muxer`/`webm-muxer`). There is no MediaRecorder and no ffmpeg.wasm
+left to keep.
 
 ```ts
 // packages/platform/src/ports/ExportEngine.ts
