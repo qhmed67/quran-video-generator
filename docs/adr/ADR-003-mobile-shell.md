@@ -3,6 +3,7 @@
 - **Status:** Accepted (Phase 6 of `plan-mobile.md`, Android first; iOS project not generated yet)
 - **Date:** 2027-01-02
 - **Supersedes nothing.** Builds on ADR-001 (Capacitor around the existing SPA) and ADR-002 (monorepo with a platform-free core).
+- **Numbering note:** `plan-mobile.md` §2 labels the *native export plugin* decision ADR-003 too. This file is the shell decision; the encoder plugin still owes its own ADR with its benchmark (Phase 5).
 
 ## Context
 

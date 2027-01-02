@@ -15,6 +15,7 @@
     "typecheck:mobile": "tsc -p apps/mobile --noEmit",
     "mobile:sync": "npm run build:mobile && cd apps/mobile && cap sync android",
     "mobile:apk": "cd apps/mobile/android && ./gradlew assembleDebug",
+    "mobile:android": "cd apps/mobile/android && ./gradlew assembleDebug",
     "mobile:open": "cd apps/mobile && cap open android",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint .",
