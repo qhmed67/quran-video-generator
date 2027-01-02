@@ -193,6 +193,15 @@
   --s-10: 40px;
   --s-14: 56px;
 
+  /* Control density — the Mushaf direction's chrome.
+     One height for every control that sits on a 4px baseline, one gap between
+     a label and its control, one panel padding. Components read these instead
+     of hard-coding a pixel height. */
+  --ctl-h: 32px;
+  --ctl-h-sm: 26px;
+  --label-gap: 5px;
+  --panel-pad: 16px;
+
   /* Shape */
   --r-sm: 6px;
   --r-md: 10px;
