@@ -36,6 +36,12 @@ jobs:
       - name: Badge range-invariance gate
         run: npm run test:gate:badge-range
 
+      # Computed styles of the whole chrome against a committed baseline. The
+      # golden shots only see the canvas, so this is what catches a control
+      # losing a focus ring or a rail moving by a pixel.
+      - name: CSS computed-style parity gate
+        run: npm run test:gate:css-parity
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
