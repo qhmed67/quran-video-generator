@@ -1,7 +1,9 @@
-/* Responsive rules: the rails stack under the stage, the transport sticks. */
+/* Responsive rules: the rails stack under the stage and the transport wraps to
+   two rows in normal flow. Nothing here is sticky; the transport scrolls with
+   the studio. */
 
 /* ═══════════════════════════════════════════════════════════════════
-   Responsive — rails stack under the stage, transport sticks
+   Responsive — rails stack under the stage, transport wraps in normal flow
    ═══════════════════════════════════════════════════════════════════ */
 
 @media (max-width: 1440px) {
