@@ -315,3 +315,9 @@
 .landing__footer-spacer {
   flex: 1;
 }
+
+/* Quran Foundation attribution, required by their Developer Terms. */
+.landing__credit {
+  font-size: var(--text-2xs);
+  color: var(--muted);
+}

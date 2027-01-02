@@ -193,6 +193,11 @@ export default function Landing() {
 
       <footer className="landing__footer">
         <span>{copy.footer}</span>
+        {/* Required by the Quran Foundation Developer Terms; keep the exact
+            English string visible rather than only in a comment or a doc. */}
+        <span className="landing__credit" dir="ltr" lang="en">
+          Quran data provided by Quran Foundation
+        </span>
         <span className="landing__footer-spacer" />
         <a className="btn btn--quiet btn--sm" href="#/studio">
           {copy.cta}
