@@ -10,8 +10,10 @@
 
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import * as Tabs from '@radix-ui/react-tabs';
 import type { GlowSpec, HighlightSpec, ShadowSpec, UnderlineSpec, WordStyle } from '@qvg/core';
 import { getPropsByGroup, createDefaultStyle, wordStyleProps } from './wordStyleProps';
+import { cn } from '../lib/cn';
 import type { PropDescriptor } from './wordStyleProps';
 import type { SelectionState } from './usePreviewPointer';
 import { GlowControl, HighlightControl, ShadowControl, UnderlineControl } from './EffectControls';
@@ -107,23 +109,33 @@ export function Inspector({
             Select a word on the frame — or use the arrow keys — to style it.
           </p>
         ) : (
-          <div className="property-groups">
-            <div className="group-tabs" role="tablist" aria-label="Style property groups">
+          <Tabs.Root value={activeGroup} onValueChange={setActiveGroup} className="property-groups">
+            <Tabs.List
+              className="group-tabs"
+              aria-label="Style property groups"
+              // Radix handles arrows and roving focus but not Home/End.
+              onKeyDown={(event) => {
+                if (event.key !== 'Home' && event.key !== 'End') return;
+                event.preventDefault();
+                const next =
+                  event.key === 'Home' ? groupNames[0] : groupNames[groupNames.length - 1];
+                setActiveGroup(next);
+                event.currentTarget.querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus();
+              }}
+            >
               {groupNames.map((group) => (
-                <button
+                <Tabs.Trigger
                   key={group}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeGroup === group}
-                  className={`group-tab ${activeGroup === group ? 'active' : ''}`}
-                  onClick={() => setActiveGroup(group)}
+                  value={group}
+                  data-value={group}
+                  className={cn('group-tab', activeGroup === group && 'active')}
                 >
                   {group.charAt(0).toUpperCase() + group.slice(1)}
-                </button>
+                </Tabs.Trigger>
               ))}
-            </div>
+            </Tabs.List>
 
-            <div className="property-controls">
+            <Tabs.Content className="property-controls" value={activeGroup}>
               {activeProps.map((prop) => (
                 <PropertyControl
                   key={prop.key}
@@ -135,8 +147,8 @@ export function Inspector({
                   onChange={(value) => handlePropertyChange(prop.key, value)}
                 />
               ))}
-            </div>
-          </div>
+            </Tabs.Content>
+          </Tabs.Root>
         )}
       </div>
     </aside>

@@ -25,6 +25,11 @@ jobs:
       - name: Full gate (typecheck, lint, format, unit, golden, phase-4 gate, build)
         run: npm run check
 
+      # Static hosting is the deployment target, so its build is built here too:
+      # `npm run check` only produces the default bundle.
+      - name: Static build
+        run: npm run build:static
+
       # The three evidence gates that used to be scratch harnesses
       # (docs/STATE.md): each one fails when the property it guards breaks.
       - name: Rejected-ayah export gate
@@ -41,6 +46,11 @@ jobs:
       # losing a focus ring or a rail moving by a pixel.
       - name: CSS computed-style parity gate
         run: npm run test:gate:css-parity
+
+      # Keyboard-only proof for the three controls ADR-004 fixes: inspector
+      # tabs, the crop modal's segmented control, and the modal's focus trap.
+      - name: Keyboard accessibility gate
+        run: npm run test:gate:a11y-keyboard
 
       - uses: actions/upload-artifact@v4
         if: failure()
