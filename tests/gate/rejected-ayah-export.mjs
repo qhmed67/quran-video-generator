@@ -8,10 +8,22 @@
  * highlight — while their siblings keep highlighting. `renderFrame` is the
  * function the exporter drives frame by frame, so this is the export path.
  *
- * The chapter is served as a fixture shaped exactly like the shipped ones
+ * The chapters are served as fixtures shaped exactly like the shipped ones
  * (see public/data/reciters/*\/chapter/036.json), because no bundled reciter
  * with word timing also has a rejected ayah in surah 36 since the derived
- * timing was withdrawn on 2026-12-31.
+ * timing was withdrawn on 2026-12-31. Both fixtures are invented payloads;
+ * their shape is what is real.
+ *
+ * Two rejection paths are covered, because they are different code:
+ *   1. `gate-fixture`: the chapter file declares the rejection (rejectedAyahs),
+ *      and its segments happen to fit. This pins that a declared rejection
+ *      wins over segments that look fine — the `ingestRejectedKeys` guard in
+ *      timelineBuilder.
+ *   2. `gate-mismatch`: the chapter declares nothing, and 36:2 carries six
+ *      segments for a two-word verse. This pins the reconciliation guard
+ *      (`reconcileWords`) that rejects on a token-count mismatch.
+ * What is NOT covered here: the ingest tool itself (tools/timing), which is
+ * where the 1,687 rejected verses are produced.
  *
  *   npm run test:gate:rejected-ayah
  */
@@ -70,6 +82,28 @@ const CHAPTER = {
   ],
 };
 
+const MISMATCH_CHAPTER = {
+  ...CHAPTER,
+  reciter: 'gate-mismatch',
+  provenance: 'gate fixture: 36:2 has six segments for a two-word verse, undeclared',
+  rejectedAyahs: [],
+  timestamps: CHAPTER.timestamps.map((t) =>
+    t.verse_key === '36:2'
+      ? {
+          ...t,
+          segments: [
+            [1, 3000, 3300],
+            [2, 3300, 3600],
+            [3, 3600, 3900],
+            [4, 3900, 4200],
+            [5, 4200, 4600],
+            [6, 4600, 5000],
+          ],
+        }
+      : t,
+  ),
+};
+
 const UTHMANI = {
   verses: [
     { verse_key: '36:1', text_uthmani: 'يسٓ وَٱلْقُرْءَانِ' },
@@ -99,12 +133,21 @@ await withGate(
                 license: { id: 'CC0-1.0', attribution: null },
                 granularity: 'word',
               },
+              {
+                slug: 'gate-mismatch',
+                name: 'Gate Mismatch',
+                license: { id: 'CC0-1.0', attribution: null },
+                granularity: 'word',
+              },
             ],
           },
         }),
       );
       await page.route('**/data/reciters/gate-fixture/chapter/036.json', (route) =>
         route.fulfill({ json: CHAPTER }),
+      );
+      await page.route('**/data/reciters/gate-mismatch/chapter/036.json', (route) =>
+        route.fulfill({ json: MISMATCH_CHAPTER }),
       );
     },
   },
@@ -190,6 +233,67 @@ await withGate(
       'a frame inside the sibling verse highlights its first word',
       inSibling.hasWords && inSibling.dominant === 0 && inSibling.totalChanged > 0,
       JSON.stringify({ dominant: inSibling.dominant, changed: inSibling.totalChanged }),
+    );
+
+    // Second path: the chapter declares nothing, and 36:2 carries six
+    // segments for a two-word verse. The builder's own reconciliation guard
+    // has to reject it at runtime, or a fake fit reaches the renderer.
+    const mismatch = await page.evaluate(async () => {
+      const { resolver, builder, controls } = globalThis.__gate;
+      resolver.clearReciterCatalogCache();
+      const timing = await resolver.resolveTiming({
+        reciterId: 'gate-mismatch',
+        surah: 36,
+        verses: [1, 3],
+      });
+      const timeline = await builder.buildTimeline(
+        {
+          range: { surah: 36, from: 1, to: 3 },
+          reciterId: 'gate-mismatch',
+          captions: {
+            uthmani: true,
+            translation: { enabled: false, translationId: 85, language: 'en' },
+          },
+        },
+        timing,
+      );
+      return {
+        timeline,
+        badge: controls.timingBadgeLabel(
+          timeline.meta.granularity,
+          timeline.meta.wordTimingKind,
+          timeline.meta.rejectedAyahs,
+        ),
+        rejected: (timeline.meta.rejectedAyahs ?? []).map((r) => r.verseKey),
+        verses: timeline.verses.map((v) => ({
+          key: v.verseKey,
+          hasWords: Array.isArray(v.words),
+          start: v.startSeconds,
+          end: v.endSeconds,
+        })),
+      };
+    });
+
+    check(
+      'an undeclared segment/word mismatch is rejected at build time',
+      mismatch.verses[1]?.hasWords === false && mismatch.rejected.includes('36:2'),
+      JSON.stringify({ verses: mismatch.verses, rejected: mismatch.rejected }),
+    );
+    check(
+      'the runtime rejection is counted in the badge',
+      /1 ayah at ayah level in this range/.test(mismatch.badge),
+      mismatch.badge,
+    );
+    const mismatchMid =
+      mismatch.verses[1].start + (mismatch.verses[1].end - mismatch.verses[1].start) / 2;
+    const mismatchFrame = await page.evaluate(PROBE_FRAME, {
+      timeline: mismatch.timeline,
+      tSeconds: mismatchMid,
+    });
+    check(
+      'a frame inside the runtime-rejected verse highlights nothing',
+      mismatchFrame.totalChanged === 0 && mismatchFrame.dominant === -1,
+      JSON.stringify({ changed: mismatchFrame.totalChanged, dominant: mismatchFrame.dominant }),
     );
 
     const lastSibling = await page.evaluate(PROBE_FRAME, {
