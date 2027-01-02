@@ -10,15 +10,22 @@
  *   - a drag past either end clamps, a single ayah is a legal range;
  *   - out-of-range text keeps AA contrast, the band survives line breaks;
  *   - a failed chapter offers Retry and keeps working.
- * Screenshots at 1440x900 and 390x844 go to /downloads for the visual record.
+ * Screenshots at 1440x900 and 390x844 go to GATE_SHOT_DIR (default /tmp) for the
+ * visual record; they are not a gate input, so a machine without /downloads
+ * still runs the same checks.
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { withGate, root } from './lib/harness.mjs';
 
 const fixture = JSON.parse(
   readFileSync(path.join(root, 'tests/fixtures/qf/uthmani-36.json'), 'utf8'),
 );
+// Screenshots are a visual record for a reviewer, not a gate input: write them
+// where the machine can, so CI (no /downloads) runs the same gate.
+const SHOTS = process.env.GATE_SHOT_DIR ?? '/tmp';
+mkdirSync(SHOTS, { recursive: true });
+
 const CHAPTERS = { 36: fixture };
 
 const json = (body) => ({
@@ -506,7 +513,7 @@ await withGate(
     await page.waitForTimeout(300);
     await scrollRange(33, 37);
     await page.waitForTimeout(300);
-    await page.screenshot({ path: '/downloads/mushaf-desktop-1440.png' });
+    await page.screenshot({ path: path.join(SHOTS, 'mushaf-desktop-1440.png') });
 
     // A partial chapter must not rewrite the header: the count is the shipped
     // table's, not the response's.
@@ -530,9 +537,9 @@ await withGate(
     );
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(400);
-    await page.screenshot({ path: '/downloads/mushaf-phone-390.png' });
+    await page.screenshot({ path: path.join(SHOTS, 'mushaf-phone-390.png') });
     await page.locator('.mushaf').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
-    await page.screenshot({ path: '/downloads/mushaf-phone-page-390.png' });
+    await page.screenshot({ path: path.join(SHOTS, 'mushaf-phone-page-390.png') });
   },
 );
