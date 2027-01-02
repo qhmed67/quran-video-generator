@@ -24,7 +24,7 @@ const DIST = fs.existsSync(path.join(__dirname, 'dist-static'))
 const args = parseArgs(process.defaultApp ? process.argv.slice(2) : process.argv.slice(1));
 
 /** Hosts the proxy may reach. Same list as vite.config.ts's dev proxy. */
-const ALLOWED_HOSTS = [
+const ALLOWED_HOSTS = new Set([
   'apis.quran.foundation',
   'apis-prelive.quran.foundation',
   'api.quran.com',
@@ -32,7 +32,7 @@ const ALLOWED_HOSTS = [
   'audio.qurancdn.com',
   'cdn.qurancdn.com',
   'verses.quran.com',
-];
+]);
 const ALLOWED_SUFFIXES = ['.quranicaudio.com', '.qurancdn.com', '.mp3quran.net'];
 
 const MIME = {
@@ -114,8 +114,7 @@ async function qfToken() {
 function isAllowed(target) {
   if (target.protocol !== 'https:') return false;
   return (
-    ALLOWED_HOSTS.includes(target.hostname) ||
-    ALLOWED_SUFFIXES.some((s) => target.hostname.endsWith(s))
+    ALLOWED_HOSTS.has(target.hostname) || ALLOWED_SUFFIXES.some((s) => target.hostname.endsWith(s))
   );
 }
 
