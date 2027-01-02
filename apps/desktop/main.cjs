@@ -10,6 +10,7 @@
  * is forked for the desktop: it drives the same window.qvg surface (ADR-005).
  */
 const { app, BrowserWindow, session, dialog, shell } = require('electron');
+const { spawnSync } = require('node:child_process');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -178,6 +179,33 @@ function serveDist() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * MP4 with an AAC track, produced headlessly.
+ *
+ * The renderer cannot encode AAC (see docs/desktop.md §2), so the export lands
+ * as webm; this step turns it into the file the platforms accept. It is a
+ * transcode today because the renderer's export path writes a finished
+ * container; once the export can hand over its H.264 video and Opus audio
+ * chunks, the video side becomes `-c:v copy` and only the audio is encoded.
+ *
+ * The encoder binary is not in the app bundle yet: QVG_FFMPEG names it, else
+ * `ffmpeg` on PATH. Where it ships, and under which licence, is an open
+ * decision recorded in docs/desktop.md §6.
+ */
+function toMp4(source, target) {
+  const ffmpeg = process.env.QVG_FFMPEG || 'ffmpeg';
+  const run = spawnSync(
+    ffmpeg,
+    ['-v', 'error', '-y', '-i', source, '-c:v', 'libx264', '-preset', 'veryfast',
+     '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', target],
+    { encoding: 'utf8' },
+  );
+  if (run.error) return { ok: false, error: String(run.error.message) };
+  if (run.status !== 0) return { ok: false, error: (run.stderr || '').trim().slice(0, 500) };
+  const bytes = fs.existsSync(target) ? fs.statSync(target).size : 0;
+  return { ok: bytes > 0, bytes };
+}
+
 async function waitForSurface(win, timeoutMs = 30000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
@@ -234,11 +262,27 @@ app.whenReady().then(async () => {
       }
       target = answer.filePath;
     }
-    item.setSavePath(target);
+    const wantsMp4 = headless && String(target).toLowerCase().endsWith('.mp4');
+    const written = wantsMp4 ? `${target}.src.webm` : target;
+    item.setSavePath(written);
     pending.set(suggested, { item, target });
     item.once('done', (_e, state) => {
-      const bytes = fs.existsSync(target) ? fs.statSync(target).size : 0;
-      const result = { ok: state === 'completed', state, file: target, bytes };
+      let result = {
+        ok: state === 'completed',
+        state,
+        file: written,
+        bytes: fs.existsSync(written) ? fs.statSync(written).size : 0,
+      };
+      if (result.ok && written !== target) {
+        const muxed = toMp4(written, target);
+        result = {
+          ...result,
+          mp4: { ok: muxed.ok, file: target, bytes: muxed.bytes, error: muxed.error },
+        };
+        if (muxed.ok) {
+          try { fs.unlinkSync(written); } catch {}
+        }
+      }
       if (headless) {
         process.stdout.write(JSON.stringify(result) + '\n');
         server.close();
@@ -271,6 +315,16 @@ app.whenReady().then(async () => {
     if (settled) break;
     await sleep(500);
   }
+  // …and let the studio's own first build finish: applying a recipe while that
+  // build is in flight aborts it (the studio keeps one build at a time).
+  for (let i = 0; i < 60; i++) {
+    const built = await win.webContents.executeJavaScript(
+      "Boolean(document.querySelector('.status') || /\\d+:\\d\\d/.test(document.body.innerText || ''))",
+    );
+    if (built) break;
+    await sleep(500);
+  }
+  await sleep(1500);
 
   if (args.dump) {
     let dumped = null;

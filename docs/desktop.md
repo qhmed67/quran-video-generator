@@ -118,6 +118,19 @@ ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
 ffmpeg -i out-h264.mp4 -f null -   # zero decode errors
 ```
 
+**Now wired into the shell (MEASURED).** `--out <name>.mp4` makes the CLI write
+the export to a temporary `.webm` and hand it to ffmpeg in the main process
+(`QVG_FFMPEG`, else `ffmpeg` on PATH). One command, no human:
+
+```
+electron apps/desktop --recipe recipe.json --out final.mp4
+{"ok":true,"applied":{"ok":true,"seconds":22.7},"container":"webm","hasAudio":true}
+{"ok":true,"state":"completed","mp4":{"ok":true,"file":"final.mp4","bytes":1428570}}
+52.6 s wall clock (26.7 s export + 25.9 s convert)
+ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
+ffmpeg -i final.mp4 -f null -   # zero decode errors
+```
+
 So the missing piece is real and small: an ffmpeg binary plus a main-process
 mux step. What is **not** built yet, and the shape it should take:
 
