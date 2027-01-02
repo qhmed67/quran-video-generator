@@ -37,6 +37,33 @@ const BUDGET = {
 if (!existsSync(path.join(dist, 'index.html'))) {
   console.log('dist-static missing, building it');
   execFileSync('npm', ['run', 'build:static'], { cwd: root, stdio: 'inherit' });
+} else {
+  // A build left over from an earlier run is not evidence about the source in
+  // front of us: measuring a stale bundle passes while the code regresses. The
+  // gate is run by hand as well as in CI, where it follows build:static, so it
+  // checks its own freshness rather than trusting whoever ran it last.
+  const newest = (target) => {
+    const f = path.join(root, target);
+    if (!existsSync(f)) return 0;
+    if (!statSync(f).isDirectory()) return statSync(f).mtimeMs;
+    let newestMtime = 0;
+    for (const entry of readdirSync(f, { withFileTypes: true })) {
+      if (entry.name === 'node_modules') continue;
+      newestMtime = Math.max(newestMtime, newest(path.join(target, entry.name)));
+    }
+    return newestMtime;
+  };
+  const sourceTime = Math.max(
+    newest('src'),
+    newest('public'),
+    newest('packages'),
+    newest('index.html'),
+    newest('vite.config.ts'),
+  );
+  if (statSync(path.join(dist, 'index.html')).mtimeMs < sourceTime) {
+    console.log('dist-static is older than the source, rebuilding it');
+    execFileSync('npm', ['run', 'build:static'], { cwd: root, stdio: 'inherit' });
+  }
 }
 
 const results = [];
