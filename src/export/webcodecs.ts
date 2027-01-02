@@ -41,24 +41,82 @@ export interface EncodeResult {
 
 /**
  * Cheap, side-effect-free container probe: the button label must name the
- * container the export will actually write. AAC (mp4a.40.2) supported means
- * MP4 (the mux plan pairs AAC with MP4); anything else means WebM. Call once
- * on mount; do not re-probe per export. Throws are treated as unsupported,
- * same as the encoder path.
+ * container the export will actually write, so it runs the same decision the
+ * export runs and nothing else. The label used to be decided by the audio
+ * codec alone, which was wrong in two directions: with no `AudioEncoder` at
+ * all there is no audio track and the export writes video-only MP4 (measured
+ * on a Chromium with the API deleted, and what an Android WebView without
+ * AAC does), yet the button said "Export WebM" while producing MP4; and with
+ * Opus available but no WebM video codec the export drops the audio and
+ * writes MP4. Both cases now come from `muxPlanFor`, the same function the
+ * encoder path uses, so the label cannot drift from the file.
+ *
+ * Call once on mount; do not re-probe per export. Throws are treated as
+ * unsupported, same as the encoder path. This checks support only, not that
+ * an encoder really emits: a platform that accepts a WebM video config and
+ * emits nothing is caught by the real two-frame probe inside the export, and
+ * until it is, the label can name WebM for a file that ends up MP4. That is
+ * the one case this cheap probe cannot see, and it is a mislabel, not a
+ * broken export.
  */
 export async function probeExportContainer(): Promise<'mp4' | 'webm'> {
-  if (typeof AudioEncoder === 'undefined') return 'webm';
-  try {
-    const r = await AudioEncoder.isConfigSupported({
-      codec: 'mp4a.40.2',
-      sampleRate: 44_100,
-      numberOfChannels: AUDIO_CHANNELS,
-      bitrate: AUDIO_BITRATE,
-    });
-    return r.supported ? 'mp4' : 'webm';
-  } catch {
-    return 'webm';
+  const audioCodec = await probeAudioCodecKind();
+  if (audioCodec !== 'opus') return muxPlanFor(audioCodec, false).container;
+  return muxPlanFor(audioCodec, await probeWebmVideoKind()).container;
+}
+
+/** The audio codec `pickAudioCodec` would choose, without building an encoder. */
+async function probeAudioCodecKind(): Promise<MuxerAudioCodec | null> {
+  if (typeof AudioEncoder === 'undefined') return null;
+  const candidates: { codec: MuxerAudioCodec; config: AudioEncoderConfig }[] = [
+    {
+      codec: 'aac',
+      config: {
+        codec: 'mp4a.40.2',
+        sampleRate: 44_100,
+        numberOfChannels: AUDIO_CHANNELS,
+        bitrate: AUDIO_BITRATE,
+      },
+    },
+    {
+      codec: 'opus',
+      config: {
+        codec: 'opus',
+        sampleRate: 48_000,
+        numberOfChannels: AUDIO_CHANNELS,
+        bitrate: AUDIO_BITRATE,
+      },
+    },
+  ];
+  for (const candidate of candidates) {
+    try {
+      const r = await AudioEncoder.isConfigSupported(candidate.config);
+      if (r.supported) return candidate.codec;
+    } catch {
+      // try the next candidate
+    }
   }
+  return null;
+}
+
+/** Whether any WebM video codec the muxer can carry is supported. */
+async function probeWebmVideoKind(): Promise<boolean> {
+  if (typeof VideoEncoder === 'undefined') return false;
+  for (const codec of ['vp09.00.10.08', 'av01.0.05M.08']) {
+    try {
+      const r = await VideoEncoder.isConfigSupported({
+        codec,
+        width: 1080,
+        height: 1920,
+        bitrate: VIDEO_BITRATE,
+        framerate: 30,
+      });
+      if (r.supported) return true;
+    } catch {
+      // try the next candidate
+    }
+  }
+  return false;
 }
 
 const VIDEO_BITRATE = 8_000_000;

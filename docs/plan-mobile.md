@@ -400,6 +400,27 @@ audio sync on the benchmark devices; the spike numbers and the chosen defaults p
 export → save to gallery) on a real Android device. Same flow on an iOS simulator and,
 before release, a real iPhone.
 
+**What the export path now handles** (measured 2027-01-02 at `fd98bca`):
+
+- **A platform that sends no `metadata.decoderConfig` at all.** The encoder is asked for
+  Annex-B, the SPS/PPS are split out of the first key chunk, and the avcC record is built
+  from them; the record matches the one Chromium itself supplies, byte for byte. Verified
+  by driving the real Export button in a Chromium with `AudioEncoder` deleted and every
+  `decoderConfig` stripped from the output callbacks: 591,895 bytes, MP4, H.264 High 4.0,
+  1080x1920, 287 frames, 9.5667 s, ffmpeg decode 0 errors, mean luma 52.8, no black segment.
+- **In-band parameter sets.** Kept on keyframes, dropped from every other sample. Counted
+  in that same file: 5 keyframes, and the SPS pattern occurs exactly 6 times, which is the
+  avcC record plus those five keyframes.
+- **A chunk duration that is `null` or `0`.** The shim is *not* exercised by the bundled
+  Chromium (151.0.7922.34), where a frame created without a duration comes back as `0`,
+  which is finite and passes mp4-muxer's check. It is exercised by the `chrome` channel
+  (159), where the same chunk arrives with `duration: null` and mp4-muxer throws inside the
+  encoder's output callback, and by a recent Android WebView. The decoder-config synthesis
+  and the parameter-set stripping above are covered on both builds.
+
+**Gate status: open.** It closes when the maintainer reports a completed export on his own
+phone. Everything above was measured in Chromium; no real-device run has been reported yet.
+
 **Known gaps this phase has to answer** (recorded here rather than in a code comment):
 
 - **Undo and redo are keyboard-only.** They exist as `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z`
