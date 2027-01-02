@@ -400,6 +400,81 @@ audio sync on the benchmark devices; the spike numbers and the chosen defaults p
 export → save to gallery) on a real Android device. Same flow on an iOS simulator and,
 before release, a real iPhone.
 
+**Gate status (2 Jan 2027): not closed. Verified to the limit of the development
+environment, and no further than that. No phone run has happened.**
+
+The first APK crashed on export with `Cannot read properties of null (reading
+'colorSpace')`. The cause was two defects in the MP4 path. WebCodecs may leave `duration`
+null on an encoder chunk (Chrome 159 does, Chromium 151 reports 0), and mp4-muxer rejects
+a chunk whose duration is not a finite number before it records the sample, so the video
+track stayed empty and `finalize()` threw the `colorSpace` TypeError. Separately, an
+Android WebView may send no `metadata.decoderConfig`, which leaves the track with no
+description at all. The export now fills the frame duration when the platform omits it,
+and asks the encoder for Annex-B output, parses the SPS/PPS out of the first key frame and
+builds the `avcC` record itself (`src/export/avcConfig.ts`).
+
+What is proven, and by what method:
+
+- `npm run test:export-webview-match` runs the app's own export function in Chromium with
+  the conditions a WebView imposes on it: mobile UA, a 412x915 viewport at dpr 2.6 with
+  touch, `AudioEncoder` removed so the container must be MP4 and video-only, and every
+  chunk's metadata stripped so no `decoderConfig` ever reaches the muxer. On Chromium 151
+  it produces an mp4, h264 High, 1080x1920, 4.633 s that decodes with no errors; on Chrome
+  159, which reports `duration: null` on chunks, the same run gives 705,490 bytes, 139
+  frames, 4.633 s, 0 decode errors.
+- The UI path is covered by `npm run test:export-container` (WebM/Opus, ffprobe agrees on
+  the container) and, for MP4, by the same studio with `AudioEncoder` removed:
+  1,420,422 bytes, h264 High level 4.0, 1080x1920, 318 frames, 10.600 s, 0 decode errors.
+- The shipped APK's own WebView configuration, read out of the artifact: package
+  `com.qhmed67.quranicvideo`, minSdk 24, targetSdk 36, `webContentsDebuggingEnabled:
+  false` (assets synced with `QVG_RELEASE=1`), `allowMixedContent: false`, and the share
+  path through `androidx.core.content.FileProvider`.
+
+An emulator cannot stand in for a device here, and that was measured rather than assumed:
+this development container has no `/dev/kvm` and no `vmx`/`svm` in `/proc/cpuinfo`, `nproc`
+is 1 and `MemTotal` is 1992 MB. The emulator refuses to run without KVM
+(`Software CPU emulation (-accel off) is not supported`), and with TCG forced through
+`ANDROID_I_WANT_MY_TCG=yes` it was OOM-killed at 1.8 GB resident before Android 13 finished
+booting. A smaller system image is not a way out: WebCodecs needs Chromium 94+, so any
+image light enough to boot here has a WebView that cannot run this export at all.
+
+Still unproven, and this list is the whole of what a device run would add:
+
+- which `duration` the device WebView's encoder reports (null, 0, or a real number), and
+  whether it sends `metadata.decoderConfig` at all
+- AAC audio inside MP4 on the device. Chromium on Linux has no AAC encoder, so the audio
+  track is only exercised on the WebM/Opus path
+- the `prefer-hardware` encoder candidate, which no environment available here provides
+- the Capacitor save/share path to the gallery
+- touch interaction with the real studio screen
+
+A device run changes this status only by showing all five at once: install the APK, choose
+surah, style a word, export, save, then pull the file off the device and ffprobe it. The
+gate closes on that evidence and on nothing less.
+
+Reproducing the artifact and the check, from a clean checkout of `main`:
+
+```bash
+git checkout main && npm ci
+QVG_RELEASE=1 npm run mobile:sync:release      # assets synced with the inspector off
+cd apps/mobile/android && ./gradlew assembleDebug
+# APK: app/build/outputs/apk/debug/app-debug.apk
+
+# with a device attached
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+# after one export in the app, pull what it saved:
+adb shell ls /sdcard/Download
+adb pull /sdcard/Download/<file> ./export.mp4
+ffprobe -v error -show_entries stream=codec_type,codec_name,profile,width,height,duration \
+  -of default=nw=1 ./export.mp4
+ffmpeg -v error -i ./export.mp4 -f null -      # silence means it decodes
+```
+
+Needs a JDK 17 or newer and an Android SDK with platform 36. `assembleDebug` is
+debug-signed on purpose so it installs over an earlier build; the WebView inspector is off
+because of `QVG_RELEASE=1`, not because of the build type.
+
+
 **What the export path now handles** (measured 2027-01-02 at `fd98bca`):
 
 - **A platform that sends no `metadata.decoderConfig` at all.** The encoder is asked for
@@ -417,9 +492,6 @@ before release, a real iPhone.
   (159), where the same chunk arrives with `duration: null` and mp4-muxer throws inside the
   encoder's output callback, and by a recent Android WebView. The decoder-config synthesis
   and the parameter-set stripping above are covered on both builds.
-
-**Gate status: open.** It closes when the maintainer reports a completed export on his own
-phone. Everything above was measured in Chromium; no real-device run has been reported yet.
 
 **Closed while this phase was open:**
 
