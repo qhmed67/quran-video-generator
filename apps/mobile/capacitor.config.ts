@@ -13,6 +13,13 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * `appId` is the Play Store / App Store identity. Changing it after a release
  * creates a second app, so it is fixed here on purpose.
  */
+/**
+ * A release build is the only thing that turns the WebView inspector off, and
+ * nothing turns it on by default in a release: the flag is derived from the
+ * build, never hardcoded true.
+ */
+const releaseBuild = process.env.QVG_RELEASE === '1' || process.env.NODE_ENV === 'production';
+
 const config: CapacitorConfig = {
   appId: 'com.qhmed67.quranicvideo',
   appName: 'Quranic Video',
@@ -23,9 +30,10 @@ const config: CapacitorConfig = {
     // The app talks to the Quran Foundation API over https only; a plaintext
     // origin would be a downgrade the export path does not need.
     allowMixedContent: false,
-    // Debug builds only: `npm run mobile:apk` is a debug build, and the
-    // WebView inspector is how a real device gets debugged.
-    webContentsDebuggingEnabled: true,
+    // Debug builds only. `npm run mobile:apk` and `mobile:sync` leave this on so
+    // a real device can be inspected; a release build sets QVG_RELEASE=1 (see
+    // `mobile:sync:release`) and the WebView inspector is compiled out.
+    webContentsDebuggingEnabled: !releaseBuild,
   },
   ios: {
     backgroundColor: '#171c1a',

@@ -10,6 +10,21 @@
     />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/png" href="/download.png" />
+    <!-- Self-hosted UI font: preload the two faces the first paint needs. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/ibm-plex-sans-arabic-400-arabic.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/ibm-plex-sans-arabic-400-latin.woff2"
+      crossorigin
+    />
     <script>
       // Resolve the theme before first paint so the studio never flashes light-then-dark.
       (function () {
