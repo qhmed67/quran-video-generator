@@ -149,13 +149,34 @@ mux step. What is **not** built yet, and the shape it should take:
 - Deciding between "ship a bundled encoder" and "ship Windows/macOS where the
   platform AAC encoder exists" is the user's call, not this document's.
 
-## 7. What is not proven yet
+## 7. Packaging for Linux (MEASURED)
 
-Packaging was not run: no artifact, so "what it is, how big, does it launch" is
-UNKNOWN beyond the 309 MB unpacked figure (273 MB Electron runtime + 36 MB app).
-Also unproven: signing, auto-update, Windows/macOS builds, hardware-accelerated
-encoding, and the GUI save dialog (the code path exists; every run here was
-headless with `--out`).
+```
+mkdir /tmp/appdir && cp main.cjs package.json /tmp/appdir/ && cp -r ../../dist-static /tmp/appdir/
+electron-packager /tmp/appdir "Quran Video Generator" --platform=linux --arch=x64 \
+  --out=/tmp/pkg --electron-version=45.8.3 --prune=false     # 2 s
+```
+
+- Artifact: an **unpacked Linux x64 app directory**, `Quran Video Generator-linux-x64`,
+  **306 MB** (273 MB Electron runtime + 36 MB app, of which 34 MB is the timing
+  data). Not an AppImage, .deb or tar: those need `electron-builder` and a
+  network fetch of its tooling, which was not run.
+- **It launches and works**: the packaged binary, run headlessly with
+  `--recipe recipe.json --out out.mp4`, produced the same 22.719 s MP4 with
+  h264 + aac in 39.6 s. So the artifact is real, not just a directory.
+- The app dir must contain `dist-static/` beside `main.cjs`; `main.cjs` looks
+  for it there first and falls back to `<repo>/dist-static` when run from source.
+- `--prune=false` keeps the app dir as-is; the app has no runtime npm
+  dependencies (Electron supplies Node), so a real package can drop
+  `node_modules` entirely.
+
+## 8. What is not proven yet
+
+Signing, auto-update, Windows/macOS builds, hardware-accelerated encoding, and
+the GUI save dialog (the code path exists; every run here was headless with
+`--out`). No AppImage/.deb was produced. The bundled-ffmpeg licence decision is
+still open (§6): today the CLI uses `ffmpeg` from `PATH`, so a user without
+ffmpeg gets the webm and a clear error rather than an MP4.
 
 **Not done:** packaging (no artifact was produced; `electron-builder` /
 `@electron/packager` were not run), signing, auto-update, Windows/macOS builds,

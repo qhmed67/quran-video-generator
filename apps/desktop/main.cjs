@@ -16,7 +16,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 
-const DIST = path.join(__dirname, '..', '..', 'dist-static');
+// In the repo the build sits at <root>/dist-static; in a packaged app it is
+// copied beside main.cjs. One shell, both layouts.
+const DIST = fs.existsSync(path.join(__dirname, 'dist-static'))
+  ? path.join(__dirname, 'dist-static')
+  : path.join(__dirname, '..', '..', 'dist-static');
 const args = parseArgs(process.defaultApp ? process.argv.slice(2) : process.argv.slice(1));
 
 /** Hosts the proxy may reach. Same list as vite.config.ts's dev proxy. */
