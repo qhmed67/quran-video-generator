@@ -97,7 +97,7 @@ const COUNT_PIXELS = () => {
  * to stop moving. It fails loudly instead of accepting the last frame, so a
  * genuinely changing frame still shows up as a failure rather than a baseline.
  */
-async function stableCount(page, label, attempts = 20, intervalMs = 200) {
+async function stableCount(page, label, attempts = 10, intervalMs = 100) {
   let previous = null;
   for (let i = 0; i < attempts; i += 1) {
     const current = await page.evaluate(COUNT_PIXELS);
