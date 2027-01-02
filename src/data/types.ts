@@ -35,6 +35,11 @@ export type WordTimingEvidence =
       source: 'local' | 'qf-v4';
       surah: number;
       reason: 'no-timestamps' | 'no-segments';
+      /**
+       * The reason the shipped file records, verbatim. 'no-segments' says what
+       * the file lacks; this says why, which is what the studio shows.
+       */
+      detail?: string;
     }
   | { status: 'unknown' };
 

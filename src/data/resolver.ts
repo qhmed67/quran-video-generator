@@ -257,11 +257,15 @@ export async function resolveTiming(req: {
     );
     if (local) {
       if (local.granularity === 'no-word-timing') {
+        const recorded = local.wordTimingReason ?? local.wordTiming?.reason ?? null;
         markNoWordTiming(req.reciterId, {
           status: 'none',
           source: 'local',
           surah: range.surah,
-          reason: 'no-segments',
+          reason: local.timestamps.length === 0 ? 'no-timestamps' : 'no-segments',
+          // The file's own explanation travels with the mark: 'no-segments'
+          // alone told the user nothing about why the timing is missing.
+          ...(recorded ? { detail: recorded } : {}),
         });
         const inRange = local.timestamps
           .filter((t) => {
@@ -290,12 +294,14 @@ export async function resolveTiming(req: {
           ...(rejectedAyahs.length > 0 ? { rejectedAyahs } : {}),
         };
       }
+      const recorded = local.wordTimingReason ?? local.wordTiming?.reason ?? null;
       if (local.timestamps.length === 0) {
         markNoWordTiming(req.reciterId, {
           status: 'none',
           source: 'local',
           surah: range.surah,
           reason: 'no-timestamps',
+          ...(recorded ? { detail: recorded } : {}),
         });
       } else if (
         !local.timestamps.some((t) => Array.isArray(t.segments) && t.segments.length > 0)
@@ -305,6 +311,7 @@ export async function resolveTiming(req: {
           source: 'local',
           surah: range.surah,
           reason: 'no-segments',
+          ...(recorded ? { detail: recorded } : {}),
         });
       }
       const resolution = resolutionFromChapter(

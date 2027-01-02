@@ -14,6 +14,7 @@ import type {
   VerseTimelineEntry,
   WordTimingKind,
 } from '@qvg/core';
+import type { WordTimingEvidence } from '../data/types';
 import { CloseIcon, InfoIcon, WarnIcon } from './icons';
 
 function downloadBlob(blob: Blob, name: string): void {
@@ -469,3 +470,19 @@ export {
   buildNotice,
   posterTimeOf,
 };
+
+/**
+ * The rail note for a reciter proven to have no word timing. It names the
+ * surah the absence was proven on and repeats the reason the shipped file
+ * records, so the user is told why instead of only that. The proof is
+ * surah-scoped: a mark from surah 36 must not claim the reciter has no word
+ * timing while surah 1 is on screen with word timing.
+ */
+export function noWordTimingNote(
+  evidence: WordTimingEvidence | undefined,
+  surah: number,
+): string | null {
+  if (!evidence || evidence.status !== 'none' || evidence.surah !== surah) return null;
+  const base = `No word timing: this reciter has no word-level timing source (checked surah ${evidence.surah} via ${evidence.source}). No timing is estimated for it.`;
+  return evidence.detail ? `${base} Why: ${evidence.detail}` : base;
+}

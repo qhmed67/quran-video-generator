@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playClip } from './audio/engine';
 import type { ClipPlayer } from './audio/engine';
+import { startPlayback } from './audio/transport';
+import type { ClipSpec, PendingLoad } from './audio/transport';
+import { buildFailed, buildSucceeded } from './data/buildOutcome';
 import { resolveTiming, fetchReciterCatalog } from './data/resolver';
 import { buildTimeline } from './data/timelineBuilder';
 import type { ReciterOption } from './data/types';
@@ -47,6 +50,7 @@ import {
   downloadBlob,
   Field,
   formatSeconds,
+  noWordTimingNote,
   Notice,
   posterTimeOf,
   Switch,
@@ -231,7 +235,12 @@ export default function App() {
   const rafRef = useRef(0);
   const scrubRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<ClipPlayer | null>(null);
-  const playerLoadRef = useRef<ReturnType<typeof playClip> | null>(null);
+  /** The clip the loaded player was built for; a player is reused only for it. */
+  const playerClipRef = useRef<ClipSpec | null>(null);
+  /** The load in flight, with the clip it was started for. */
+  const playerLoadRef = useRef<PendingLoad | null>(null);
+  /** The clip the studio is showing, readable from a click handler. */
+  const clipRef = useRef<ClipSpec | null>(null);
   const timelineRef = useRef<CaptionTimeline | null>(null);
   const fontsRef = useRef<FontSet>({
     uthmani: 'serif',
@@ -338,12 +347,25 @@ export default function App() {
           resolution,
         );
         if (seq !== buildSeq.current) return;
-        timelineRef.current = tl;
-        setTimeline(tl);
-        setNotice(buildNotice(resolution.warnings, Boolean(tl.meta.audioUrl)));
+        const outcome = buildSucceeded(
+          tl,
+          buildNotice(resolution.warnings, Boolean(tl.meta.audioUrl)),
+        );
+        timelineRef.current = outcome.timeline;
+        setTimeline(outcome.timeline);
+        setNotice(outcome.notice);
       } catch (err) {
         if (seq !== buildSeq.current) return;
-        setError((err as Error).message);
+        // A failed rebuild must not leave the previous reciter's timeline —
+        // badge, duration, audio — on screen as if it were this selection.
+        const outcome = buildFailed(
+          { timeline: timelineRef.current, notice: null, error: null },
+          (err as Error).message,
+        );
+        timelineRef.current = outcome.timeline;
+        setTimeline(outcome.timeline);
+        setNotice(outcome.notice);
+        setError(outcome.error);
       } finally {
         if (seq === buildSeq.current) setIsLoading(false);
       }
@@ -389,14 +411,18 @@ export default function App() {
     timeline && timeline.verses.length > 0
       ? timeline.verses[timeline.verses.length - 1].endSeconds
       : undefined;
+  clipRef.current = clipUrl
+    ? { url: clipUrl, startSeconds: clipStart, endSeconds: clipEnd }
+    : null;
 
   useEffect(() => {
     setAudioLoadError(null);
     if (!clipUrl) return;
     let cancelled = false;
-    const load = playClip(clipUrl, clipStart, clipEnd);
+    const clip: ClipSpec = { url: clipUrl, startSeconds: clipStart, endSeconds: clipEnd };
+    const load: PendingLoad = { clip, promise: playClip(clipUrl, clipStart, clipEnd) };
     playerLoadRef.current = load;
-    load
+    load.promise
       .then((p) => {
         if (cancelled) {
           p.stop();
@@ -404,6 +430,7 @@ export default function App() {
         }
         p.element.addEventListener('ended', () => setIsPlaying(false));
         playerRef.current = p;
+        playerClipRef.current = clip;
         reportedTimeRef.current = 0;
         setAudioLoadError(null);
         setPlayhead(0);
@@ -419,6 +446,7 @@ export default function App() {
       if (playerLoadRef.current === load) playerLoadRef.current = null;
       playerRef.current?.stop();
       playerRef.current = null;
+      playerClipRef.current = null;
       setIsPlaying(false);
     };
   }, [clipUrl, clipStart, clipEnd]);
@@ -828,37 +856,33 @@ export default function App() {
   /* ── Transport ── */
 
   const handlePlayPause = useCallback(async () => {
-    let p = playerRef.current;
-    const tl = timelineRef.current;
-    if (!p && playerLoadRef.current) {
-      // The player for this clip is still loading; never build a second one.
-      try {
-        p = await playerLoadRef.current;
-      } catch {
-        return;
-      }
-    }
-    if (!p && tl && tl.meta.audioUrl) {
-      try {
-        const dur = tl.verses.length > 0 ? tl.verses[tl.verses.length - 1].endSeconds : undefined;
-        p = await playClip(tl.meta.audioUrl, tl.meta.clipStartOffsetSeconds, dur);
-        p.element.addEventListener('ended', () => setIsPlaying(false));
-        playerRef.current = p;
-      } catch (err) {
-        const msg = (err as Error).message;
-        setAudioLoadError(msg);
-        setError(msg);
-        return;
-      }
-    }
-    if (!p) return;
     if (isPlayingRef.current) {
-      p.pause();
+      playerRef.current?.pause();
       setIsPlaying(false);
-    } else {
-      await p.play();
-      setIsPlaying(true);
+      return;
     }
+    // A player is reused only for the clip it was built for, and play() runs
+    // before any await, so a click never lands on a torn-down player and the
+    // browser's play() call still carries the click's activation.
+    const started = await startPlayback({
+      clip: () => clipRef.current,
+      loaded: () =>
+        playerRef.current && playerClipRef.current
+          ? { clip: playerClipRef.current, player: playerRef.current }
+          : null,
+      pending: () => playerLoadRef.current,
+      create: (clip) => playClip(clip.url, clip.startSeconds, clip.endSeconds),
+      onPlayer: ({ clip, player }) => {
+        player.element.addEventListener('ended', () => setIsPlaying(false));
+        playerRef.current = player;
+        playerClipRef.current = clip;
+      },
+      onError: (message, phase) => {
+        if (phase === 'load') setAudioLoadError(message);
+        setError(message);
+      },
+    });
+    if (started) setIsPlaying(true);
   }, []);
 
   const handleStop = useCallback(() => {
@@ -1106,6 +1130,9 @@ export default function App() {
       )
     : null;
   const rejectedNotice = rejectedAyahsNotice(timeline?.meta.rejectedAyahs);
+  // Surah-scoped: a proven absence for surah 36 must not claim this reciter
+  // has no word timing while another surah is on screen.
+  const noWordTimingMessage = noWordTimingNote(selectedReciter?.wordTiming, surah);
   const rejectedKeys = useMemo(
     () => new Set((timeline?.meta.rejectedAyahs ?? []).map((r) => r.verseKey)),
     [timeline],
@@ -1234,11 +1261,9 @@ export default function App() {
                 )}
               </p>
             )}
-            {selectedReciter?.wordTiming?.status === 'none' && (
+            {noWordTimingMessage && (
               <p className="rail__note" role="alert">
-                No word timing: this reciter has no word-level timing source (checked surah{' '}
-                {selectedReciter.wordTiming.surah} via {selectedReciter.wordTiming.source}). No
-                timing is estimated for it.
+                {noWordTimingMessage}
               </p>
             )}
             {rejectedNotice && (
