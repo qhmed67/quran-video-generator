@@ -81,14 +81,6 @@ export const PAGE_BOOT = async () => {
     import('/src/components/studioControls.tsx'),
     import('/src/data/types.ts'),
   ]);
-  // The renderer draws with the shipped Uthmani face and is told
-  // `uthmaniLoaded: true`. If that face is still decoding when a probe runs,
-  // the painted glyphs and the measured word boxes can come from different
-  // fonts, and a per-word brightness probe then reads every word as equally
-  // lit. Wait for the face here so every gate measures the same font state the
-  // studio measures.
-  await document.fonts.load("400 100px 'KFGQPC HAFS Uthmanic Script'");
-  await document.fonts.ready;
   globalThis.__gate = { resolver, builder, render, layout, controls, core };
 };
 
