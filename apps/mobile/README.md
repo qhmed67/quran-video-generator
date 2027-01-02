@@ -25,11 +25,15 @@ Generated and ignored, never committed: `android/app/src/main/assets/public/`
 ```
 npm run build:mobile     # the SPA with the native adapters -> dist-mobile/
 npm run mobile:sync      # build:mobile, then copy into the Android project
-npm run mobile:apk       # ./gradlew assembleDebug in apps/mobile/android
+npm run mobile:android   # ./gradlew assembleDebug in apps/mobile/android
+npm run mobile:apk       # the same command, the name the docs used first
 npm run mobile:open      # open the project in Android Studio
 ```
 
 Output: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+There is no `mobile:ios` script: iOS needs macOS and Xcode to generate and
+build, and the project does not exist yet.
 
 ## Requirements
 
