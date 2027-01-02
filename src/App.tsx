@@ -156,8 +156,8 @@ export default function App() {
   // while the switch was on, because some verses still carried words.
   const wordTimingAvailable = Boolean(
     timeline &&
-      timeline.meta.granularity === 'word' &&
-      timeline.verses.some((v) => Boolean(v.words && v.words.length)),
+    timeline.meta.granularity === 'word' &&
+    timeline.verses.some((v) => Boolean(v.words && v.words.length)),
   );
   useEffect(() => {
     // A different reciter or range is a different default: the switch follows
@@ -434,9 +434,7 @@ export default function App() {
     timeline && timeline.verses.length > 0
       ? timeline.verses[timeline.verses.length - 1].endSeconds
       : undefined;
-  clipRef.current = clipUrl
-    ? { url: clipUrl, startSeconds: clipStart, endSeconds: clipEnd }
-    : null;
+  clipRef.current = clipUrl ? { url: clipUrl, startSeconds: clipStart, endSeconds: clipEnd } : null;
 
   useEffect(() => {
     setAudioLoadError(null);
