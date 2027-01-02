@@ -1,0 +1,214 @@
+# ADR-004, UI primitives: Radix plus class-variance-authority, painted by the existing tokens
+
+- **Status:** Accepted for Phase B of the modern-look pass. This branch (Phase A) lands this record and the CSS split only; no dependency is added here.
+- **Date:** 2027-01-02
+- **Supersedes nothing.** Discharges the repo rule in `docs/plan-mobile.md:432`.
+- **Related:** `DESIGN.md` (status: final, the token source of truth), ADR-002 (platform-free core), ADR-003 (mobile shell).
+
+## Context
+
+### The rule this ADR answers
+
+`docs/plan-mobile.md:432` says: "Do not add a UI or state library unless the audit
+shows a real need; record it in an ADR first." This is that record, and it is
+written before the dependency lands, not after.
+
+### What the audit shows
+
+The studio's controls are hand-rolled in `src/styles/primitives.css` and
+`src/styles/studio.css` and rendered from `src/components/studioControls.tsx`,
+`src/components/CropModal.tsx` and `src/render/Inspector.tsx`. They carry the
+look; they do not carry the behaviour a keyboard or a screen reader needs. The
+gaps are specific and repeat across controls:
+
+| Control | What exists today | What is missing |
+| --- | --- | --- |
+| Segmented control (`.segmented`, `role="group"`) | `aria-pressed` on each button | One tab stop for the group and arrow-key movement between options. Every option is in the tab order, so a two-to-four option control costs four tab stops. |
+| Inspector group tabs (`role="tablist"`, `role="tab"`, `aria-selected`) | Roles and `aria-selected` | Roving `tabindex`, `aria-controls`, arrow/Home/End handling, and a `role="tabpanel"` target. A `tablist` without those is announced as tabs but does not behave like them. |
+| Crop modal (`role="dialog"`, `aria-modal="true"`, Escape) | Escape closes it | Focus is not moved into the dialog on open and not restored on close, and Tab can leave the dialog for the page behind it. |
+| Select | Native `<select>` inside `.select-wrap` | Nothing: this one is correct, and the pass must keep it correct rather than replace it for looks. |
+| Switch, range, colour wheel | Real inputs and a custom HSV wheel with its own key handling | The wheel's pattern is good and is the model for the rest; the switch and range still depend on each call site wiring labels and descriptions. |
+
+That is the need: **accessibility and keyboard semantics, not appearance.** The
+visual language is not the problem and is not what this decision changes.
+
+### Why a library rather than fixing each control in place
+
+The gaps are structural rather than per-control: focus trapping and restoration,
+roving focus, typeahead, portal and layering, `aria-activedescendant`, collision
+handling. Each one is a small amount of behaviour with a large amount of
+edge-case surface, and hand-rolling them per control is how the current gaps
+appeared. Radix ships those behaviours as unstyled primitives with the ARIA
+wiring already tested; class-variance-authority composes variant class names
+without shipping any CSS.
+
+## Decision
+
+### 1. Add Radix primitives and class-variance-authority
+
+- `@radix-ui/react-*` primitives for the controls that have behaviour to own:
+  `Switch`, `Select` (only if the native select is replaced at all, see below),
+  `ToggleGroup` (segmented), `Slider` (range), `Tabs` (inspector groups),
+  `Dialog` (crop modal).
+- `class-variance-authority` for variant composition on the controls that keep
+  custom markup (`Button`, `Badge`, `Notice`).
+- Radix is unstyled. It brings behaviour and ARIA, not a look. Every pixel still
+  comes from the sheet and from `DESIGN.md`.
+
+### 2. `DESIGN.md` stays the token source of truth
+
+`DESIGN.md` is final. This decision does not touch it and does not add a palette.
+
+The shadcn-style variable names that Radix/cva-based components conventionally
+read are added as **aliases derived from the existing tokens**, in the same
+`src/styles/tokens.css` block as the tokens themselves:
+
+```css
+--background: var(--paper);
+--foreground: var(--ink);
+--border: var(--rule);
+--ring: var(--accent);
+--radius: var(--r-md);
+```
+
+Rules that hold after the aliases land:
+
+- No new palette value enters the repo. An alias is a second name for a token
+  that already exists and is already contrast-checked in `DESIGN.md`.
+- `DESIGN.md:118` still holds: exactly one accent, green; gold survives only as
+  the default caption glow inside the exported video, which is a style control,
+  not chrome. `--ring` aliases that one accent; it does not introduce a second.
+- `DESIGN.md:158` still holds: no glassmorphism, no gradient chrome. Radix brings
+  no styles, so there is nothing to inherit.
+- `DESIGN.md:162` still holds: no noise overlays, no animated grain, no
+  decorative orbs or blobs.
+- A component reads `var(--…)`; it never hardcodes a palette value. That rule is
+  unchanged, and the aliases are themselves `var()` references.
+
+### 3. The canvas is out of scope, and the motifs stay
+
+The preview canvas, `renderFrame`, the exported video and everything drawn into
+it are **not** part of this pass. It is a chrome pass.
+
+The three motifs in `DESIGN.md:89-110` stay:
+
+1. the ayah rosette,
+2. the ruled frame,
+3. the recitation ribbon.
+
+A "modern" pass that drops them is not a modernisation of this product; it is a
+generic three-panel editor with the product's marks sanded off. The motifs are
+the swap test (`DESIGN.md`, Overview): remove the rosette, the mushaf face and
+the ribbon and there is nothing left that says this is a Qur'an video tool. So
+the pass may restyle the chrome around them, and may not remove them, hide them
+below their stated sizes, or replace them with generic icons.
+
+### 4. Migration order, and the guard that makes it safe
+
+Each step lands on its own commit, and each step ends with the same guard.
+
+**Step 0 (Phase A, this branch).** `src/index.css` split into modules with no
+visual or behavioural change. Prerequisite, not part of the pass: a 2,674-line
+sheet cannot be restyled in steps you can review. Evidence in "Phase A record"
+below.
+
+**Step 1.** Add the alias tokens and the dependency. Nothing consumes them yet.
+
+**Step 2.** Swap leaf controls, one per commit, in this order: Button → Field and
+Input → Switch → Segmented → Range → Dialog (crop modal) → Inspector tabs →
+Select last, because the native select is the one control that is already
+correct. A swap keeps the existing class names where the sheet can still paint
+the primitive, and moves paint into a primitive-owned class where the DOM
+changes.
+
+**Step 3.** The keyboard and focus pass: focus trap and restoration on the crop
+modal, roving focus and arrow keys in the segmented control and the inspector
+tabs, and a browser test that walks those paths with the keyboard.
+
+**Step 4.** Delete the hand-rolled control CSS that no longer has a consumer.
+
+**The guard.** The 7 golden shots (`npm run test:browser`) must read
+`changed=0 (0.000%), maxDiff=0` after **every** step. Those shots render through
+`renderFrame` into the canvas: they are the video. If a step moves them, it
+changed the video rather than the chrome around it, and the step is wrong.
+Steps 2-4 additionally compare computed styles of the swapped controls against
+the pre-swap build, so a control that renders identically in the golden shots
+but loses a focus ring is still caught.
+
+### 5. What this pass will not do
+
+- No new accent, no second accent, no gold in the UI.
+- No animation on Qur'anic text. `DESIGN.md:222` holds; the landing's verse-shine
+  sweep stays deleted.
+- No spinner where a product-shaped skeleton belongs (`DESIGN.md:223`). Loading
+  states keep the caption-shaped skeleton.
+- No change to `renderFrame`, to the exported video, or to any design token
+  value. A token may gain an alias; it may not change its value.
+- No Tailwind and no utility framework. cva composes class names; it does not
+  replace the sheet, and the sheet stays the thing that paints the UI.
+
+## Consequences
+
+- New dependencies: the Radix packages that are actually used (tree-shaken to
+  the primitives imported) plus `class-variance-authority` (about 1 KB). Step 1
+  records the measured bundle delta in this ADR.
+- The split of responsibility is: primitives own behaviour and ARIA, the sheet
+  owns the look, `DESIGN.md` owns the values. Two files to look at for one
+  control instead of one, in exchange for a smaller sheet and behaviour that is
+  tested upstream.
+- Radix renders portals for `Dialog` and `Select`. The sheet must target that
+  DOM, and the golden shots do not cover a portal, so Step 2 adds a computed-style
+  check for the modal and the select popup.
+- Risk: a swap can change the DOM enough to lose a style the sheet applied by
+  position rather than by class. That is what the per-step guard and the
+  computed-style comparison exist for.
+
+## Alternatives considered
+
+- **Keep hand-rolling and fix accessibility in place.** Rejected: the gaps are
+  the same five behaviours in every control, and fixing them per control is what
+  produced the current state.
+- **Headless UI.** Rejected: no slider or select of comparable completeness, and
+  it would still leave the focus-management work to write.
+- **Tailwind plus shadcn components copied in.** Rejected: it forks the palette
+  into utility classes and makes `DESIGN.md` a document about a stylesheet that
+  no longer exists. The token source of truth is the point.
+- **MUI, Chakra or Ant.** Rejected: they bring their own look and their own
+  palette, which is a second design system in the repo.
+
+## Phase A record (this branch)
+
+`src/index.css` is now five modules imported in one entry:
+
+| File | Lines | Contents |
+| --- | --- | --- |
+| `src/styles/tokens.css` | 133 | font faces, `:root` tokens, dark theme |
+| `src/styles/base.css` | 88 | reset and element defaults |
+| `src/styles/primitives.css` | 611 | motifs, badge, button, field, switch, segmented, notice |
+| `src/styles/landing.css` | 317 | landing page |
+| `src/styles/studio.css` | 1549 | app shell, layout, stage, transport, modal, route, error boundary, responsive and reduced-motion blocks, inspector, annotation editor |
+
+The entry imports `tokens`, `base`, `primitives`, `landing`, `studio` in that
+order. It is not alphabetical on purpose: the single sheet had the landing block
+before the responsive block, the inspector and the annotation editor, and the
+landing rules must stay ahead of those media queries.
+
+Evidence that the split changed nothing:
+
+- The 7 golden shots: `changed=0 (0.000%)`, `maxDiff=0`, `meanDiff=0.0000` on
+  all seven.
+- Computed styles: a fixture built from the real studio and landing DOM (444
+  elements) read in Chromium at 8 viewports × 2 themes = 16 renders, every
+  longhand property on every element, hashed per element. The digest before the
+  split and after it are the same (`1255064a8fe3c55b`).
+- Cascade order: both sheets parse to 358 rules with an identical multiset.
+  Exactly one contiguous block of 37 rules (the landing block) changed position,
+  and the only three selectors it jumped over that share both a class token and
+  a property are `.eyebrow .rosette`, `.fact .rosette` and
+  `.reel__ribbon span.is-active` against `.stage-foot .rosette` and
+  `.ribbon__seg.is-active`: different ancestor scopes, so no element can match
+  both.
+
+`studio.css` is still over the ~300-line guideline in `docs/plan-mobile.md:325`;
+splitting it further is a follow-up with the same evidence, not a silent change
+in this one.
