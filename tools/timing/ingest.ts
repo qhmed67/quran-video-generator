@@ -270,7 +270,9 @@ async function main(): Promise<void> {
   const preserved: ReciterIndex['reciters'] = [];
   if (existsSync(join(outRoot, 'index.json'))) {
     try {
-      const existing = JSON.parse(readFileSync(join(outRoot, 'index.json'), 'utf8')) as ReciterIndex;
+      const existing = JSON.parse(
+        readFileSync(join(outRoot, 'index.json'), 'utf8'),
+      ) as ReciterIndex;
       if (Array.isArray(existing.reciters)) {
         for (const r of existing.reciters) if (r.slug !== slug) preserved.push(r);
       }

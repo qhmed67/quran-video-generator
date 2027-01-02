@@ -92,7 +92,9 @@ describe('resolveMoshafServer (by moshaf_id, never by name)', () => {
     for (const r of index.reciters) {
       const moshafId = MOSHAF_ID_BY_SLUG[r.slug];
       const expected = resolveMoshafServer(FIXTURE.reciters, moshafId);
-      const manifest = JSON.parse(readFileSync(join(outRoot, r.manifest), 'utf8')) as ReciterManifest;
+      const manifest = JSON.parse(
+        readFileSync(join(outRoot, r.manifest), 'utf8'),
+      ) as ReciterManifest;
       expect(manifest.mp3quranMoshafId, r.slug).toBe(moshafId);
       expect(manifest.mp3quranId, r.slug).toBe(expected.reciterId);
       expect(manifest.audio?.verifiedStatus, r.slug).toBe(200);
@@ -147,14 +149,16 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
   it('subtracts measured trailing silence before judging the ±1.0 s gate', () => {
     // Luhaidan surah 36 (MEASURED): timing 857.74s, audio 861.60s,
     // terminal silence 2.91499s -> effective delta +0.94s -> within 1.0s.
-    const luhaidan = checkDurationMatch(857.74, 861.60, 1.0, { trailingSilenceSeconds: 2.91499 });
+    const luhaidan = checkDurationMatch(857.74, 861.6, 1.0, { trailingSilenceSeconds: 2.91499 });
     expect(luhaidan.ok).toBe(true);
     expect(luhaidan.deltaSeconds).toBeCloseTo(3.86, 2);
     expect(luhaidan.effectiveDeltaSeconds).toBeCloseTo(0.945, 3);
     expect(luhaidan.trailingSilenceSeconds).toBeCloseTo(2.91499, 4);
     // Alafasy surah 36 (MEASURED): timing 1058.262s, audio 1059.813878s,
     // terminal silence 0.89966s -> effective delta +0.65s -> within 1.0s.
-    const alafasy = checkDurationMatch(1058.262, 1059.813878, 1.0, { trailingSilenceSeconds: 0.89966 });
+    const alafasy = checkDurationMatch(1058.262, 1059.813878, 1.0, {
+      trailingSilenceSeconds: 0.89966,
+    });
     expect(alafasy.ok).toBe(true);
     expect(alafasy.effectiveDeltaSeconds).toBeCloseTo(0.65, 2);
   });
@@ -197,7 +201,13 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
         slug: 'fixture-reciter',
         mp3quranMoshafId: 999,
         granularity: 'word',
-        wordTiming: { status: 'word', kind: 'measured', method: 'fixture', reference: null, reason: null },
+        wordTiming: {
+          status: 'word',
+          kind: 'measured',
+          method: 'fixture',
+          reference: null,
+          reason: null,
+        },
       }),
     );
     const chapter = {
@@ -205,7 +215,9 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
       surah: 1,
       audio_url: 'https://example.test/fixture-reciter/001.mp3',
       granularity: 'word',
-      timestamps: [{ verse_key: '1:1', timestamp_from: 0, timestamp_to: 1000000, segments: [[1, 0, 1000000]] }],
+      timestamps: [
+        { verse_key: '1:1', timestamp_from: 0, timestamp_to: 1000000, segments: [[1, 0, 1000000]] },
+      ],
     };
     writeFileSync(join(chapterDir, '001.json'), JSON.stringify(chapter));
     const stubFetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
@@ -251,7 +263,13 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
         slug: 'fixture-reciter',
         mp3quranMoshafId: 999,
         granularity: 'word',
-        wordTiming: { status: 'word', kind: 'derived', method: 'fixture', reference: null, reason: null },
+        wordTiming: {
+          status: 'word',
+          kind: 'derived',
+          method: 'fixture',
+          reference: null,
+          reason: null,
+        },
       }),
     );
     writeFileSync(
@@ -261,7 +279,9 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
         surah: 1,
         audio_url: 'https://example.test/fixture-reciter/001.mp3',
         granularity: 'word',
-        timestamps: [{ verse_key: '1:1', timestamp_from: 0, timestamp_to: 857740, segments: [[1, 0, 857740]] }],
+        timestamps: [
+          { verse_key: '1:1', timestamp_from: 0, timestamp_to: 857740, segments: [[1, 0, 857740]] },
+        ],
       }),
     );
     const stubFetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
@@ -299,7 +319,13 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
         slug: 'fixture-reciter',
         mp3quranMoshafId: 999,
         granularity: 'word',
-        wordTiming: { status: 'word', kind: 'derived', method: 'fixture', reference: null, reason: null },
+        wordTiming: {
+          status: 'word',
+          kind: 'derived',
+          method: 'fixture',
+          reference: null,
+          reason: null,
+        },
       }),
     );
     writeFileSync(
@@ -309,7 +335,9 @@ describe('verifyAudioUrl / verifyBundledReciters', () => {
         surah: 1,
         audio_url: 'https://example.test/fixture-reciter/001.mp3',
         granularity: 'word',
-        timestamps: [{ verse_key: '1:1', timestamp_from: 0, timestamp_to: 856950, segments: [[1, 0, 856950]] }],
+        timestamps: [
+          { verse_key: '1:1', timestamp_from: 0, timestamp_to: 856950, segments: [[1, 0, 856950]] },
+        ],
       }),
     );
     const stubFetch = (async () => new Response(null, { status: 200 })) as typeof fetch;

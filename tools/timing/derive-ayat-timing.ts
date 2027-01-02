@@ -222,7 +222,9 @@ async function main(): Promise<void> {
     writeFileSync(chPath, JSON.stringify(ch));
     derivedSurahs += 1;
     if (s.surah % 20 === 0 || s.surah === 1 || s.surah === 36 || s.surah === 114) {
-      console.log(`derived ${slug} surah ${String(s.surah).padStart(3, '0')} (${ayat.length} ayat_timing rows)`);
+      console.log(
+        `derived ${slug} surah ${String(s.surah).padStart(3, '0')} (${ayat.length} ayat_timing rows)`,
+      );
     }
   }
 

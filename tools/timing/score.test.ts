@@ -195,10 +195,13 @@ describe('scoreChapter', () => {
     const shifted = clean.verse_timings.map((t) => ({
       ...t,
       segments:
-        t.segments?.map(([wi, a, b]) => [wi, a + 500, b + 500] as [number, number, number]) ??
-        null,
+        t.segments?.map(([wi, a, b]) => [wi, a + 500, b + 500] as [number, number, number]) ?? null,
     }));
-    const bad: ExternalChapterFile = { surah: 1, audio_url: META.audio.url, verse_timings: shifted };
+    const bad: ExternalChapterFile = {
+      surah: 1,
+      audio_url: META.audio.url,
+      verse_timings: shifted,
+    };
     const s = scoreChapter(bad, {
       expectedWordCounts: { '1:1': 2, '1:2': 2 },
       reference: clean,

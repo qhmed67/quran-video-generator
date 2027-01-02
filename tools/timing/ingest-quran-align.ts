@@ -58,8 +58,7 @@ import type {
 export const QURAN_ALIGN_RELEASE_URL =
   'https://github.com/cpfair/quran-align/releases/download/release-2016-11-24/quran-align-data-2016-11-24.zip';
 
-export const QURAN_ALIGN_ATTRIBUTION =
-  'Word timings by Collin Fair (quran-align), CC-BY-4.0';
+export const QURAN_ALIGN_ATTRIBUTION = 'Word timings by Collin Fair (quran-align), CC-BY-4.0';
 
 export interface QuranAlignEntry {
   surah: number;
@@ -208,9 +207,7 @@ export function entriesToChapter(
 ): ExternalChapterFile {
   const timestamps: ChapterTimestamp[] = [];
   let prevTo = 0;
-  for (const e of entries
-    .filter((x) => x.surah === surah)
-    .sort((a, b) => a.ayah - b.ayah)) {
+  for (const e of entries.filter((x) => x.surah === surah).sort((a, b) => a.ayah - b.ayah)) {
     const spans = e.segments ?? [];
     if (spans.length === 0) {
       timestamps.push({
@@ -415,7 +412,8 @@ async function main(): Promise<void> {
       continue;
     }
     const minScore = files.reduce<number | null>(
-      (min, f) => (f.qc.score === null ? min : min === null ? f.qc.score : Math.min(min, f.qc.score)),
+      (min, f) =>
+        f.qc.score === null ? min : min === null ? f.qc.score : Math.min(min, f.qc.score),
       null,
     );
     const manifest: ReciterManifest = {
@@ -471,7 +469,9 @@ async function main(): Promise<void> {
   if (skipped.length > 0) {
     noteLines.push('Not shipped:', ...skipped.map((s) => `- ${s}`), '');
   }
-  const index: ReciterIndex = { reciters: keptReciters.sort((a, b) => a.name.localeCompare(b.name)) };
+  const index: ReciterIndex = {
+    reciters: keptReciters.sort((a, b) => a.name.localeCompare(b.name)),
+  };
   writeFileSync(join(outRoot, 'index.json'), JSON.stringify(index, null, 2) + '\n');
   writeFileSync(join(outRoot, 'RECITERS.md'), noteLines.join('\n') + '\n');
   console.log(`index: ${index.reciters.length} reciters, ${skipped.length} skipped`);

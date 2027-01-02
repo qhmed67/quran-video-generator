@@ -93,7 +93,12 @@ export interface CanonicalChapterFile {
    * before this file was written. Named, never repaired. Absent for
    * sources whose ingest did not run the guard (e.g. the CC0 ingest).
    */
-  rejectedAyahs?: { verseKey: string; kind: string; segmentCount?: number; expectedCount?: number }[];
+  rejectedAyahs?: {
+    verseKey: string;
+    kind: string;
+    segmentCount?: number;
+    expectedCount?: number;
+  }[];
 }
 
 /** Shape of third-party "quran-com / QUL format" chapter files. */

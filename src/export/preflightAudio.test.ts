@@ -32,7 +32,11 @@ describe('preflightAudio refuses over-heavy ranges before rendering', () => {
 
   it('allows a whole-file decode when the file is small enough', async () => {
     stubFetch(
-      () => new Response(bytes(2048) as unknown as BodyInit, { status: 200, headers: { 'content-length': String(5_000_000) } }),
+      () =>
+        new Response(bytes(2048) as unknown as BodyInit, {
+          status: 200,
+          headers: { 'content-length': String(5_000_000) },
+        }),
     );
     const out = await preflightAudio('https://cdn.example/112.mp3', 3.92, 10.6);
     expect(out.rangeSupported).toBe(false);

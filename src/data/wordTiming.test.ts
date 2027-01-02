@@ -873,16 +873,48 @@ describe('a bad word in one ayah does not change the reciter’s granularity', (
     granularity: 'word',
     wordTiming: { status: 'word', kind: 'measured', method: 'test', reference: null, reason: null },
     timestamps: [
-      { verse_key: '36:1', timestamp_from: 1000, timestamp_to: 3000, segments: [[1, 1000, 2000], [2, 2000, 3000]] },
-      { verse_key: '36:2', timestamp_from: 4000, timestamp_to: 6000, segments: [[1, 4000, 5000], [2, 5000, 6000]] },
+      {
+        verse_key: '36:1',
+        timestamp_from: 1000,
+        timestamp_to: 3000,
+        segments: [
+          [1, 1000, 2000],
+          [2, 2000, 3000],
+        ],
+      },
+      {
+        verse_key: '36:2',
+        timestamp_from: 4000,
+        timestamp_to: 6000,
+        segments: [
+          [1, 4000, 5000],
+          [2, 5000, 6000],
+        ],
+      },
       // word 2 runs 1191 ms past the verse end, beyond the tail tolerance
-      { verse_key: '36:3', timestamp_from: 7000, timestamp_to: 9000, segments: [[1, 7000, 8000], [2, 8000, 10191]] },
+      {
+        verse_key: '36:3',
+        timestamp_from: 7000,
+        timestamp_to: 9000,
+        segments: [
+          [1, 7000, 8000],
+          [2, 8000, 10191],
+        ],
+      },
     ],
   });
   const stubBad = () =>
     stubFetch({
       '/data/reciters/index.json': () =>
-        json({ reciters: [{ slug: 'hani-ar-rifai', name: 'Hani ar-Rifai', license: { id: 'CC-BY-4.0', attribution: null } }] }),
+        json({
+          reciters: [
+            {
+              slug: 'hani-ar-rifai',
+              name: 'Hani ar-Rifai',
+              license: { id: 'CC-BY-4.0', attribution: null },
+            },
+          ],
+        }),
       '/data/reciters/hani-ar-rifai/chapter/036.json': () => json(chapterWithBadAyah()),
       '/resources/chapter_reciters': () => json({ reciters: [] }),
       '/quran/verses/uthmani': () =>
@@ -901,7 +933,10 @@ describe('a bad word in one ayah does not change the reciter’s granularity', (
       {
         range: { surah: 36, from: range[0], to: range[1] },
         reciterId,
-        captions: { uthmani: true, translation: { enabled: false, translationId: 85, language: 'en' } },
+        captions: {
+          uthmani: true,
+          translation: { enabled: false, translationId: 85, language: 'en' },
+        },
       },
       timing,
     );
@@ -910,7 +945,10 @@ describe('a bad word in one ayah does not change the reciter’s granularity', (
 
   it('keeps word granularity and counts the ayah, for a short range and a long one', async () => {
     stubBad();
-    for (const range of [[1, 2], [1, 3]] as const) {
+    for (const range of [
+      [1, 2],
+      [1, 3],
+    ] as const) {
       const built = await buildFor('hani-ar-rifai', [range[0], range[1]]);
       expect(built.timeline.meta.granularity).toBe('word');
       const badge = timingBadgeLabel(
@@ -1083,17 +1121,17 @@ describe('word highlight default and export statement', () => {
 
 describe('export file name states the mode', () => {
   it('marks a word-highlighted export', () => {
-    expect(exportFileName({ surah: 36, from: 1, to: 5, container: 'webm', wordHighlighted: true })).toBe(
-      'quran-36-1-5-word.webm',
-    );
+    expect(
+      exportFileName({ surah: 36, from: 1, to: 5, container: 'webm', wordHighlighted: true }),
+    ).toBe('quran-36-1-5-word.webm');
   });
 
   it('marks an ayah-level export, including when the switch was on but the data had no words', () => {
     expect(
       exportFileName({ surah: 112, from: 1, to: 4, container: 'webm', wordHighlighted: false }),
     ).toBe('quran-112-1-4-ayah.webm');
-    expect(exportFileName({ surah: 1, from: 1, to: 7, container: 'mp4', wordHighlighted: false })).toBe(
-      'quran-1-1-7-ayah.mp4',
-    );
+    expect(
+      exportFileName({ surah: 1, from: 1, to: 7, container: 'mp4', wordHighlighted: false }),
+    ).toBe('quran-1-1-7-ayah.mp4');
   });
 });

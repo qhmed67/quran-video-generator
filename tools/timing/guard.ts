@@ -34,9 +34,7 @@ export interface GuardViolation {
   problems?: string[];
 }
 
-export type GuardInput =
-  | { timestamps: ChapterTimestamp[] }
-  | { verse_timings: ChapterTimestamp[] };
+export type GuardInput = { timestamps: ChapterTimestamp[] } | { verse_timings: ChapterTimestamp[] };
 
 function timestampsOf(file: GuardInput): ChapterTimestamp[] {
   return 'timestamps' in file ? file.timestamps : file.verse_timings;
@@ -62,11 +60,10 @@ export function findGuardViolations(
   expectedWordCounts: ReadonlyMap<string, number> | Record<string, number>,
 ): GuardViolation[] {
   const violations: GuardViolation[] = [];
-  const ts = [...timestampsOf(file)].sort((a, b) => ayahNumberOf(a.verse_key) - ayahNumberOf(b.verse_key));
-  const score = scoreChapter(
-    { timestamps: ts },
-    { expectedWordCounts },
+  const ts = [...timestampsOf(file)].sort(
+    (a, b) => ayahNumberOf(a.verse_key) - ayahNumberOf(b.verse_key),
   );
+  const score = scoreChapter({ timestamps: ts }, { expectedWordCounts });
   const structuralByKey = new Map(score.perAyah.map((a) => [a.verseKey, a]));
 
   for (const t of ts) {
@@ -75,7 +72,8 @@ export function findGuardViolations(
       violations.push({ verseKey: t.verse_key, kind: 'no-expectation' });
       continue;
     }
-    const segmentCount = t.segments && t.segments.length > 0 ? dedupeSegments(t.segments).length : 0;
+    const segmentCount =
+      t.segments && t.segments.length > 0 ? dedupeSegments(t.segments).length : 0;
     if (segmentCount !== expected) {
       violations.push({
         verseKey: t.verse_key,

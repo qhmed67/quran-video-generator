@@ -25,7 +25,13 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="fatal" role="alert">
           <div className="fatal__body">
-            <img className="brand__mark" src={`${import.meta.env.BASE_URL}download.png`} alt="" width={36} height={36} />
+            <img
+              className="brand__mark"
+              src={`${import.meta.env.BASE_URL}download.png`}
+              alt=""
+              width={36}
+              height={36}
+            />
             <h2 className="fatal__title">The studio stopped unexpectedly</h2>
             <p className="fatal__message">{this.state.error.message}</p>
             <button

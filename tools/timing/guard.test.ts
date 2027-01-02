@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyGuard,
-  assertShipable,
-  findGuardViolations,
-  guardViolations,
-} from './guard.ts';
+import { applyGuard, assertShipable, findGuardViolations, guardViolations } from './guard.ts';
 import type { ChapterTimestamp } from './schema.ts';
 
 const expected = new Map([
@@ -64,7 +59,9 @@ describe('ship guard: exact canonical token count + M2 = 1.0', () => {
   });
 
   it('rejects an ayah whose segment count is one short of the canonical count', () => {
-    const short = good.map((t) => (t.verse_key === '1:2' ? { ...t, segments: t.segments!.slice(0, 6) } : t));
+    const short = good.map((t) =>
+      t.verse_key === '1:2' ? { ...t, segments: t.segments!.slice(0, 6) } : t,
+    );
     const v = findGuardViolations(chapter(short), expected);
     expect(v.some((x) => x.verseKey === '1:2' && x.kind === 'token-count')).toBe(true);
   });
