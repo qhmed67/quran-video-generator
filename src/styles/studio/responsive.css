@@ -307,14 +307,24 @@
   }
 }
 
-/* Phone: the transport is one compact, even row. Stop becomes an icon button
-   the size of play, so play, stop and the undo pair read as one control
-   group; the label stays for screen readers through aria-label. Desktop keeps
-   the labelled Stop. */
-@media (max-width: 640px) {
-  .transport__stop {
-    width: 40px;
-    min-width: 40px;
+/* Phone transport: play, stop, undo and redo are one group of four equal
+   controls - same size, same shape - with the ribbon and the time below them.
+   The Stop label moves to aria-label; desktop keeps the labelled Stop. */
+@media (max-width: 720px) {
+  .transport__buttons {
+    flex: 0 0 auto;
+    gap: var(--s-2);
+  }
+
+  .transport__buttons .transport__play,
+  .transport__buttons .transport__stop,
+  .transport__buttons .transport__undo,
+  .transport__buttons .transport__redo {
+    flex: 0 0 auto;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
     padding: 0;
     border-radius: var(--r-pill);
   }

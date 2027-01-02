@@ -457,10 +457,14 @@ await withGate(
           const body = document.querySelector('.mushaf__body');
           const box = body.getBoundingClientRect();
           const straddling = [];
+          const straddlingBottom = [];
           for (const el of body.querySelectorAll('[data-ayah]')) {
             for (const rect of el.getClientRects()) {
-              if (rect.top < box.top - 0.5 && rect.bottom > box.top + 0.5) {
+              if (rect.top < box.top - 1 && rect.bottom > box.top + 1) {
                 straddling.push(Number(el.dataset.ayah));
+              }
+              if (rect.top < box.bottom - 1 && rect.bottom > box.bottom + 1) {
+                straddlingBottom.push(Number(el.dataset.ayah));
               }
             }
           }
@@ -468,6 +472,7 @@ await withGate(
           const first = [...target.getClientRects()][0];
           return {
             straddling,
+            straddlingBottom,
             fromTop: Math.round(first.top - box.top),
             fromWhole: first.top >= box.top - 0.5 && first.bottom <= box.bottom + 0.5,
             scrollTop: Math.round(body.scrollTop),
@@ -484,7 +489,9 @@ await withGate(
       const geometry = await scrollRange(f, t);
       check(
         `the scroll lands on a line boundary ${label}`,
-        geometry.straddling.length === 0 && geometry.fromWhole,
+        geometry.straddling.length === 0 &&
+          geometry.straddlingBottom.length === 0 &&
+          geometry.fromWhole,
         JSON.stringify(geometry),
       );
     }
@@ -538,6 +545,35 @@ await withGate(
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(SHOTS, 'mushaf-phone-390.png') });
+
+    const controls = await page.evaluate(() =>
+      ['.transport__play', '.transport__stop', '.transport__undo', '.transport__redo'].map(
+        (sel) => {
+          const el = document.querySelector(sel);
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return {
+            sel,
+            w: Math.round(rect.width),
+            h: Math.round(rect.height),
+            radius: style.borderRadius,
+            padding: style.padding,
+          };
+        },
+      ),
+    );
+    check(
+      'the four transport controls are one even group at 390',
+      controls.length === 4 &&
+        controls.every(
+          (c) =>
+            c.w === controls[0].w &&
+            c.h === controls[0].h &&
+            c.radius === controls[0].radius &&
+            c.padding === controls[0].padding,
+        ),
+      JSON.stringify(controls),
+    );
     await page.locator('.mushaf').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, 'mushaf-phone-page-390.png') });

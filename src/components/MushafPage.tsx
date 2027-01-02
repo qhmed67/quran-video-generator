@@ -103,6 +103,34 @@ export function MushafPage({
     body.scrollTop = Math.max(0, Math.round(desired / line) * line);
   }, [from, surah, count]);
 
+  /**
+   * Keep the scroll box an exact number of lines tall, so the bottom edge also
+   * falls between two lines. A half-line of Qur'anic text at the bottom reads
+   * as a mistake even though the page continues.
+   */
+  const syncBodyHeight = useCallback(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const style = getComputedStyle(body);
+    const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 2.15;
+    body.style.maxHeight = '';
+    body.style.paddingBottom = '0px';
+    const available = body.clientHeight;
+    if (available <= 0 || line <= 0) return;
+    const lines = Math.max(1, Math.floor(available / line));
+    body.style.maxHeight = `${Math.round(lines * line)}px`;
+    // The content itself also has to end on a line boundary, or the last
+    // screen (scrolled to the end) shows a half line at the bottom.
+    const remainder = body.scrollHeight % line;
+    if (remainder > 0.5) body.style.paddingBottom = `${Math.round(line - remainder)}px`;
+  }, []);
+
+  useEffect(() => {
+    syncBodyHeight();
+    window.addEventListener('resize', syncBodyHeight);
+    return () => window.removeEventListener('resize', syncBodyHeight);
+  }, [syncBodyHeight, count]);
+
   const focusAyah = useCallback((n: number) => {
     requestAnimationFrame(() => {
       bodyRef.current?.querySelector<HTMLElement>(`[data-ayah="${n}"]`)?.focus();
@@ -128,7 +156,7 @@ export function MushafPage({
     // Walk backwards: a later verse paints on top of an earlier one, so where
     // two padded line boxes overlap (the selection band adds padding), the
     // verse the reader is looking at is the later one.
-    for (const el of [...body.querySelectorAll<HTMLElement>('[data-ayah]')].reverse()) {
+    for (const el of Array.from(body.querySelectorAll<HTMLElement>('[data-ayah]')).reverse()) {
       const ayah = Number(el.dataset.ayah);
       if (!Number.isFinite(ayah)) continue;
       for (const rect of el.getClientRects()) {
