@@ -255,7 +255,7 @@ $ npm run check
 | Prettier | ^3.10.1 | Formatting |
 | Vitest | ^5.1.1 | Unit tests (Node, no DOM) |
 | Playwright | ^1.62.1 | Golden-image tests (Chromium) |
-| Vite | ^8.2.1 | Build tool (COOP/COEP headers for ffmpeg.wasm) |
+| Vite | ^8.2.1 | Build tool; the dev server sets the same COOP/COEP headers `vercel.json` sets in production |
 
 **Configuration files:**
 - `.oxlintrc.json` (oxlint rules)
