@@ -184,9 +184,16 @@ but loses a focus ring is still caught.
 | --- | --- | --- |
 | `src/styles/tokens.css` | 133 | font faces, `:root` tokens, dark theme |
 | `src/styles/base.css` | 88 | reset and element defaults |
-| `src/styles/primitives.css` | 611 | motifs, badge, button, field, switch, segmented, notice |
+| `src/styles/primitives.css` | 15 | barrel; imports the nine primitive parts in order |
+| `src/styles/primitives/*.css` | 33-125 | motifs, utilities, badge, button, field, range, switch, segmented, notice |
 | `src/styles/landing.css` | 317 | landing page |
-| `src/styles/studio.css` | 1549 | app shell, layout, stage, transport, modal, route, error boundary, responsive and reduced-motion blocks, inspector, annotation editor |
+| `src/styles/studio.css` | 17 | barrel; imports the ten studio parts in order |
+| `src/styles/studio/*.css` | 32-295 | shell, layout, stage, transport, modal, chrome, responsive, motion, inspector, annotation |
+
+Every CSS file is now under the ~300-line guideline in `docs/plan-mobile.md:325`
+(the largest are `studio/responsive.css` at 295 and `studio/inspector.css` at
+294). The two barrels exist so the five modules named in the entry keep their
+identity while their parts stay reviewable.
 
 The entry imports `tokens`, `base`, `primitives`, `landing`, `studio` in that
 order. It is not alphabetical on purpose: the single sheet had the landing block
@@ -209,6 +216,14 @@ Evidence that the split changed nothing:
   `.ribbon__seg.is-active`: different ancestor scopes, so no element can match
   both.
 
-`studio.css` is still over the ~300-line guideline in `docs/plan-mobile.md:325`;
-splitting it further is a follow-up with the same evidence, not a silent change
-in this one.
+The computed-style comparison is committed as a gate:
+`npm run test:gate:css-parity` reads 444 elements at 8 viewports x 2 themes
+(7,104 element-style comparisons, every longhand property) against
+`tests/gate/css-parity-baseline.json`, runs in CI on the Playwright browser the
+golden job already installs, and needs an explicit `--update-reason` to rewrite
+its baseline. Proved able to go red by mutation: changing `--r-sm` from 6px to
+7px in `tokens.css` fails all 16 renders.
+
+Splitting `studio.css` and `primitives.css` into ordered parts moved nothing:
+both trees expand to the same 358 rules in the same order, and the built CSS
+bundle is byte-identical (`index-BxR7woy9.css`, 37,144 bytes).
