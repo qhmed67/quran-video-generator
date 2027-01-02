@@ -204,17 +204,35 @@ Evidence that the split changed nothing:
 
 - The 7 golden shots: `changed=0 (0.000%)`, `maxDiff=0`, `meanDiff=0.0000` on
   all seven.
-- Computed styles: a fixture built from the real studio and landing DOM (444
-  elements) read in Chromium at 8 viewports × 2 themes = 16 renders, every
-  longhand property on every element, hashed per element. The digest before the
-  split and after it are the same (`1255064a8fe3c55b`).
-- Cascade order: both sheets parse to 358 rules with an identical multiset.
-  Exactly one contiguous block of 37 rules (the landing block) changed position,
-  and the only three selectors it jumped over that share both a class token and
-  a property are `.eyebrow .rosette`, `.fact .rosette` and
-  `.reel__ribbon span.is-active` against `.stage-foot .rosette` and
-  `.ribbon__seg.is-active`: different ancestor scopes, so no element can match
-  both.
+- Computed styles, which is the load-bearing evidence. The parity baseline was
+  taken on this branch and then re-run against a clean worktree of `main`
+  (`d1044d9`): 16 renders (8 viewports × 2 themes), 444 elements each, every
+  longhand property, 7,104 element-style comparisons, 0 differing, digest
+  `a29805fa5e89c764` on both trees. A pre-split run of the same fixture in the
+  same session agreed (`1255064a8fe3c55b` before and after), which is the number
+  the first report quoted.
+- Source order: both trees parse to 358 rules with an identical multiset. The
+  37-rule landing block moved from position 184 to 96 (0-based, `@import` and
+  `@font-face` counted as rules), the one deliberate relocation described above.
+- Built bundle, stated precisely because an earlier version of this record
+  overstated it:
+  - **Phase A.1 against its parent is byte-identical, in both build modes**:
+    `dist/assets/index-BMqXphM8.css` (37,142 bytes) and
+    `dist-static/assets/index-BxR7woy9.css` (37,144 bytes). The static build is
+    2 bytes larger because the font URL is rewritten to `/fonts/…` instead of
+    `../fonts/…`.
+  - **This branch against `main` is not byte-identical.** `main` emits
+    `dist/assets/index-Ch7wX7q4.css`, the branch `dist/assets/index-BMqXphM8.css`;
+    both are 37,142 bytes in the default build, and the hashes differ. Parsed
+    into top-level blocks, both have 292 with an identical multiset, and the
+    first divergence is block 96, where `main` has `.app` and the branch has
+    `.landing`: the landing block moved ahead of the studio chrome. Of the 88
+    blocks it crossed, only three share both a class token and a property with
+    it, and all three are ancestor-disjoint (`.eyebrow .rosette` and
+    `.fact .rosette` against `.stage-foot .rosette`; `.reel__ribbon
+    span.is-active` against `.ribbon__seg.is-active`). The cascade is reordered
+    and non-colliding, and the computed-style comparison above is what proves
+    the result is identical.
 
 The computed-style comparison is committed as a gate:
 `npm run test:gate:css-parity` reads 444 elements at 8 viewports x 2 themes
@@ -225,5 +243,21 @@ its baseline. Proved able to go red by mutation: changing `--r-sm` from 6px to
 7px in `tokens.css` fails all 16 renders.
 
 Splitting `studio.css` and `primitives.css` into ordered parts moved nothing:
-both trees expand to the same 358 rules in the same order, and the built CSS
-bundle is byte-identical (`index-BxR7woy9.css`, 37,144 bytes).
+both trees expand to the same 358 rules in the same order, and the built bundle
+is byte-identical to the previous commit in both modes (`index-BMqXphM8.css`,
+37,142 bytes default; `index-BxR7woy9.css`, 37,144 bytes static).
+
+### What the parity gate cannot see
+
+- Interactive states. The fixture renders the default state only: an open crop
+  modal (the markup in the fixture is a static copy, not the dialog the app
+  mounts), open menus, hover, `:focus-visible`, `:active` and disabled states are
+  not exercised.
+- Pseudo-element content. Only computed styles are read, so `::before` and
+  `::after` boxes are never laid out or measured.
+- Print styles. No `@media print` pass.
+- Media queries outside the eight sampled viewports: other widths between the
+  breakpoints and other heights are not sampled, and `prefers-reduced-motion` is
+  not exercised because the runner turns animation and transition off outright.
+- Anything the app builds at runtime beyond the captured fixture, including the
+  canvas.
