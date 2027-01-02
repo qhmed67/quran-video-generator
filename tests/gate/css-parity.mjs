@@ -129,7 +129,11 @@ try {
         return els.map((el) => {
           const cs = getComputedStyle(el);
           const props = [];
-          for (let i = 0; i < cs.length; i++) props.push(cs[i]);
+          // Custom properties are inputs, not painted values: they are hashed
+          // out so that adding a token alias does not read as a style change.
+          // Anything a custom property actually paints shows up in the longhand
+          // that uses it.
+          for (let i = 0; i < cs.length; i++) if (!cs[i].startsWith('--')) props.push(cs[i]);
           props.sort();
           return {
             tag: el.tagName.toLowerCase(),
