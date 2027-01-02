@@ -400,6 +400,20 @@ audio sync on the benchmark devices; the spike numbers and the chosen defaults p
 export → save to gallery) on a real Android device. Same flow on an iOS simulator and,
 before release, a real iPhone.
 
+**Known gaps this phase has to answer** (recorded here rather than in a code comment):
+
+- **Undo and redo are keyboard-only.** They exist as `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z`
+  bound through `useUndoShortcuts` in `src/App.tsx`, and as nothing else: the unused
+  `UndoRedoBar` component that would have given them buttons was deleted in
+  `chore/dead-code-and-package-stubs`. A phone has no keyboard, so on the mobile shell
+  there is currently **no undo control at all**. The shell needs a visible control (or a
+  gesture) before it can be called done.
+- **The transport does not stick.** `DESIGN.md` describes the transport becoming a sticky
+  bottom bar below 720px; what ships is a transport that wraps to two rows and stays in
+  normal flow, so the studio above it scrolls and the last control stays reachable
+  (`src/styles/studio/responsive.css`). Either implement the sticky bar for the mobile
+  shell or change `DESIGN.md` to match; do not leave the comment claiming it sticks.
+
 ### Phase 7 — Release readiness
 
 1. Performance budgets (write them in `docs/performance.md`, enforce what can be enforced):
