@@ -112,8 +112,8 @@ and reported what it actually wrote.
 A caller that requests `.mp4` and gets a `.webm` has not succeeded, so the CLI
 exits on the requested container, not on the download:
 
-- success: `--out ok.mp4` → exit **0**, `ok.mp4` 1,428,570 B, and the
-  intermediate `ok.mp4.src.webm` is removed.
+- success: `--out ok.mp4` → exit **0**, `ok.mp4` written by the shipped encoder
+  (2,662,056 B, §6), and the intermediate `ok.mp4.src.webm` is removed.
 - failure: `QVG_FFMPEG=/nonexistent/ffmpeg --out bad2.mp4` → exit **1**,
   stderr carries `mux failed: spawnSync /nonexistent/ffmpeg ENOENT`, the
   stdout JSON has `"ok":false` and `mp4.ok:false`, and the webm is left at
