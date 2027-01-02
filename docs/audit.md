@@ -27,7 +27,9 @@ No functional changes. The audit adds only tooling, tests, and a safety net.
 
 ## Module Map
 
-Measured at `8668b07` (2027-01-02). Numbers are `wc -l`.
+Measured at `8668b07` (2027-01-02). Numbers are `wc -l`. The style files were
+re-measured on `refactor/ui-primitives` after the sheet was split; every other
+number is still from `8668b07`.
 
 ```
 src/                              the Vite SPA
@@ -36,7 +38,18 @@ src/                              the Vite SPA
   ErrorBoundary.tsx                 47
   main.tsx                          53
   projectStore.ts                  151   useProjectStore (over @qvg/platform)
-  index.css                       2674   hand-written CSS on design tokens, no framework
+  index.css                          5   entry: imports the five style modules, in cascade order
+  styles/                                hand-written CSS on design tokens, no framework
+    tokens.css                     133   tokens, font faces, dark theme
+    base.css                        88   reset and element defaults
+    primitives.css                  15   entry: imports the primitive parts in order
+    primitives/                          motifs, utilities, badge, button, field, range,
+                                         switch, segmented, notice (33-125 lines each)
+    landing.css                    317
+    studio.css                      17   entry: imports the studio parts in order
+    studio/                              shell, layout, stage, transport, modal, chrome,
+                                         responsive, motion, inspector, annotation
+                                         (32-295 lines each)
   data/
     resolver.ts                    397   bundled timings, then QF; word-timing probe
     sources.ts                     129   QF / mp3quran HTTP client
@@ -145,7 +158,8 @@ hold estimates is gone rather than left stale.
 
 | File | Lines | State |
 |------|-------|-------|
-| `src/index.css` | 2674 | tokens + component styles, hand-written (no Tailwind) |
+| `src/styles/studio/responsive.css` | 295 | largest style module; the sheet is split so no CSS file is over 300 lines |
+| `src/styles/studio/inspector.css` | 294 | |
 | `src/App.tsx` | 1779 | large, still the shell |
 | `src/render/renderFrame.ts` | 1166 | large; partially split (layoutFrame, renderCaches) |
 | `src/export/webcodecs.ts` | 790 | encoder, muxer, MP3 slicing |
