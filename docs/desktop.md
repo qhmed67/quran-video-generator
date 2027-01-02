@@ -146,8 +146,25 @@ mux step. What is **not** built yet, and the shape it should take:
   the native `aac` encoder is LGPL-clean and x264 can be swapped for
   `h264_videotoolbox`/`h264_nvenc`/OpenH264 (BSD) where present. A static build
   is roughly 70-80 MB per platform; that number was not measured here.
-- Deciding between "ship a bundled encoder" and "ship Windows/macOS where the
-  platform AAC encoder exists" is the user's call, not this document's.
+### Open decision: where the AAC encoder comes from (waiting on the user)
+
+This branch does not answer it, and nothing in it may proceed until he does.
+Both routes end in the same file; they cost different things.
+
+| | **A. Bundle an encoder with the app** | **B. Ship where the platform has one** |
+| --- | --- | --- |
+| What it is | Ship an ffmpeg binary and mux/encode in the main process (§6 above) | Rely on the OS media stack: MediaFoundation on Windows, AudioToolbox on macOS |
+| Works on his Linux Mint laptop | **Yes** | **No**: Linux has no platform AAC encoder (MEASURED, §2) |
+| Extra weight | ~70-80 MB per platform (not weighed here: UNKNOWN) | none |
+| Licence | GPL-2.0-or-later if built with `libx264`; LGPL-clean if the audio is the native `aac` encoder and the video encoder is OpenH264 (BSD) or a platform encoder | none added |
+| Work left | expose the renderer's encoded chunks, mux with `-c:v copy -c:a aac`, then package and sign the binary per platform | build, sign and support two more OS targets; AAC availability is per machine and UNMEASURED here |
+| Risk | a GPL binary in the product changes the project's licensing posture; a wrong build silently fails at runtime | the product's headline file depends on which OS the user runs |
+| Speed today | transcode path costs 25.9 s CPU per 22.7 s clip; the copy path would remove that | n/a |
+
+Recommendation on the evidence, not as a decision: **A with OpenH264 or the
+native `aac` encoder**, because B leaves his own machine unable to produce the
+file the product exists to produce. The licence choice inside A is his, since it
+is the project's licence, not a technical detail.
 
 ## 7. Packaging for Linux (MEASURED)
 
