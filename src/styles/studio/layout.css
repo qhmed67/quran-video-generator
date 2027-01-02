@@ -10,7 +10,9 @@
   display: grid;
   /* source rail · stage · look rail · word style. The style column is the
      planner's fourth zone; it disappears first on narrower screens. */
-  grid-template-columns: 264px minmax(0, 1fr) 300px 280px;
+  /* The source column is the surah page: 416px at desktop, clamped so the
+     page never crushes the stage and never sprawls. */
+  grid-template-columns: clamp(360px, 416px, 480px) minmax(0, 1fr) 300px 280px;
 }
 
 .rail {

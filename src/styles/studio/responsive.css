@@ -8,13 +8,15 @@
 
 @media (max-width: 1440px) {
   .studio {
-    grid-template-columns: 240px minmax(0, 1fr) 268px 264px;
+    /* The source column is the surah page now, so it keeps the page's own
+       minimum (360px) instead of collapsing to a control rail's width. */
+    grid-template-columns: 360px minmax(0, 1fr) 268px 264px;
   }
 }
 
 @media (max-width: 1180px) {
   .studio {
-    grid-template-columns: 240px minmax(0, 1fr) 268px;
+    grid-template-columns: 320px minmax(0, 1fr) 268px;
   }
   /* The style panel joins the look rail rather than shrinking the stage. */
   .rail--style {

@@ -31,6 +31,9 @@ import {
   clearRenderCaches,
 } from './render/renderFrame';
 import type { HslColor, SnapState, TextBounds } from './render/renderFrame';
+import { MushafPage } from './components/MushafPage';
+import type { ChapterVerse } from './components/MushafPage';
+import { fetchQfUthmaniChapter } from './data/sources';
 import CropModal from './components/CropModal';
 import type { CropAspect } from './components/CropModal';
 import {
@@ -119,6 +122,15 @@ export default function App() {
    * Play inside a reciter switch must not start the previous reciter's audio.
    */
   const [builtSelection, setBuiltSelection] = useState<string | null>(null);
+  /**
+   * The surah page. It is fetched whole (every ayah of the chapter) so the
+   * ayat outside the range can be shown as context; the last good page for a
+   * surah survives a failed refresh, so a dropped request does not blank it.
+   */
+  const [mushaf, setMushaf] = useState<{ surah: number; verses: ChapterVerse[] } | null>(null);
+  const [mushafLoading, setMushafLoading] = useState(false);
+  const [mushafError, setMushafError] = useState<string | null>(null);
+  const [mushafAttempt, setMushafAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [audioLoadError, setAudioLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -1409,6 +1421,29 @@ export default function App() {
     return timeline.verses.find((v) => t >= v.startSeconds && t < v.endSeconds) ?? null;
   }, [timeline, playhead, isPlaying, isExporting]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setMushafLoading(true);
+    setMushafError(null);
+    fetchQfUthmaniChapter(surah)
+      .then((verses) => {
+        if (cancelled) return;
+        setMushaf({ surah, verses });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setMushafError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (!cancelled) setMushafLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [surah, mushafAttempt]);
+
+  const mushafVerses = mushaf && mushaf.surah === surah ? mushaf.verses : null;
+
   const rangeLabel = `Surah ${surah} · ayah ${from}–${to}`;
   const selectedReciter = reciters.find((r) => r.id === reciterId);
   // The badge is a readout of the resolved timeline — its granularity
@@ -1595,6 +1630,20 @@ export default function App() {
                 {catalogError.slice(0, 220)})
               </p>
             )}
+            <MushafPage
+              surah={surah}
+              from={from}
+              to={to}
+              verses={mushafVerses}
+              loading={mushafLoading}
+              error={mushafError}
+              onRetry={() => setMushafAttempt((n) => n + 1)}
+              timeline={timeline}
+              onChangeRange={(nextFrom, nextTo) => {
+                setFrom(nextFrom);
+                setTo(nextTo);
+              }}
+            />
             <Field label="Surah" value={`1–114`}>
               <input
                 className="input"

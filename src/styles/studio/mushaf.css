@@ -1,0 +1,186 @@
+/* Mushaf page: the surah as the range input. Width-agnostic: the 416px
+   column is the desktop grid's, not this component's. */
+
+.mushaf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.mushaf__sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 20px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm);
+}
+
+/* Inset hairline: the ruled frame the paper thesis asks for. */
+.mushaf__sheet::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.mushaf__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  padding-bottom: 10px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--rule);
+}
+
+.mushaf__surah {
+  font-family: var(--font-mushaf);
+  font-size: 19px;
+  color: var(--ink);
+}
+
+.mushaf__meta {
+  margin-inline-start: auto;
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mushaf__body {
+  position: relative;
+  z-index: 1;
+  max-height: 46vh;
+  margin-top: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-mushaf);
+  font-size: 23px;
+  line-height: 2.15;
+  direction: rtl;
+  text-align: justify;
+  text-align-last: right;
+  color: var(--ink);
+  /* Vertical scrolling stays with the page on touch; horizontal drags select. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mushaf__body:focus-visible {
+  outline: none;
+}
+
+.mushaf__ayah {
+  position: relative;
+  border-radius: 3px;
+}
+
+/* Out of range: muted, but at AA contrast on the sheet, never the mockup's
+   #9ea59c (~2.2:1). --muted is ~5.4:1 on white. */
+.mushaf__ayah.is-out {
+  color: var(--muted);
+}
+
+.mushaf__ayah.is-in {
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.mushaf__ayah.is-focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mushaf__mark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.18em;
+  vertical-align: -0.15em;
+  font-family: var(--font-ui, 'IBM Plex Sans Arabic', system-ui, sans-serif);
+  font-size: 0.52em;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.mushaf__mark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--rule-strong);
+}
+
+.mushaf__num {
+  position: relative;
+}
+
+.mushaf__ayah.is-in .mushaf__mark,
+.mushaf__ayah.is-in .mushaf__mark svg {
+  color: var(--accent);
+}
+
+.mushaf__live {
+  margin: 0;
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.4em;
+}
+
+.mushaf__note {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.mushaf__retry {
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mushaf__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--s-4);
+}
+
+.mushaf__skeleton {
+  height: 16px;
+  border-radius: 3px;
+  background: var(--rule);
+  opacity: 0.45;
+}
+
+.mushaf__skeleton:nth-child(2n) {
+  width: 92%;
+}
+
+.mushaf__skeleton:nth-child(3n) {
+  width: 78%;
+}
+
+.mushaf__skeleton:last-child {
+  width: 54%;
+}

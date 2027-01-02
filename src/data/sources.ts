@@ -99,6 +99,25 @@ export async function fetchQfUthmani(
     .map((v) => ({ verseKey: v.verse_key, textUthmani: v.text_uthmani }));
 }
 
+/**
+ * The whole chapter, unfiltered.
+ *
+ * The Mushaf page shows out-of-range ayat as context, so it needs every verse
+ * of the chapter, not only the selected range. Same request, same host, same
+ * error behaviour as `fetchQfUthmani`; only the range filter is skipped, and
+ * that function is left untouched so the timeline path cannot move with it.
+ */
+export async function fetchQfUthmaniChapter(
+  surah: number,
+): Promise<{ verseKey: string; textUthmani: string }[]> {
+  const params = new URLSearchParams({ chapter_number: String(surah) });
+  const data = await proxiedJson<{
+    verses: { verse_key: string; text_uthmani: string }[];
+  }>(`${QF_BASE}/quran/verses/uthmani?${params.toString()}`);
+  if (data.verses.length === 0) throw new Error('empty qf verses');
+  return data.verses.map((v) => ({ verseKey: v.verse_key, textUthmani: v.text_uthmani }));
+}
+
 export async function fetchQfTranslation(
   range: VerseRange,
   translationId: number,

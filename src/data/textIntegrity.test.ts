@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchQfUthmani } from './sources';
+import { fetchQfUthmani, fetchQfUthmaniChapter } from './sources';
 import { QF_FIXTURES } from '../../tests/helpers/qf-fixtures';
 import { stubQfFetch, unstubQfFetch } from '../../tests/helpers/qf-fixtures';
 import { reconcileWords } from './timelineBuilder';
@@ -48,6 +48,40 @@ describe('Quranic text integrity', () => {
       } finally {
         unstubQfFetch();
       }
+    }
+  });
+
+  /**
+   * The Mushaf page shows the whole chapter, so its path has to hold the same
+   * guarantee as the range path: what the API sent is what is rendered, with
+   * no verse dropped and no character touched.
+   */
+  it('keeps every verse of a chapter byte-for-byte through the chapter path', async () => {
+    for (const surah of [1, 36, 108, 112, 114]) {
+      const fixture = QF_FIXTURES.uthmani[String(surah)].verses;
+      stubQfFetch({ [`/quran/verses/uthmani?chapter_number=${surah}`]: { verses: fixture } });
+      try {
+        const fetched = await fetchQfUthmaniChapter(surah);
+        expect(fetched).toHaveLength(fixture.length);
+        expect(fetched.map((v) => v.textUthmani)).toEqual(fixture.map((v) => v.text_uthmani));
+        expect(fetched.map((v) => v.verseKey)).toEqual(fixture.map((v) => v.verse_key));
+      } finally {
+        unstubQfFetch();
+      }
+    }
+  });
+
+  it('returns the out-of-range ayat the range path filters away', async () => {
+    const fixture = QF_FIXTURES.uthmani['36'].verses;
+    stubQfFetch({ '/quran/verses/uthmani?chapter_number=36': { verses: fixture } });
+    try {
+      const chapter = await fetchQfUthmaniChapter(36);
+      const range = await fetchQfUthmani({ surah: 36, from: 1, to: 5 });
+      expect(range).toHaveLength(5);
+      expect(chapter.length).toBeGreaterThan(range.length);
+      expect(chapter.slice(0, 5)).toEqual(range);
+    } finally {
+      unstubQfFetch();
     }
   });
 

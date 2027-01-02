@@ -69,6 +69,9 @@ jobs:
       - name: Transport undo and sticky gate
         run: npm run test:gate:transport
 
+      - name: Mushaf page gate (chapter text, range input, states)
+        run: npm run test:gate:mushaf
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
