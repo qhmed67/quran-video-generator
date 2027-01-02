@@ -30,6 +30,11 @@ jobs:
       - name: Static build
         run: npm run build:static
 
+      # Performance budgets (docs/performance.md): gzipped JS and CSS, and what
+      # the landing route actually transfers before first paint.
+      - name: Performance budgets
+        run: npm run test:gate:budgets
+
       # The three evidence gates that used to be scratch harnesses
       # (docs/STATE.md): each one fails when the property it guards breaks.
       - name: Rejected-ayah export gate

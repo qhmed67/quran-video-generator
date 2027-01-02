@@ -443,6 +443,24 @@ phone. Everything above was measured in Chromium; no real-device run has been re
    Quran Foundation API terms and attribution, reciter audio redistribution terms, background
    media licenses, and store policy notes for religious content. **Surface anything unclear
    to the maintainer; do not guess.**
+
+**Status:**
+
+- **Performance budgets: done.** `docs/performance.md` records the measurements (cold load,
+  time to interactive throttled and unthrottled, the data fetched at first paint versus on
+  demand, export throughput, frame render cost), the budgets with MEASURED / CHOSEN /
+  UNKNOWN against each, and `npm run test:gate:budgets` in CI enforcing the bundle size, the
+  first-paint bytes, the first-paint data and a zero-third-party rule. Device budgets stay
+  UNKNOWN until the Phase 6 gate produces a number from his phone.
+- **Compliance: done.** Self-hosted IBM Plex Sans Arabic (OFL 1.1 vendored) with no Google
+  request at all, the Quran Foundation attribution visible in the landing footer and the
+  README, `public/data/reciters/LICENSE-NOTES.md` carrying the CC-BY-4.0 URL and the
+  statement of changes, and the Capacitor WebView inspector tied to a release flag. The
+  KFGQPC font ships byte for byte because its licence forbids modification. Still open and
+  with him: the Quran Foundation Developer account and the proxy decision, the privacy
+  policy and terms, and the Cloudflare account.
+- **Store assets and signing: not started.** No screenshots, no feature graphic, no store
+  listing copy, no release keystore.
 3. Privacy: no analytics by default; if added, opt-in and documented. Privacy policy draft.
 4. Store assets and metadata drafts; versioning and changelog; signing keys are the maintainer's
    job (document the steps, never commit keys).
