@@ -87,6 +87,31 @@ const COUNT_PIXELS = () => {
   return { red, light: light };
 };
 
+/**
+ * Capture the preview until two consecutive reads agree.
+ *
+ * The webfont rasterises after first paint, so a frame captured too early is
+ * drawn with fallback glyphs. That frame is the baseline every later comparison
+ * is made against, which is how a font change made this gate fail roughly two
+ * runs in three. A fixed timeout only moves the race; this waits for the pixels
+ * to stop moving. It fails loudly instead of accepting the last frame, so a
+ * genuinely changing frame still shows up as a failure rather than a baseline.
+ */
+async function stableCount(page, label, attempts = 20, intervalMs = 200) {
+  let previous = null;
+  for (let i = 0; i < attempts; i += 1) {
+    const current = await page.evaluate(COUNT_PIXELS);
+    if (current && previous && JSON.stringify(previous) === JSON.stringify(current)) {
+      return current;
+    }
+    previous = current;
+    await page.waitForTimeout(intervalMs);
+  }
+  throw new Error(
+    `the preview never settled for ${label} after ${attempts} attempts (last=${JSON.stringify(previous)})`,
+  );
+}
+
 /** Read the layout index the app built, straight from its hook state. */
 const READ_WORDS = () => {
   const rootEl = document.getElementById('root');
@@ -185,6 +210,10 @@ try {
   check('layout index is built for the visible ayah', Array.isArray(words) && words.length > 0);
   if (!Array.isArray(words) || words.length === 0) throw new Error('no layout index');
 
+  // No frame may be captured before the webfont has rasterised: the baseline
+  // below is compared against every later frame.
+  await page.evaluate(() => document.fonts.ready);
+
   const target = words[0];
   const toClient = async (frameX, frameY) => {
     const box = await page.locator('canvas[aria-label="Video preview"]').boundingBox();
@@ -194,14 +223,14 @@ try {
     };
   };
 
-  const before = await page.evaluate(COUNT_PIXELS);
+  const before = await stableCount(page, 'the baseline');
   check('baseline has no styled word', before && before.red === 0, `red=${before?.red}`);
 
   // Hover must not change the frame.
   const centre = await toClient(target.x + target.width / 2, target.y - target.height / 2);
   await page.mouse.move(centre.x, centre.y);
   await page.waitForTimeout(400);
-  const hovered = await page.evaluate(COUNT_PIXELS);
+  const hovered = await stableCount(page, 'the hover frame');
   check(
     'hover does not change the exported frame',
     hovered && hovered.red === before.red && hovered.light === before.light,
@@ -228,7 +257,7 @@ try {
 
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
-  const styled = await page.evaluate(COUNT_PIXELS);
+  const styled = await stableCount(page, 'the styled frame');
   check(
     'only the selected word turns red',
     styled && styled.red > 0,
@@ -337,7 +366,7 @@ try {
   await page.waitForTimeout(250);
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(900);
-  const restored = await page.evaluate(COUNT_PIXELS);
+  const restored = await stableCount(page, 'the undo frame');
   check(
     'undo restores the unstyled frame',
     restored && restored.red === 0 && restored.light === before.light,
