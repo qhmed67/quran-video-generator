@@ -1,0 +1,5 @@
+# The encoder is fetched, not committed: 140 MB per platform.
+linux-x64/
+darwin-x64/
+darwin-arm64/
+win32-x64/

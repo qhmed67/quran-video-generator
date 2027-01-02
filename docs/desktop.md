@@ -1,6 +1,6 @@
 # The desktop app (Electron)
 
-Status: **shell built; a headless export from a clean profile produces a real video file on Linux; the MP4-with-AAC step is demonstrated with ffmpeg but not yet wired into the app** (see §5, §6).
+Status: **shell built; a headless export from a clean profile produces a real video file on Linux; the app now muxes MP4 with an AAC track itself, using a bundled LGPL-clean ffmpeg, in both the CLI and the windowed save dialog** (see §5, §6).
 Labels as in `STATE.md`: **MEASURED** = ran it and read the number · **CHOSEN** = decision · **UNKNOWN** = not established.
 
 ## 1. Why a desktop build at all
@@ -122,7 +122,7 @@ exits on the requested container, not on the download:
 Both were run with the streams separated (`2>bad2.err`), because `xvfb-run`
 merges stderr into stdout and would hide the distinction.
 
-## 6. The MP4 with AAC, demonstrated outside the app
+## 6. The MP4 with AAC, muxed by the app itself
 
 `ffmpeg` on this machine takes that export to the file the platforms want:
 
@@ -133,9 +133,11 @@ ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
 ffmpeg -i out-h264.mp4 -f null -   # zero decode errors
 ```
 
-**Now wired into the shell (MEASURED).** `--out <name>.mp4` makes the CLI write
-the export to a temporary `.webm` and hand it to ffmpeg in the main process
-(`QVG_FFMPEG`, else `ffmpeg` on PATH). One command, no human:
+**Wired into the shell (MEASURED).** `--out <name>.mp4` writes the export to a
+temporary `.webm` and hands it to the bundled encoder in the main process. The
+same path runs for the windowed app: the save dialog offers MP4 first and WebM
+second, and the extension the user picks decides whether the mux runs. One
+command, no human:
 
 ```
 electron apps/desktop --recipe recipe.json --out final.mp4
@@ -146,40 +148,66 @@ ffprobe: h264 (High) 1080x1920 + aac (LC) 48 kHz stereo, 22.719 s, 1,428,570 B
 ffmpeg -i final.mp4 -f null -   # zero decode errors
 ```
 
-So the missing piece is real and small: an ffmpeg binary plus a main-process
-mux step. What is **not** built yet, and the shape it should take:
+### The bundled encoder (MEASURED 2027-01-02)
 
-- The current demonstration **transcodes** (VP9 → H.264), which re-encodes video
-  the renderer could have produced directly. The renderer already encodes
-  `avc1.640033` in software (65 fps measured), so the better pipeline is: the
-  page hands the main process H.264 video chunks and Opus audio, and the main
-  process muxes with `-c:v copy -c:a aac`. That needs the export path to expose
-  its encoded chunks (or a second export mode), which is app work, not shell
-  work.
-- Licence and size of the bundled binary are **UNKNOWN**: an ffmpeg build with
-  `libx264` is GPL-2.0-or-later (and `--enable-gpl` is required for x264), while
-  the native `aac` encoder is LGPL-clean and x264 can be swapped for
-  `h264_videotoolbox`/`h264_nvenc`/OpenH264 (BSD) where present. A static build
-  is roughly 70-80 MB per platform; that number was not measured here.
-### Open decision: where the AAC encoder comes from (waiting on the user)
+- **What ships:** BtbN/FFmpeg-Builds `ffmpeg-n9.1-latest-linux64-lgpl-9.1.tar.xz`,
+  `ffmpeg version n9.1-71-g6642cd76fc-20270102`, fetched by
+  `apps/desktop/scripts/fetch-ffmpeg.mjs` and pinned there by sha256
+  (`36d1d5d9…5d35a99`, 59,125,940 B for the tarball).
+- **Size, weighed:** the binary is **146,788,016 bytes (140 MB)**. `strip`
+  changes nothing (already stripped). That is 60 MB more than the earlier 70-80 MB
+  estimate, which was a guess; this is the number. `ffplay` and `ffprobe` are
+  not shipped.
+- **Licence of exactly what ships:** the archive's `LICENSE.txt` is
+  **LGPL-3.0-or-later** (`--enable-version3` in the build configuration), with
+  `--disable-libx264`, `--disable-libx265` and no `--enable-gpl` (read from
+  `ffmpeg -version`'s configuration line of the downloaded binary, not from the
+  project's docs). Encoders used: `libopenh264` (BSD) for video, ffmpeg's native
+  `aac` for audio.
+- **One caveat that is a legal fact, not a technical one:** OpenH264's
+  royalty-free patent grant from Cisco covers the binaries Cisco distributes, not
+  a third-party rebuild of libopenh264. A commercial distribution should use
+  Cisco's own OpenH264 binary or a platform H.264 encoder. Recorded, not resolved.
+- **Obligations that ship with it:** the LGPL text (copied next to the binary and
+  into the package), a notice naming the library and version, and a route to
+  relink — for a static build, the corresponding source plus the object files, or
+  a written offer. `vendor/ffmpeg/README.md` records this; a `SOURCE-OFFER.txt`
+  is **not** written yet, so the package is not yet licence-complete.
+- **Not in git:** the binary is fetched per platform
+  (`vendor/ffmpeg/<platform>-<arch>/`, gitignored). Only `linux-x64` is pinned;
+  Windows and macOS builds are not fetched or measured.
 
-This branch does not answer it, and nothing in it may proceed until he does.
-Both routes end in the same file; they cost different things.
+### What the mux does today, and what it should become
+
+- It **transcodes** video (VP9 → H.264 with OpenH264) because the renderer's
+  export writes a finished container. Measured: 6.8 s for the 22.7 s clip,
+  output 2,662,056 B, `h264 (Constrained Baseline) + aac (LC)`, zero decode
+  errors.
+- The better pipeline is `-c:v copy`: the renderer already encodes
+  `avc1.640033` in software (65 fps measured), so if the export handed the main
+  process its H.264 chunks and Opus audio, only the audio would be encoded. That
+  needs a second export mode in the page — app work, not shell work, and not
+  done.
+### Decided: the encoder ships with the app (his call, 2027-01-02)
+
+He chose both routes in the product: MP4 made on the device (bundled encoder,
+built LGPL-clean as he asked) and WebM through the browser export, kept as a
+choice rather than replaced. The table is kept because it records what the
+choice cost.
 
 | | **A. Bundle an encoder with the app** | **B. Ship where the platform has one** |
 | --- | --- | --- |
 | What it is | Ship an ffmpeg binary and mux/encode in the main process (§6 above) | Rely on the OS media stack: MediaFoundation on Windows, AudioToolbox on macOS |
 | Works on his Linux Mint laptop | **Yes** | **No**: Linux has no platform AAC encoder (MEASURED, §2) |
-| Extra weight | ~70-80 MB per platform (not weighed here: UNKNOWN) | none |
+| Extra weight | **140 MB per platform, weighed** (`146,788,016 B` for linux-x64, §6); the earlier 70-80 MB figure was an estimate and was wrong | none |
 | Licence | GPL-2.0-or-later if built with `libx264`; LGPL-clean if the audio is the native `aac` encoder and the video encoder is OpenH264 (BSD) or a platform encoder | none added |
 | Work left | expose the renderer's encoded chunks, mux with `-c:v copy -c:a aac`, then package and sign the binary per platform | build, sign and support two more OS targets; AAC availability is per machine and UNMEASURED here |
 | Risk | a GPL binary in the product changes the project's licensing posture; a wrong build silently fails at runtime | the product's headline file depends on which OS the user runs |
 | Speed today | transcode path costs 25.9 s CPU per 22.7 s clip; the copy path would remove that | n/a |
 
-Recommendation on the evidence, not as a decision: **A with OpenH264 or the
-native `aac` encoder**, because B leaves his own machine unable to produce the
-file the product exists to produce. The licence choice inside A is his, since it
-is the project's licence, not a technical detail.
+Taken: **A**, with the native `aac` encoder and OpenH264 for video, no libx264,
+so no GPL obligation attaches to his code. Built and measured in §6. Route B is
+not built and is no longer on the path.
 
 ## 7. Packaging for Linux (MEASURED)
 
@@ -204,11 +232,13 @@ electron-packager /tmp/appdir "Quran Video Generator" --platform=linux --arch=x6
 
 ## 8. What is not proven yet
 
-Signing, auto-update, Windows/macOS builds, hardware-accelerated encoding, and
-the GUI save dialog (the code path exists; every run here was headless with
-`--out`). No AppImage/.deb was produced. The bundled-ffmpeg licence decision is
-still open (§6): today the CLI uses `ffmpeg` from `PATH`, so a user without
-ffmpeg gets the webm and a clear error rather than an MP4.
+Signing, auto-update, Windows/macOS builds, hardware-accelerated encoding. No
+AppImage/.deb was produced. The GUI dialog itself was not clicked by a machine:
+the windowed route was driven with `QVG_SAVE_PATH` standing in for the dialog's
+return value, and everything after that point — the same mux, the same save
+path, the same reveal — is the shipped code. The packaged artifact predates the
+encoder, so its 306 MB does **not** include the 140 MB binary; a package with the
+encoder is ~446 MB by arithmetic, not weighed.
 
 **Correction (2027-01-02, after review).** An earlier draft of this section
 said packaging was not done and no artifact was produced. That sentence was

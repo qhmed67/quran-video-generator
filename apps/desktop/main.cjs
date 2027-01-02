@@ -51,7 +51,7 @@ const MIME = {
 };
 
 function parseArgs(argv) {
-  const out = { recipe: null, out: null, hidden: false, port: 0, dump: null };
+  const out = { recipe: null, out: null, hidden: false, port: 0, dump: null, windowed: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--recipe') out.recipe = argv[++i];
@@ -59,6 +59,7 @@ function parseArgs(argv) {
     else if (a === '--hidden') out.hidden = true;
     else if (a === '--port') out.port = Number(argv[++i]);
     else if (a === '--dump-recipe') out.dump = argv[++i];
+    else if (a === '--windowed') out.windowed = true;
   }
   return out;
 }
@@ -180,6 +181,74 @@ function serveDist() {
   });
 }
 
+/**
+ * Where the encoder comes from.
+ *
+ * The shipped binary is an LGPL build of ffmpeg (native AAC encoder, OpenH264
+ * for video, no libx264) fetched by `scripts/fetch-ffmpeg.mjs`. It is not
+ * committed: 140 MB per platform. Resolution order is explicit env override,
+ * then the packaged location, then the dev vendor directory, then PATH as a
+ * last resort for a developer machine.
+ */
+function ffmpegPath() {
+  if (process.env.QVG_FFMPEG) return process.env.QVG_FFMPEG;
+  const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  const bundled = [
+    path.join(process.resourcesPath || __dirname, 'ffmpeg', exe),
+    path.join(__dirname, 'vendor', 'ffmpeg', `${process.platform}-${process.arch}`, exe),
+  ];
+  for (const candidate of bundled) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return exe;
+}
+
+/**
+ * MP4 with an AAC track, produced headlessly.
+ *
+ * The renderer cannot encode AAC (docs/desktop.md §2), so the export lands as
+ * webm; this step turns it into the file the platforms accept. Video is encoded
+ * with OpenH264 (BSD, patent-licensed by Cisco for its own binaries — see
+ * vendor/ffmpeg/README.md) and audio with ffmpeg's native AAC encoder, so the
+ * shipped combination is LGPL-clean and adds no GPL obligation.
+ */
+function toMp4(source, target) {
+  const ffmpeg = ffmpegPath();
+  const audio = ['-c:a', 'aac', '-b:a', '128k'];
+  const attempts = [
+    [
+      '-c:v',
+      'libopenh264',
+      '-b:v',
+      '8M',
+      '-maxrate',
+      '8M',
+      '-bufsize',
+      '16M',
+      '-pix_fmt',
+      'yuv420p',
+    ],
+    // Only reached on a developer machine whose ffmpeg was built with x264.
+    ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p'],
+  ];
+  let last = null;
+  for (const video of attempts) {
+    const run = spawnSync(ffmpeg, ['-v', 'error', '-y', '-i', source, ...video, ...audio, target], {
+      encoding: 'utf8',
+    });
+    if (!run.error && run.status === 0 && fs.existsSync(target)) {
+      return { ok: true, bytes: fs.statSync(target).size, ffmpeg };
+    }
+    last = run.error ? String(run.error.message) : (run.stderr || '').trim().slice(0, 500);
+    // ffmpeg opens the output before it knows it will fail, so a partial file
+    // can be left behind. A caller that ignores the exit code must not find it.
+    try {
+      fs.unlinkSync(target);
+    } catch {}
+  }
+  return { ok: false, error: last || 'the encoder produced no file', ffmpeg };
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -195,37 +264,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * `ffmpeg` on PATH. Where it ships, and under which licence, is an open
  * decision recorded in docs/desktop.md §6.
  */
-function toMp4(source, target) {
-  const ffmpeg = process.env.QVG_FFMPEG || 'ffmpeg';
-  const run = spawnSync(
-    ffmpeg,
-    [
-      '-v',
-      'error',
-      '-y',
-      '-i',
-      source,
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-crf',
-      '20',
-      '-pix_fmt',
-      'yuv420p',
-      '-c:a',
-      'aac',
-      '-b:a',
-      '128k',
-      target,
-    ],
-    { encoding: 'utf8' },
-  );
-  if (run.error) return { ok: false, error: String(run.error.message) };
-  if (run.status !== 0) return { ok: false, error: (run.stderr || '').trim().slice(0, 500) };
-  const bytes = fs.existsSync(target) ? fs.statSync(target).size : 0;
-  return { ok: bytes > 0, bytes };
-}
 
 async function waitForSurface(win, timeoutMs = 30000) {
   const started = Date.now();
@@ -257,7 +295,7 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({
     width: 1440,
     height: 960,
-    show: !headless && !args.hidden,
+    show: args.windowed || (!headless && !args.hidden),
     backgroundColor: '#171c1a',
     title: 'Quran Video Generator',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -269,13 +307,22 @@ app.whenReady().then(async () => {
   session.defaultSession.on('will-download', async (event, item) => {
     const suggested = item.getFilename();
     let target = args.out;
+    if (!target && process.env.QVG_SAVE_PATH) {
+      // Automation seam: the windowed path without a human at a dialog. Used by
+      // the tests that prove the GUI muxes; the dialog below is the real route.
+      target = process.env.QVG_SAVE_PATH;
+    }
     if (!target) {
       const dir = path.join(app.getPath('videos'), 'Quran Videos');
       fs.mkdirSync(dir, { recursive: true });
+      const base = path.basename(suggested).replace(/\.(mp4|webm)$/i, '');
       const answer = await dialog.showSaveDialog(win, {
         title: 'Save video',
-        defaultPath: path.join(dir, suggested),
-        filters: [{ name: 'Video', extensions: ['mp4', 'webm'] }],
+        defaultPath: path.join(dir, `${base}.mp4`),
+        filters: [
+          { name: 'MP4 (H.264 + AAC, made on this computer)', extensions: ['mp4'] },
+          { name: 'WebM (VP9 + Opus, the browser format)', extensions: ['webm'] },
+        ],
       });
       if (answer.canceled || !answer.filePath) {
         item.cancel();
@@ -283,7 +330,7 @@ app.whenReady().then(async () => {
       }
       target = answer.filePath;
     }
-    const wantsMp4 = headless && String(target).toLowerCase().endsWith('.mp4');
+    const wantsMp4 = String(target).toLowerCase().endsWith('.mp4');
     const written = wantsMp4 ? `${target}.src.webm` : target;
     item.setSavePath(written);
     pending.set(suggested, { item, target });
@@ -298,7 +345,13 @@ app.whenReady().then(async () => {
         const muxed = toMp4(written, target);
         result = {
           ...result,
-          mp4: { ok: muxed.ok, file: target, bytes: muxed.bytes, error: muxed.error },
+          mp4: {
+            ok: muxed.ok,
+            file: target,
+            bytes: muxed.bytes,
+            error: muxed.error,
+            encoder: muxed.ffmpeg,
+          },
         };
         if (muxed.ok) {
           try {
@@ -306,7 +359,7 @@ app.whenReady().then(async () => {
           } catch {}
         }
       }
-      if (headless) {
+      if (headless || process.env.QVG_SAVE_PATH) {
         // Exit on what was asked for, not on what happened to land: a caller
         // that requested an .mp4 must never read 0 when only the .webm exists.
         const produced = result.ok && (!result.mp4 || result.mp4.ok);
