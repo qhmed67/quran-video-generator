@@ -1,9 +1,9 @@
-# Dev changelog — quran-video-generator
+# Dev changelog, quran-video-generator
 
 Phase notes appended here per `plan-mobile.md` §4 ("each phase ends with a short
 note"). Not user-facing; for maintainers and future agents.
 
-## Phase 1 — Audit and safety net (2026-11-19)
+## Phase 1, Audit and safety net (2026-11-19)
 
 **What changed.**
 
@@ -21,7 +21,7 @@ note"). Not user-facing; for maintainers and future agents.
 **Deferred.** None within Phase 1. (The untracked Android Studio/Gradle template
 at the repo root was identified as candidate debris for Phase 6, not touched.)
 
-## Phase 2 — Restructure into packages (2026-11-19)
+## Phase 2, Restructure into packages (2026-11-19)
 
 **What changed.**
 
@@ -49,7 +49,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 - App wiring to ports (adapters exist; the app still calls `src/...` modules
   directly for now).
 
-## Phase 3.2 — Renderer consumes style resolver (2026-11-19)
+## Phase 3.2, Renderer consumes style resolver (2026-11-19)
 
 **What changed.**
 
@@ -75,7 +75,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 **Gate.** Green. All 4 golden shots pass (3 legacy unchanged, 1 new rules-based
   with precedence proven). `npm run check` green.
 
-## Phase 3.3 — Annotations model (2026-11-19)
+## Phase 3.3, Annotations model (2026-11-19)
 
 **What changed.**
 
@@ -96,7 +96,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green. All 39 unit tests pass, `npm run check` green.
 
-## Phase 3.4 — Project document model (2026-11-19)
+## Phase 3.4, Project document model (2026-11-19)
 
 **What changed.**
 
@@ -116,7 +116,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green. All 39 unit tests pass, `npm run check` green.
 
-## Phase 4.1 — Layout index and hit-test (2026-11-19)
+## Phase 4.1, Layout index and hit-test (2026-11-19)
 
 **What changed.**
 
@@ -136,7 +136,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green. All 47 unit tests pass, `npm run check` green.
 
-## Phase 4.2 — Preview pointer and overlay canvas (2026-11-19)
+## Phase 4.2, Preview pointer and overlay canvas (2026-11-19)
 
 **What changed.**
 
@@ -153,7 +153,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green. All 53 unit tests pass, `npm run check` green.
 
-## Phase 4.3 — Word style props registry and inspector UI (2026-11-19)
+## Phase 4.3, Word style props registry and inspector UI (2026-11-19)
 
 **What changed.**
 
@@ -171,7 +171,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green. All 54 unit tests pass, `npm run check` green.
 
-## Phase 4.4 — Annotation editor (2026-11-19)
+## Phase 4.4, Annotation editor (2026-11-19)
 
 **What changed.**
 
@@ -189,7 +189,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green. All 55 unit tests pass, `npm run check` green.
 
-## Phase 4.5 — Responsive layout (2026-11-19)
+## Phase 4.5, Responsive layout (2026-11-19)
 
 **What changed.**
 
@@ -230,7 +230,7 @@ at the repo root was identified as candidate debris for Phase 6, not touched.)
 
 **Gate.** Green (full run). 56 unit tests, browser tests and build all pass.
 
-## Phase 4.6 — Undo/redo UI and keyboard navigation (2026-11-20)
+## Phase 4.6, Undo/redo UI and keyboard navigation (2026-11-20)
 
 **What changed.**
 
@@ -281,7 +281,7 @@ they are standalone and unused by the app shell.
   `FontLoader` (port) + `FontSet` (core value), resolved fonts are passed through
   the render options as today.
 
-## Phase 4 gate — Per-word styling reaches the frame (2026-11-24)
+## Phase 4 gate, Per-word styling reaches the frame (2026-11-24)
 
 **What changed.**
 
@@ -316,7 +316,7 @@ they are standalone and unused by the app shell.
 **Gate.** Green. `npm run check`: 112 unit tests, 4 golden shots unchanged,
 8/8 gate checks, build clean.
 
-## Phase 3 leftovers — validation, persistence, annotations, CI (2026-11-24)
+## Phase 3 leftovers, validation, persistence, annotations, CI (2026-11-24)
 
 **What changed.**
 
@@ -341,7 +341,7 @@ off), 9/9 phase-4 gate checks, build clean.
 Phase 4 AnnotationEditor component is not wired into the app. Word-anchored
 (`inline-after`) annotations are not drawn.
 
-## Interaction leftovers — range handles and safe annotation delete (2026-11-24)
+## Interaction leftovers, range handles and safe annotation delete (2026-11-24)
 
 **What changed.**
 
@@ -373,7 +373,7 @@ gate checks, build clean.
 `renderFrame.ts`) still need splitting. Phase 5 stays blocked on the hardware
 spike.
 
-## Interaction hygiene — pointer hook split (2026-11-24)
+## Interaction hygiene, pointer hook split (2026-11-24)
 
 **What changed.**
 
@@ -429,3 +429,37 @@ someone runs `prettier --write`; this branch does not touch source.
 **Known gaps.** No source change, so the docs can only describe the tree as it is: the
 codec/bitrate table is what `webcodecs.ts` sets today, not a measured optimum, and the
 `granularity='estimated'` state exists in the type while nothing produces it.
+
+## Phase 6, Mobile shell, Android first (2027-01-02)
+
+**What changed.**
+
+- Capacitor 8.7.2 shell in `apps/mobile`: `capacitor.config.ts`, the generated
+  `android/` project checked in, and its own `package.json` so `cap sync`
+  registers the plugins in Gradle. Icons and launch screens generated from
+  `public/download.png`.
+- Native adapters in `packages/platform/src/native/` behind the existing ports:
+  `NativeStoragePort` (app data directory), `NativeFilePort` (cache + share
+  sheet), `NativeExportEngine` (wake lock around an export engine; NOT wired
+  into the app yet, `src/App.tsx` still calls `src/export/webcodecs.ts`
+  directly), `ScreenWakeLock`, `NativeStatusBar`, and `bridge.ts`, the only module that
+  imports a Capacitor plugin. Unit-tested against an in-memory bridge
+  (24 tests), so they run in Node.
+- `npm run build:mobile` (`--mode mobile`) swaps `@qvg/platform/web` for the
+  native adapters through a Vite alias, so no app source changed. `build:static`
+  is byte-for-byte the same pipeline as before.
+- PWA: `apps/pwa/manifest.webmanifest` + icon set, emitted and linked by a Vite
+  plugin so the hrefs follow `base`.
+- `docs/adr/ADR-003-mobile-shell.md`, `apps/mobile/README.md`, `docs/deploy.md`
+  mobile section, and a CI job that builds the debug APK.
+
+**Verified.** `cap add android` and `cap sync android` (three plugins
+registered); `build:mobile` produces `dist-mobile` with the native adapters in
+the bundle; `./gradlew assembleDebug` succeeded in a sandbox with JDK 21 + SDK 36
+installed by hand (18.8 MB APK, minSdk 24, targetSdk 36).
+
+**Deferred / unverified.** What runs on device today is storage, the file port
+and the status bar. The APK has never been installed or run (no device,
+no emulator): the export → share flow on Android is UNKNOWN. The CI Android job
+has not executed. iOS is not generated (needs macOS) and is decided at iOS 26
+minimum, because below that a WebView export has no audio track.

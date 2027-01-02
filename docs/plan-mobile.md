@@ -5,7 +5,7 @@
 
 ---
 
-## Status (measured 2027-01-02 at `8668b07`)
+## Status (measured 2027-01-02 at `8668b07`, plus the mobile shell on `feat/mobile-shell`)
 
 | Phase | State | Evidence in the tree |
 |---|---|---|
@@ -14,7 +14,7 @@
 | 3. Project model, styles, annotations | **Done** | `packages/core/src/{project,style,annotation,history,migrations,validate}.ts`; `renderFrame` resolves per-word rules; `packages/platform/src/projectStore.ts` (autosave, `.qvg.json` import/export); annotations drawn by the renderer and edited in `src/render/AnnotationEditor.tsx` |
 | 4. Interaction and inspector | **Done** | `src/render/layoutIndex.ts`, `rangeHandles.ts`, `usePreviewPointer.ts`; `Inspector.tsx` driven by `wordStyleProps.ts`; `OverlayCanvas.tsx`; `UndoRedoBar.tsx` + `undoShortcuts.ts`; `ResponsiveLayout.tsx`; automated gate `tests/gate/style-editing.mjs` (9/9 checks) |
 | 5. Native export plugin | **Not started** | No `QvgExport` plugin, no Kotlin/Swift source, no `docs/adr/003-export-benchmark.md`; the only export path is `src/export/webcodecs.ts` |
-| 6. Mobile shells | **Not started** | No `apps/`, no `capacitor.config.*`, no Capacitor dependency in `package.json` |
+| 6. Mobile shells | **In progress, Android shell only, gate open** | `apps/mobile/capacitor.config.ts`, generated `apps/mobile/android/`, Capacitor deps in `apps/mobile/package.json`, native adapters in `packages/platform/src/native/`, CI job `android-debug-apk`, `docs/adr/ADR-003-mobile-shell.md`. A debug APK builds but has never been installed or run, so this phase's gate (a debug APK installs and completes choose surah → style a word → export → save to gallery on a real device) is still open. No iOS project. |
 | 7. Release readiness | **Not started** | No `docs/performance.md`, no `docs/compliance.md`; `CONTRIBUTING.md` and `docs/deploy.md` exist |
 
 Two premises in the body below are no longer true, and are corrected where they appear: the

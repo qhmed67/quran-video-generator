@@ -289,8 +289,12 @@ $ npm run check
 - **Boundaries:** oxlint overrides in `.oxlintrc.json` reject `@qvg/*` imports and DOM globals
   in `packages/core`, and reject `@qvg/data|platform|render|ui` imports from the data and
   render layers.
-- **Not done:** `apps/` does not exist, so "only `apps/*` wires adapters to ports" cannot be
-  enforced at the app level yet.
+- **Partly done:** `apps/` exists now: `apps/mobile` is the Capacitor shell (its own
+  `package.json`, `capacitor.config.ts` and the generated `android/` project) and `apps/pwa`
+  holds the web app manifest and its icon sources. There is still no `apps/web`, so "only
+  `apps/*` wires adapters to ports" is enforced for the shell but not for the SPA, whose
+  adapters are still constructed in `src/projectStore.ts` (swapped at build time in
+  `--mode mobile`, see `docs/adr/ADR-003-mobile-shell.md`).
 
 ## Phase 2 — Shipped
 
@@ -311,7 +315,8 @@ item below exists in the tree at `8668b07`.
   gate.
 
 **Still open from the plan:** `packages/data`, `packages/render` and `packages/ui` have no
-sources yet; `apps/web` and `apps/mobile` do not exist; `src/App.tsx` (1779),
+sources yet; `apps/web` does not exist and `apps/mobile` is the Capacitor shell only (no
+native renderer); `src/App.tsx` (1779),
 `src/render/renderFrame.ts` (1166) and `src/export/webcodecs.ts` (790) are above the
 ~300-line guideline.
 

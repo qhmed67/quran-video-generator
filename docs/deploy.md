@@ -44,3 +44,39 @@ Measured output of the static build: 35 MB total, of which 34 MB is
 `Cross-Origin-Embedder-Policy` is deliberately not set: nothing in the app
 uses `SharedArrayBuffer` or `crossOriginIsolated`, and requiring CORP would
 block the cross-origin audio and font responses the page depends on.
+
+## Mobile (Android) build path
+
+The Android app is a Capacitor WebView around this same SPA, no second UI and
+no second renderer (ADR-001, ADR-003). It does **not** consume `dist-static`:
+the shell needs the native adapters, which are swapped in at bundle time.
+
+```
+npm ci
+npm run build:mobile     # same Vite config, --mode mobile -> dist-mobile/
+npm run mobile:sync      # cap sync android: copies dist-mobile into the project
+npm run mobile:apk       # apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+- `npm run build:static` is untouched and still produces the PWA build in
+  `dist-static/` (the manifest and icon set are part of it).
+- `--mode mobile` differs from `--mode static` in two ways: `@qvg/platform/web`
+  resolves to `packages/platform/src/native/compat.ts` (app-directory storage,
+  OS share sheet instead of `localStorage` and a download anchor), and
+  `.env.mobile` sets `VITE_PROXY_BASE=` empty, because a WebView has no
+  `/api/proxy` function. Asset URLs stay absolute (`base: '/'`), since the
+  WebView serves the bundle from its own origin root.
+- Requirements: Node 22, **JDK 21** (AGP 8.13 refuses JDK 11), **Android SDK 36**
+  with `ANDROID_HOME` set. `npm run mobile:sync` and `mobile:apk` need both; the
+  static and web builds need neither.
+- CI job `android-debug-apk` in `.github/workflows/ci.yml` runs the same three
+  steps and uploads the APK. It has not been executed yet (added 2027-01-02).
+
+Measured on 2027-01-02 in a Linux sandbox with JDK 21 and SDK 36 installed by
+hand: `assembleDebug` succeeded, `app-debug.apk` 18.8 MB, `minSdk 24`,
+`targetSdk 36`, package `com.qhmed67.quranicvideo`, with the web bundle inside
+`assets/public/`. **The APK has never been installed or run**, no device or
+emulator was available, so the export and share flow on a phone is UNKNOWN.
+
+iOS is not generated: it needs macOS and Xcode. The iOS minimum is 26.0 by
+decision (ADR-003), because below iOS 26 a WebView export is silent video.
