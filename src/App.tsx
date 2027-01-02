@@ -2108,12 +2108,14 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="btn btn--secondary"
+              className="btn btn--secondary transport__stop"
               onClick={handleStop}
               disabled={!canPlay}
+              aria-label="Stop"
+              title="Stop"
             >
               <StopIcon />
-              Stop
+              <span className="transport__stop-label">Stop</span>
             </button>
             <button
               type="button"

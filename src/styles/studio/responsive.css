@@ -306,3 +306,20 @@
     padding: var(--s-3) var(--s-4) var(--s-4);
   }
 }
+
+/* Phone: the transport is one compact, even row. Stop becomes an icon button
+   the size of play, so play, stop and the undo pair read as one control
+   group; the label stays for screen readers through aria-label. Desktop keeps
+   the labelled Stop. */
+@media (max-width: 640px) {
+  .transport__stop {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    border-radius: var(--r-pill);
+  }
+
+  .transport__stop-label {
+    display: none;
+  }
+}

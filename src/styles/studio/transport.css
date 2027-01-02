@@ -44,6 +44,10 @@
   border-radius: var(--r-pill);
 }
 
+.transport__stop {
+  gap: var(--s-2);
+}
+
 .transport__scrub {
   flex: 1 1 auto;
   display: flex;
