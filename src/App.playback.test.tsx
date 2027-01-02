@@ -306,7 +306,12 @@ describe('a bundled no-word-timing reciter keeps the reason its file records', (
           wordTimingReason:
             'Surah 36 timing (745.28s) does not match served mp3quran audio (872.05s): delta +126.77s (+17.0%); per-ayah scale 1.044–1.547 (med 1.188, diff recording).',
           timestamps: [
-            { verse_key: '36:1', timestamp_from: 850, timestamp_to: 3480, segments: [[1, 850, 3480]] },
+            {
+              verse_key: '36:1',
+              timestamp_from: 850,
+              timestamp_to: 3480,
+              segments: [[1, 850, 3480]],
+            },
           ],
         }),
       '/resources/chapter_reciters': () => json({ reciters: [] }),
