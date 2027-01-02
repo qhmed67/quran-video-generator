@@ -85,6 +85,117 @@ export function muxPlanFor(
   return { container: 'mp4', audioCodec };
 }
 
+/**
+ * What this browser or WebView is missing for export, in plain language.
+ *
+ * Checked before anything renders. A missing API used to surface as a
+ * TypeError from deep inside a muxer (`Cannot read properties of null
+ * (reading 'colorSpace')` on an Android WebView, where the encoder accepted
+ * the configuration but never reported a decoder config); naming the missing
+ * piece up front turns that into a sentence the user can act on.
+ */
+export function exportCapabilityProblems(
+  env: {
+    VideoEncoder?: unknown;
+    VideoFrame?: unknown;
+    OffscreenCanvas?: unknown;
+  } = globalThis as unknown as {
+    VideoEncoder?: unknown;
+    VideoFrame?: unknown;
+    OffscreenCanvas?: unknown;
+  },
+): string[] {
+  const problems: string[] = [];
+  if (typeof env.VideoEncoder === 'undefined') {
+    problems.push('this browser has no WebCodecs video encoder (VideoEncoder)');
+  }
+  if (typeof env.VideoFrame === 'undefined') {
+    problems.push('this browser cannot wrap a canvas frame for encoding (VideoFrame)');
+  }
+  if (typeof env.OffscreenCanvas === 'undefined') {
+    problems.push('this browser has no offscreen canvas to render frames into (OffscreenCanvas)');
+  }
+  return problems;
+}
+
+/** What a candidate encoder actually did during a two-frame probe. */
+export interface VideoEncodeProbe {
+  /** Chunks the encoder emitted. Zero means it accepted the config and did nothing. */
+  chunks: number;
+  /** Whether the first chunk carried the codec configuration a muxer needs. */
+  decoderConfig: boolean;
+}
+
+/**
+ * Encode two real frames with a candidate configuration and report what came
+ * back. `VideoEncoder.isConfigSupported()` is not enough on Android WebViews:
+ * it can accept a configuration whose encoder then emits nothing, and the
+ * muxer only discovers that at finalize time.
+ */
+export async function probeVideoEncode(
+  choice: VideoCodecChoice,
+  width: number,
+  height: number,
+  fps: number,
+): Promise<VideoEncodeProbe> {
+  const result: VideoEncodeProbe = { chunks: 0, decoderConfig: false };
+  let encoder: VideoEncoder | null = null;
+  try {
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return result;
+    encoder = new VideoEncoder({
+      output: (_chunk, meta) => {
+        result.chunks += 1;
+        if (meta?.decoderConfig) result.decoderConfig = true;
+      },
+      error: () => {
+        // Treated as "this candidate does not work here"; the caller moves on.
+      },
+    });
+    encoder.configure(choice.config);
+    for (let i = 0; i < 2; i += 1) {
+      const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1_000_000) / fps) });
+      try {
+        encoder.encode(frame, { keyFrame: i === 0 });
+      } finally {
+        frame.close();
+      }
+    }
+    await encoder.flush();
+    return result;
+  } catch {
+    return result;
+  } finally {
+    if (encoder && encoder.state !== 'closed') encoder.close();
+  }
+}
+
+/**
+ * Refuse to finalize a file that cannot be written, with a sentence that says
+ * why. The MP4 muxer needs a decoder configuration from the encoder; a WebView
+ * that never sends one leaves the muxer reading a null config and throwing a
+ * TypeError the user cannot act on.
+ */
+export function assertVideoTrackUsable(state: {
+  chunks: number;
+  decoderConfig: boolean;
+  container: 'mp4' | 'webm';
+}): void {
+  if (state.chunks === 0) {
+    throw new Error(
+      'The video encoder on this device accepted the settings but produced no frames, so no file could be written. ' +
+        'Export from a desktop browser instead, or update Android System WebView and try again.',
+    );
+  }
+  if (state.container === 'mp4' && !state.decoderConfig) {
+    throw new Error(
+      "This device's video encoder did not report the codec configuration an MP4 file needs, so the export cannot finish here. " +
+        'Export from a desktop browser instead, or update Android System WebView and try again.',
+    );
+  }
+}
+
 interface VideoCodecChoice {
   config: VideoEncoderConfig;
   muxerCodec: MuxerVideoCodec;
@@ -120,7 +231,12 @@ async function pickVideoCodec(
     if (webmOnly && candidate.muxerCodec === 'avc') continue;
     try {
       const r = await VideoEncoder.isConfigSupported(candidate.config);
-      if (r.supported) return candidate;
+      if (!r.supported) continue;
+      // A supported configuration is not a working encoder: some Android
+      // WebViews accept the config and emit nothing. Encode two real frames
+      // and keep the candidate only if a chunk comes back.
+      const probe = await probeVideoEncode(candidate, width, height, fps);
+      if (probe.chunks > 0) return candidate;
     } catch {
       // try the next candidate
     }
@@ -627,8 +743,11 @@ async function encodeAudioTrack(
 }
 
 export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<EncodeResult> {
-  if (typeof VideoEncoder === 'undefined') {
-    throw new Error('WebCodecs VideoEncoder is not supported in this browser');
+  // Say what is missing before rendering anything, rather than failing as a
+  // TypeError inside the muxer halfway through the export.
+  const missing = exportCapabilityProblems();
+  if (missing.length > 0) {
+    throw new Error(`This browser cannot export video: ${missing.join('; ')}.`);
   }
 
   const fps = opts.fps ?? 30;
@@ -665,8 +784,14 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
   let audioError: Error | null = null;
   let audioChunksAdded = 0;
 
+  let videoChunks = 0;
+  let sawDecoderConfig = false;
   const videoEncoder = new VideoEncoder({
-    output: (chunk, meta) => muxer?.addVideoChunk(chunk, meta),
+    output: (chunk, meta) => {
+      videoChunks += 1;
+      if (meta?.decoderConfig) sawDecoderConfig = true;
+      muxer?.addVideoChunk(chunk, meta);
+    },
     error: (e) => {
       videoError = new Error(`VideoEncoder failed: ${e.message}`);
     },
@@ -773,6 +898,10 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
 
     opts.onProgress?.({ phase: 'finalize', ratio: 0 });
     hasAudio = (await audioPromise) && !audioError && audioChunksAdded > 0;
+    // Never hand the muxer a video track it cannot describe: on an Android
+    // WebView this is where `Cannot read properties of null (reading
+    // 'colorSpace')` used to come from.
+    assertVideoTrackUsable({ chunks: videoChunks, decoderConfig: sawDecoderConfig, container });
     muxer.finalize();
     opts.onProgress?.({ phase: 'finalize', ratio: 1 });
 
