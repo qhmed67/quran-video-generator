@@ -28,6 +28,11 @@
   font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
+  /* The value sits inside .field__label, which is the micro-label (uppercase,
+   * tracked). A value is data, not a label: it keeps sentence case and its
+   * own tracking, so "Mohammed Al-Lohaidan" is not shouted back at the user. */
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .input,
