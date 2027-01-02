@@ -204,19 +204,30 @@ export function assertVideoTrackUsable(state: {
 }
 
 /**
- * WebCodecs is allowed to leave `duration` null on a chunk (Chrome does it for
- * VideoEncoder output, and so does the Android WebView encoder). mp4-muxer
- * rejects a chunk whose duration is not a number before it ever records the
- * sample, which surfaced on device as the unrelated-looking
- * `Cannot read properties of null (reading 'colorSpace')` at finalize: the
- * track had no samples and no decoder config. Give the chunk the frame
- * duration we already know when the platform does not.
+ * Fill in the frame duration WebCodecs did not give us.
+ *
+ * A frame created without a duration leaves the encoder's chunk without one
+ * too. Measured here (Chrome 159, headless): `chunk.duration` is `null` for
+ * every chunk of such a frame, for avc1.42001f plain, prefer-software and
+ * Annex-B, and for avc1.640033; passing a duration on the frame puts that
+ * number on the chunk instead. Other builds and the Android WebView have been
+ * seen to report 0 rather than null.
+ *
+ * mp4-muxer checks `Number.isFinite(duration)` before it records a sample, so
+ * `null` throws `addVideoChunkRaw's fourth argument (duration) must be a
+ * non-negative real number` inside the encoder's output callback, where
+ * WebCodecs does not route it to the encoder's error callback. The track then
+ * stays empty with no decoder config, and finalize() throws the
+ * unrelated-looking `Cannot read properties of null (reading 'colorSpace')`.
+ * A 0 passes that check but writes a zero-length sample. Either way the frame
+ * duration we already know is the right answer.
  */
 export function ensureChunkDuration(
   chunk: EncodedVideoChunk,
   fallbackUs: number,
 ): EncodedVideoChunk {
-  if (chunk.duration !== null) return chunk;
+  if (chunk.duration !== null && Number.isFinite(chunk.duration) && chunk.duration > 0)
+    return chunk;
   const data = new Uint8Array(chunk.byteLength);
   chunk.copyTo(data);
   return new EncodedVideoChunk({
@@ -857,8 +868,8 @@ export async function encodeVideoToMp4(opts: EncodeVideoOptions): Promise<Encode
         outChunk = new EncodedVideoChunk({
           type: chunk.type,
           timestamp: chunk.timestamp,
-          duration: chunk.duration ?? Math.round(frameDurationUs),
-          data: annexBToLengthPrefixed(bytes),
+          duration: Math.round(frameDurationUs),
+          data: annexBToLengthPrefixed(bytes, { dropParameterSets: chunk.type !== 'key' }),
         });
         outMeta = synthesizedConfig ? { decoderConfig: synthesizedConfig } : meta;
       }
