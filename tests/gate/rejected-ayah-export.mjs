@@ -309,8 +309,13 @@ await withGate(
         dominant: lastSibling.dominant,
         changed: lastSibling.totalChanged,
         verseKey: lastSibling.verseKey,
-        ratios: lastSibling.words.map((w) => Number(w.ratio.toFixed(3))),
-        words: lastSibling.words.length,
+        words: lastSibling.words.map((w) => ({
+          i: w.index,
+          ratio: Number(w.ratio.toFixed(3)),
+          ink: w.lumPlain,
+          box: [w.x, w.y, w.width, w.height],
+          boxPx: w.boxPx,
+        })),
       }),
     );
   },

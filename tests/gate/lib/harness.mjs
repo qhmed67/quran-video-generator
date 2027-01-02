@@ -185,6 +185,13 @@ export const PROBE_FRAME = async ({ timeline, tSeconds, width = 1080, height = 1
       ratio: lumPlain > 0 ? lumLit / lumPlain : 0,
       lumPlain,
       lumLit,
+      // Geometry is carried out of the page so a failure can say whether two
+      // words shared one box (which reads as "both words are the active one").
+      x: Number(w.x.toFixed(2)),
+      y: Number(w.y.toFixed(2)),
+      width: Number(w.width.toFixed(2)),
+      height: Number(w.height.toFixed(2)),
+      boxPx: Math.max(0, x1 - x0) * Math.max(0, y1 - y0),
     };
   });
   let dominant = -1;
