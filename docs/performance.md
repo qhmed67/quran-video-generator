@@ -157,3 +157,13 @@ budget.
   nothing fails if that grows.
 - **`npm run check` does not run the budget gate**; it needs a built static
   bundle, so CI runs it as its own step after `build:static`.
+- **The first-paint check has two blind spots, both measured.** A `fetch()` whose body is
+  never read produces no Resource Timing entry at all, so a fire-and-forget prefetch of
+  `data/` would not be counted (a fetch whose body is read is counted: 7,699 B for one
+  chapter file). And a cross-origin resource without `Timing-Allow-Origin` reports
+  `transferSize` 0, so third-party bytes do not add to the byte budget; only the
+  zero-third-party-host check catches them, and it catches them by host name.
+- **A sequential loader can slip past the data budget.** Four chapter fetches started in
+  parallel before `load` were counted at 19,506 B and failed the 16,384 B budget; the same
+  four started one after another only got the first one in before `load` (7,699 B) and
+  passed. The budget measures what crosses before `load`, not what the app intends to fetch.

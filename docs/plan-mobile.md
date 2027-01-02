@@ -443,6 +443,10 @@ phone. Everything above was measured in Chromium; no real-device run has been re
    Quran Foundation API terms and attribution, reciter audio redistribution terms, background
    media licenses, and store policy notes for religious content. **Surface anything unclear
    to the maintainer; do not guess.**
+3. Privacy: no analytics by default; if added, opt-in and documented. Privacy policy draft.
+4. Store assets and metadata drafts; versioning and changelog; signing keys are the maintainer's
+   job (document the steps, never commit keys).
+5. Update `README.md`, `docs/architecture.md` (remove the obsolete Kotlin plan), add `CONTRIBUTING.md`.
 
 **Status:**
 
@@ -461,10 +465,6 @@ phone. Everything above was measured in Chromium; no real-device run has been re
   policy and terms, and the Cloudflare account.
 - **Store assets and signing: not started.** No screenshots, no feature graphic, no store
   listing copy, no release keystore.
-3. Privacy: no analytics by default; if added, opt-in and documented. Privacy policy draft.
-4. Store assets and metadata drafts; versioning and changelog; signing keys are the maintainer's
-   job (document the steps, never commit keys).
-5. Update `README.md`, `docs/architecture.md` (remove the obsolete Kotlin plan), add `CONTRIBUTING.md`.
 
 ---
 
