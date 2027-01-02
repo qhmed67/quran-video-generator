@@ -131,3 +131,16 @@
   --shadow-2: 0 0 0 1px var(--rule), 0 24px 60px rgb(0 0 0 / 0.55);
   --shadow-modal: 0 0 0 1px var(--rule), 0 32px 80px rgb(0 0 0 / 0.7);
 }
+
+/* shadcn-style aliases (ADR-004). Second names for tokens that already exist;
+   no new palette value enters the repo. Kept in a layer so an unlayered rule
+   always wins over an alias. */
+@layer aliases {
+  :root {
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --border: var(--rule);
+    --ring: var(--accent);
+    --radius: var(--r-md);
+  }
+}

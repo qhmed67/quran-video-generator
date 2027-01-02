@@ -1,6 +1,6 @@
 # ADR-004, UI primitives: Radix plus class-variance-authority, painted by the existing tokens
 
-- **Status:** Accepted for Phase B of the modern-look pass. This branch (Phase A) lands this record and the CSS split only; no dependency is added here.
+- **Status:** Accepted. Phase A (this record, the CSS split) and Phase B (the first three control swaps) have landed on `refactor/ui-primitives`.
 - **Date:** 2027-01-02
 - **Supersedes nothing.** Discharges the repo rule in `docs/plan-mobile.md:432`.
 - **Related:** `DESIGN.md` (status: final, the token source of truth), ADR-002 (platform-free core), ADR-003 (mobile shell).
@@ -263,3 +263,70 @@ is byte-identical to the previous commit in both modes (`index-BMqXphM8.css`,
   not exercised because the runner turns animation and transition off outright.
 - Anything the app builds at runtime beyond the captured fixture, including the
   canvas.
+
+
+## Phase B record (this branch)
+
+Three controls moved onto Radix, behind the same class names, so the chrome does
+not move:
+
+| Control | Before | After |
+| --- | --- | --- |
+| Crop aspect segmented control (`CropModal.tsx`) | `role="group"`, `aria-pressed` per button, every option a tab stop, no arrow keys | `ToggleGroup` (`role="radiogroup"`), one tab stop, arrows move focus **and** check, `aria-checked` |
+| Inspector group tabs (`Inspector.tsx`) | `role="tablist"`/`role="tab"`/`aria-selected`, no `aria-controls`, no panel role, no arrow/Home/End | `Tabs` with `aria-controls`, `role="tabpanel"` and `aria-labelledby`, roving focus, arrows, Home/End |
+| Crop modal (`CropModal.tsx`) | `role="dialog"` + `aria-modal` + a window Escape listener; no focus in, no trap, no restore | `Dialog`: focus moves in on open, Tab is trapped, Escape closes, focus returns to the opener |
+
+What the swap needed beyond the primitives:
+
+- **Aliases** in `@layer aliases` in `tokens.css`: `--background`, `--foreground`,
+  `--border`, `--ring`, `--radius`, all `var()` references to existing tokens.
+  No new palette value.
+- **`cn()`** (`src/lib/cn.ts`) and a **`cva` Button** (`src/components/ui/button.tsx`)
+  used where the duplication was actually in the way: the modal's two footer
+  buttons. It emits `btn btn--primary` / `btn btn--secondary`, so nothing moves.
+- **`aria-checked` in the sheet.** Radix's single-select `ToggleGroup` renders
+  `role="radio"` and `aria-checked`, not `aria-pressed`, so
+  `.segmented button[aria-pressed='true']` also matches `[aria-checked='true']`.
+  Without that the checked option would have painted as unchecked.
+- **Home/End on the tablist.** Radix moves focus with the arrows but does not
+  handle Home/End, so the tablist handles those two keys itself.
+- **Explicit focus restore.** Radix's own restore did not fire when the dialog is
+  unmounted by its parent rather than closed by Radix, so the modal captures
+  `document.activeElement` during render and focuses it again on unmount.
+- **Outside-click dismissal stays off.** Radix would make a backdrop click close
+  the dialog; the modal never did that, so `onPointerDownOutside` prevents it.
+- **Focus guards out of the flex flow.** Radix inserts two focus-guard spans
+  inside the dialog content, which would have added two flex gaps to `.modal`;
+  one rule in `modal.css` takes them out of flow.
+
+Evidence, all in a real browser with the keyboard alone
+(`npm run test:gate:a11y-keyboard`, 18 checks, fixture `tests/a11y.html` mounting
+the real components and the real sheet):
+
+```
+Tab -> #open-crop   Tab -> tab "Text" (selected, tabindex=0, the only tab stop)
+ArrowRight -> tab "Effects" (selected)
+aria-controls=...-content-effects role=tabpanel aria-labelledby=...-trigger-effects
+End -> tab "Animation"    Home -> tab "Text"
+Tab -> tabpanel
+Enter (on #open-crop) -> radio "9:16" (focus entered the dialog)
+Tab x10 -> always inside the dialog (trapped)
+ArrowRight -> radio "1:1" focused and checked
+Tab -> Cancel (left the group in one press)
+Escape -> dialog removed, focus back on #open-crop
+```
+
+The guard held: the 7 golden shots are still `changed=0 (0.000%)`, `maxDiff=0`,
+and the computed-style parity digest is `428a383d43f63a10`, the same value the
+baseline produces on `main` `f3a4433`. That baseline is now generated with custom
+properties excluded from the hash: a custom property is an input, not a painted
+value, so adding an alias must not read as a style change. Anything an alias
+paints still shows up in the longhand that uses it.
+
+Cost, measured with `npm run build` on `f3a4433` and on this branch:
+JavaScript 471,768 -> 550,800 bytes (+79.0 kB raw, +25.7 kB gzip);
+CSS 37,142 -> 37,421 bytes. The JavaScript is Radix's focus management, portals,
+dismissable layers and the roving-focus group, which is the behaviour this ADR
+set out to stop hand-rolling. If that number needs to come down, the lever is
+importing the primitives individually rather than through the package index,
+which is a follow-up with its own measurement.

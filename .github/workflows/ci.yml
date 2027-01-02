@@ -42,6 +42,11 @@ jobs:
       - name: CSS computed-style parity gate
         run: npm run test:gate:css-parity
 
+      # Keyboard-only proof for the three controls ADR-004 fixes: inspector
+      # tabs, the crop modal's segmented control, and the modal's focus trap.
+      - name: Keyboard accessibility gate
+        run: npm run test:gate:a11y-keyboard
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
