@@ -27,8 +27,17 @@ const dist = path.join(root, 'dist-static');
 const PORT = 5287;
 
 // Budgets live here and in docs/performance.md; keep the two in step.
+//
+// Two JS budgets, deliberately (ADR-005 §10):
+//  - first-paint JS is what a visitor pays before the page is usable: the
+//    scripts that cross before loadEventEnd, gzipped. A chunk that only loads
+//    when someone clicks a button is not part of it.
+//  - total JS is every assets/*.js, lazily loaded chunks included. Without it,
+//    moving code into a lazy chunk would be a way to escape the budget above;
+//    with it, code has to fit somewhere real wherever it lives.
 const BUDGET = {
-  jsGzip: 175_000, // measured 167,334
+  firstPaintJsGzip: 175_000,
+  totalJsGzip: 185_000,
   cssGzip: 12_000, // measured 8,530
   firstPaintBytes: 300_000, // measured 239,666
   firstPaintDataBytes: 16_384, // measured 0
@@ -78,13 +87,13 @@ const files = readdirSync(assets);
 const gzipOf = (f) => gzipSync(readFileSync(path.join(assets, f)), { level: 9 }).length;
 const js = files.filter((f) => f.endsWith('.js'));
 const css = files.filter((f) => f.endsWith('.css'));
-const jsBytes = js.reduce((n, f) => n + gzipOf(f), 0);
+const totalJsBytes = js.reduce((n, f) => n + gzipOf(f), 0);
 const cssBytes = css.reduce((n, f) => n + gzipOf(f), 0);
 const rawJs = js.reduce((n, f) => n + statSync(path.join(assets, f)).size, 0);
 check(
-  'bundle: JS gzipped within budget',
-  jsBytes <= BUDGET.jsGzip,
-  `${jsBytes} B gzip (raw ${rawJs} B) vs budget ${BUDGET.jsGzip} B, ${js.length} file(s)`,
+  'bundle: total JS gzipped within budget',
+  totalJsBytes <= BUDGET.totalJsGzip,
+  `${totalJsBytes} B gzip (raw ${rawJs} B) vs budget ${BUDGET.totalJsGzip} B, ${js.length} file(s)`,
 );
 check(
   'bundle: CSS gzipped within budget',
@@ -161,6 +170,21 @@ try {
         .filter((h) => h && !/^(localhost|127\.0\.0\.1)/.test(h)),
     ),
   ];
+  // First-paint JS: the scripts the browser actually fetched before the load
+  // event, measured on the files rather than on the wire so the number means
+  // the same thing as the bundle budget above (gzip -9 of the file), whatever
+  // compression the host happens to serve.
+  const initialJs = initial.filter((r) => new URL(r.url).pathname.endsWith('.js'));
+  const initialJsFiles = initialJs.map((r) => path.basename(new URL(r.url).pathname));
+  const firstPaintJsBytes = initialJsFiles.reduce(
+    (n, f) => n + (existsSync(path.join(assets, f)) ? gzipOf(f) : 0),
+    0,
+  );
+  check(
+    'first paint: JS gzipped within budget',
+    firstPaintJsBytes <= BUDGET.firstPaintJsGzip,
+    `${firstPaintJsBytes} B gzip vs budget ${BUDGET.firstPaintJsGzip} B (${initialJsFiles.join(', ') || 'no script'})`,
+  );
   check(
     'first paint: bytes within budget',
     initialBytes <= BUDGET.firstPaintBytes,

@@ -57,17 +57,19 @@ tests/export-loop-results
 # The mobile build's flags are part of the shell, not a local secret
 !.env.mobile
 
-# Agent / planning files — intentionally not versioned
-AGENTS.md
-agent
-.opencode/
-# Root-anchored on purpose: a bare `core/` also matched packages/core/, so
-# every new file in the core package was silently untracked.
+# Agent / planning files — intentionally not versioned.
+# Root-anchored on purpose: a bare pattern here matches at any depth, so `core/`
+# silently ignored packages/core/ and `agent` would ignore src/agent/. Every
+# entry in this block is a root-level path, so every entry is anchored.
+/AGENTS.md
+/agent/
+/.opencode/
+/.plan/
 /core/
-.plan/
 
-# Design exploration folders that never ship
-redesign video creator/
+# Design exploration folders that never ship (root-anchored: a bare name
+# matches at any depth, which is how a real source folder can vanish)
+/redesign video creator/
 
 # TypeScript build info
 *.tsbuildinfo

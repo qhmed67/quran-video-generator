@@ -208,6 +208,7 @@ const outputSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['audioCodec'],
+        params: { code: 'RECIPE_CONTAINER_CODEC' },
         message: 'a webm container carries opus audio (Opus-in-MP4 is never written)',
       });
     }
@@ -215,6 +216,7 @@ const outputSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['audioCodec'],
+        params: { code: 'RECIPE_CONTAINER_CODEC' },
         message: 'an mp4 container carries AAC or no audio (Opus-in-MP4 is never written)',
       });
     }
@@ -337,6 +339,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['recitation', 'toAyah'],
+        params: { code: 'RECIPE_RANGE_EMPTY' },
         message: `the range is empty: toAyah (${toAyah}) is below fromAyah (${fromAyah})`,
       });
     }
@@ -346,6 +349,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['pins', 'canonicalText', 'surah'],
+        params: { code: 'RECIPE_TEXT_PIN_SURAH' },
         message: `the text pin is for surah ${recipe.pins.canonicalText.surah} but the recipe recites surah ${surah}`,
       });
     }
@@ -358,6 +362,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['pins', 'canonicalText', 'verses'],
+        params: { code: 'RECIPE_TEXT_PIN_RANGE' },
         message: `the text pin must list ${expectedKeys.length} ayat in range order (${expectedKeys[0]}..${expectedKeys[expectedKeys.length - 1]}); it lists ${pinnedKeys.length} (${pinnedKeys[0] ?? 'none'}..${pinnedKeys[pinnedKeys.length - 1] ?? 'none'})`,
       });
     }
@@ -367,6 +372,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['pins', 'timing', 'reciterId'],
+        params: { code: 'RECIPE_TIMING_PIN_RECITER' },
         message: `the timing pin is for reciter ${recipe.pins.timing.reciterId} but the recipe names ${recipe.recitation.reciterId}`,
       });
     }
@@ -375,6 +381,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['pins', 'timing', 'verses'],
+        params: { code: 'RECIPE_TIMING_PIN_RANGE' },
         message: 'the timing pin must list one window per ayah in range order',
       });
     }
@@ -384,12 +391,14 @@ export const recipeSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['pins', 'timing', 'rejectedAyahs'],
+          params: { code: 'RECIPE_REJECTED_AYAH_PIN' },
           message: `${key} is listed as rejected but has no window in the timing pin`,
         });
       } else if (row.words !== 0) {
         ctx.addIssue({
           code: 'custom',
           path: ['pins', 'timing', 'rejectedAyahs'],
+          params: { code: 'RECIPE_REJECTED_AYAH_PIN' },
           message: `${key} is listed as rejected but the pin gives it ${row.words} words`,
         });
       }
@@ -401,6 +410,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['pins', 'translation'],
+        params: { code: 'RECIPE_TRANSLATION_PIN_MISSING' },
         message:
           'the recipe draws a translation, so it must pin it: add pins.translation (per-ayah digests of the served translation), or set captions.translation.enabled to false',
       });
@@ -410,6 +420,7 @@ export const recipeSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['pins', 'translation', 'translationId'],
+          params: { code: 'RECIPE_TRANSLATION_PIN_ID' },
           message: `the translation pin is for id ${recipe.pins.translation.translationId} but the recipe draws id ${recipe.captions.translation.translationId}`,
         });
       }
@@ -418,6 +429,7 @@ export const recipeSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['pins', 'translation', 'verses'],
+          params: { code: 'RECIPE_TRANSLATION_PIN_RANGE' },
           message: 'the translation pin must list one digest per ayah in range order',
         });
       }
@@ -428,6 +440,7 @@ export const recipeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['highlight', 'wordHighlight'],
+        params: { code: 'RECIPE_WORD_TIMING_UNAVAILABLE' },
         message: `word highlight was requested, but the pinned timing for ${recipe.recitation.reciterId} is "${recipe.pins.timing.granularity}" (${recipe.pins.timing.sourceChain.join(' -> ')}); drop wordHighlight or pick a reciter with word timing`,
       });
     }
@@ -441,6 +454,7 @@ export const recipeSchema = z
           ctx.addIssue({
             code: 'custom',
             path: ['style', 'rules', index, 'target'],
+            params: { code: 'RECIPE_RULE_OUT_OF_RANGE' },
             message: `targets ${ref.surah}:${ref.ayah}, which is outside the recitation range ${surah}:${fromAyah}-${toAyah}`,
           });
         }
@@ -503,6 +517,22 @@ function collectForbidden(
 }
 
 /**
+ * The code a caller branches on, for every issue `parseRecipe` can return.
+ *
+ * Hand-written checks carry their own code (zod keeps it in `params`); the
+ * shape errors the schema itself produces get one from their kind, so a caller
+ * never has to guess whether a rejection is a shape error or a recipe rule.
+ */
+function codeOf(issue: { code: string; params?: unknown }, path: string): string {
+  const own = (issue.params as { code?: string } | undefined)?.code;
+  if (own) return own;
+  if (issue.code === 'unrecognized_keys') return 'RECIPE_UNKNOWN_FIELD';
+  if (path === 'output.width' || path === 'output.height') return 'RECIPE_FRAME_SIZE';
+  if (path === 'captions.translation.translationId') return 'RECIPE_TRANSLATION_ID';
+  return 'RECIPE_SCHEMA';
+}
+
+/**
  * Validate an untrusted recipe.
  *
  * Returns every problem, not just the first, each with a `path` and a `code`
@@ -525,7 +555,7 @@ export function parseRecipe(input: unknown): RecipeParseResult {
           keys.length > 0 && keys.every((key) => forbiddenPaths.has(`${path}.${key}`));
         if (explained) continue;
       }
-      issues.push({ path, message: issue.message });
+      issues.push({ path, message: issue.message, code: codeOf(issue, path) });
     }
   }
   if (issues.length > 0 || !result.success) {

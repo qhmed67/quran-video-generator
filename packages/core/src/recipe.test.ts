@@ -372,6 +372,38 @@ describe('recipe schema: cross-field rejections a caller can act on', () => {
     );
   });
 
+  it('gives every rejection a code a caller can branch on', () => {
+    // The ADR tells callers to branch on `code`, so no issue may come back
+    // without one — including the shape errors the schema produces itself.
+    const cases: unknown[] = [
+      mutated((d) => (d.extra = 1)),
+      mutated((d) => (d.recitation.text = 'يس')),
+      mutated((d) => (d.recitation.surah = 115)),
+      mutated((d) => (d.recitation.toAyah = 0)),
+      mutated((d) => (d.pins.canonicalText.verses = [])),
+      mutated((d) => (d.pins.timing.reciterId = 'someone-else')),
+      mutated((d) => (d.pins.translation.translationId = 20)),
+      mutated((d) => delete d.pins.translation),
+      mutated((d) => (d.output.width = 1081)),
+      mutated((d) => (d.output.container = 'webm')),
+      mutated((d) => (d.captions.translation.translationId = 9999)),
+      mutated((d) => (d.style.rules[0].target = { kind: 'ayah', surah: 36, ayah: 40 })),
+      mutated((d) => (d.pins.timing.rejectedAyahs = ['36:2'])),
+      'not an object at all',
+      {},
+    ];
+    for (const doc of cases) {
+      const result = parseRecipe(doc);
+      expect(result.ok).toBe(false);
+      if (result.ok) continue;
+      expect(result.issues.length).toBeGreaterThan(0);
+      for (const issue of result.issues) {
+        expect(issue.code, `${issue.path}: ${issue.message}`).toBeTruthy();
+        expect(issue.path).toBeTruthy();
+      }
+    }
+  });
+
   it('reports every problem, not only the first', () => {
     const result = parseRecipe(
       mutated((d) => {

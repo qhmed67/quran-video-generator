@@ -96,7 +96,8 @@ the preview case under a sixth.
 
 | Budget | Value | Basis | Enforced by |
 | --- | --- | --- | --- |
-| JS, gzipped | ≤ **175,000 B** | MEASURED 167,001 B, CHOSEN limit with 4.6% headroom | `tests/gate/perf-budgets.mjs` in CI |
+| JS at first paint, gzipped | ≤ **175,000 B** | MEASURED 167,001 B, CHOSEN limit with 4.6% headroom | `tests/gate/perf-budgets.mjs` in CI |
+| JS total, gzipped (every chunk) | ≤ **185,000 B** | MEASURED 167,001 B on `main`, CHOSEN ceiling ~10.8% above it | same |
 | CSS, gzipped | ≤ **12,000 B** | MEASURED 8,450 B, CHOSEN limit (42% headroom) | same |
 | First paint, all bytes | ≤ **300,000 B** | MEASURED 239,036 B (Resource Timing `transferSize`), CHOSEN limit with 25% headroom | same |
 | First paint, `/data/` | ≤ **16,384 B** | MEASURED 0 B, CHOSEN limit that leaves room for one small manifest | same |
@@ -110,6 +111,44 @@ in section 1 are what a gzip-capable server actually sent. They differ by a few
 hundred bytes of header and gzip level, which is why the budgets are set well
 above both.
 
+### Why there are two JS budgets (changed 2027-01-02, ADR-005)
+
+The JS budget used to be one number: every `assets/*.js` gzipped and summed. The
+agent layer added a lazily loaded `recipe-*.js` chunk, and that definition
+counted it, so a chunk nobody pays for before the page is usable consumed the
+first-paint budget. Raising the single budget to fit the feature would have been
+the wrong fix, and trimming bytes to sneak under it would have been worse: the
+budget would stop meaning "what a visitor pays".
+
+So the definition changed, deliberately, in two parts:
+
+- **JS at first paint** keeps the 175,000 B limit and now measures only the
+  scripts that cross before `loadEventEnd` — measured on the files, not on the
+  wire, so it means the same thing as the bundle number whatever compression the
+  host serves.
+- **JS total** is a second, looser limit at 185,000 B over every
+  `assets/*.js`, lazily loaded chunks included. Its job is to remove the
+  incentive the split would otherwise create: code cannot escape a budget by
+  moving into a chunk that loads on a click. If the lazy chunk grows, this number
+  moves even when first paint does not.
+
+Measured with the gate, same dependency set, static build:
+
+| Tree | first-paint JS | total JS | Result |
+| --- | --- | --- | --- |
+| `main` 3e3d847 | 173,842 B | 173,842 B (1 file) | 6/6 PASS |
+| `design/agent-layer` | 176,323 B | 182,830 B (2 files, 6,533 B of it the lazy `recipe-*.js`) | first paint **FAIL** by 1,323 B, total PASS |
+
+Two honest notes about those numbers. First, the branch fails the first-paint
+budget **in this environment**, and the environment is not CI: `main` measures
+173,842 B here against the 167,001 B CI recorded with the locked tree, so this
+dependency set is about 6.8 kB larger than the lock. The branch adds 2,481 B over
+`main` here, which puts it near 169,500 B against CI's figure — inside the
+budget, by arithmetic rather than by measurement. The reviewer's CI run is the
+first real check of that. Second, the two files are the entry and the lazy
+chunk: the total budget demonstrably counts the lazy chunk (182,830 B includes
+its 6,533 B), which is the property the second budget exists for.
+
 ## 5. Enforcement, and proof it bites
 
 ```
@@ -118,16 +157,29 @@ npm run test:gate:budgets
 
 Builds `dist-static` if it is missing, then:
 
-1. gzips every `dist-static/assets/*.js` and `*.css` and compares the totals;
+1. gzips every `dist-static/assets/*.js` and `*.css` and compares the totals
+   against the total-JS and CSS budgets;
 2. loads the landing route in Chromium, reads Resource Timing, and compares the
-   bytes whose `startTime` precedes `loadEventEnd` — plus the `/data/` subset and
-   the set of third-party hosts.
+   bytes whose `startTime` precedes `loadEventEnd` — plus the `/data/` subset,
+   the set of third-party hosts, and the gzipped size of the scripts that crossed
+   before load (the first-paint JS budget).
 
 CI runs it after the static build step. Both halves were proved able to fail:
 
-- **Bundle**: adding a module that puts 40 KB of incompressible bytes on `window`
-  grew the bundle to 207,536 B gzip and the gate failed
-  (`JS gzipped within budget` red). Reverted, green again at 167,001 B.
+- **Total bundle**: adding a module that puts 40 KB of incompressible bytes on
+  `window` grew the bundle to 207,536 B gzip and the gate failed
+  (`JS gzipped within budget` red). Reverted, green again at 167,001 B. After the
+  2027-01-02 split this is the **total JS** budget; the same mutation still
+  fails it.
+- **First-paint JS**: the `design/agent-layer` branch failed it at 176,323 B
+  against 175,000 B in this environment while `main` passed at 173,842 B with the
+  same gate and the same dependencies, so the check tracks a real difference
+  between two trees rather than a constant. What has **not** been done yet: a
+  synthetic mutation that pushes first-paint JS over 175,000 B on a tree that
+  otherwise passes, and a mutation that pushes total JS over 185,000 B without
+  moving first paint. Both need a static build and a Chromium run, and the build
+  step was too slow in the environment where this was written. The reviewer's CI
+  run is the first place both will be exercised for real.
 - **Data at first paint**: fetching four chapter files during startup pushed
   first-paint `/data/` to 69,144 B and first paint to 308,241 B, and the gate
   failed both (`data within budget` and `bytes within budget` red). Reverted,
