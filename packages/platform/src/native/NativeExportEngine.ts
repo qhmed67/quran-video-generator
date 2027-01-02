@@ -9,16 +9,18 @@ import type {
 import { ScreenWakeLock } from './keepAwake';
 
 /**
- * The ExportEngine the shell uses: the encoding engine itself, wrapped in
- * the lifecycle a phone needs.
+ * Export lifecycle wrapper: keeps the screen awake for the length of an
+ * export and releases the lock on success, failure and cancellation.
  *
- * `id` is the wrapped engine's id, never `'native'`. The native
- * `QvgExport` hardware encoder is Phase 5 of `docs/plan-mobile.md` and does
- * not exist yet, so claiming `'native'` here would misreport which encoder
- * produced the file, the UI shows that id to the user.
+ * NOT WIRED INTO THE SHIPPED APP YET. `src/App.tsx` calls
+ * `src/export/webcodecs.ts` directly and constructs no `ExportEngine`, so
+ * this class does not run on device. It is the seam Phase 5's native
+ * `QvgExport` encoder plugs into, and it is tested here so that wiring it
+ * later is a two-line change rather than a new implementation.
  *
- * What the wrapper adds today: the screen stays awake for the length of the
- * export, and the lock is released on success, failure and cancellation.
+ * `id` is the wrapped engine's id, never `'native'`: the hardware encoder
+ * does not exist yet, and the UI shows that id to the user, so claiming
+ * `'native'` would misreport which encoder produced the file.
  */
 export class NativeExportEngine implements ExportEngine {
   readonly id: ExportEngineId;

@@ -126,10 +126,9 @@ export class FakeWakeLock implements WakeLockApiLike {
   async request(_type: 'screen'): Promise<WakeLockSentinelLike> {
     this.requests += 1;
     if (this.failWith) throw this.failWith;
-    const self = this;
     return {
-      async release(): Promise<void> {
-        self.releases += 1;
+      release: async (): Promise<void> => {
+        this.releases += 1;
       },
     };
   }

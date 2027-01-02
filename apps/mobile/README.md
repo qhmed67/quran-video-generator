@@ -47,8 +47,11 @@ Output: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
   `Directory.Data`, not `localStorage` (`NativeStoragePort`).
 - Saving an export: the file is written to `Directory.Cache` and handed to the
   OS share sheet (`NativeFilePort`), there is no download folder to write to.
-- Export: the WebCodecs engine, wrapped so the screen stays awake
-  (`NativeExportEngine` + `ScreenWakeLock`).
+- Export: unchanged. `src/App.tsx` still calls `src/export/webcodecs.ts`
+  directly, so the WebView's WebCodecs path is what runs on the phone.
+  `NativeExportEngine` + `ScreenWakeLock` exist and are tested, but nothing
+  constructs them yet: they are the seam Phase 5's native encoder plugs into.
+  Do not read them as a shipped behaviour.
 - Status bar: no overlay, text colour follows the app theme.
 
 ## Not verified
@@ -56,3 +59,9 @@ Output: `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
 The APK builds, but it has never been installed or run: no device and no
 emulator were available. The export → share → gallery flow is UNKNOWN until
 someone runs it on a real phone. iOS is not generated at all (needs macOS).
+
+## What actually runs on device today
+
+Storage (`NativeStoragePort`), the file port (`NativeFilePort`) and the status
+bar (`NativeStatusBar`, installed by `compat.ts`). Nothing else. The wake-lock
+export wrapper is not constructed by any app code yet.

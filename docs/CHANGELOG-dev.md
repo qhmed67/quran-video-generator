@@ -401,8 +401,9 @@ lines) still awaits splitting after Phase 2's more urgent splits.
   `public/download.png`.
 - Native adapters in `packages/platform/src/native/` behind the existing ports:
   `NativeStoragePort` (app data directory), `NativeFilePort` (cache + share
-  sheet), `NativeExportEngine` (wake lock around the WebCodecs engine),
-  `ScreenWakeLock`, `NativeStatusBar`, and `bridge.ts`, the only module that
+  sheet), `NativeExportEngine` (wake lock around an export engine; NOT wired
+  into the app yet, `src/App.tsx` still calls `src/export/webcodecs.ts`
+  directly), `ScreenWakeLock`, `NativeStatusBar`, and `bridge.ts`, the only module that
   imports a Capacitor plugin. Unit-tested against an in-memory bridge
   (24 tests), so they run in Node.
 - `npm run build:mobile` (`--mode mobile`) swaps `@qvg/platform/web` for the
@@ -418,7 +419,8 @@ registered); `build:mobile` produces `dist-mobile` with the native adapters in
 the bundle; `./gradlew assembleDebug` succeeded in a sandbox with JDK 21 + SDK 36
 installed by hand (18.8 MB APK, minSdk 24, targetSdk 36).
 
-**Deferred / unverified.** The APK has never been installed or run (no device,
+**Deferred / unverified.** What runs on device today is storage, the file port
+and the status bar. The APK has never been installed or run (no device,
 no emulator): the export → share flow on Android is UNKNOWN. The CI Android job
 has not executed. iOS is not generated (needs macOS) and is decided at iOS 26
 minimum, because below that a WebView export has no audio track.

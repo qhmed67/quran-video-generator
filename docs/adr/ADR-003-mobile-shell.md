@@ -44,6 +44,13 @@ consume `dist-static` unchanged.
 `compat.ts` also installs the shell chrome (status bar) on import, since it is
 the one module the mobile build is guaranteed to evaluate before React mounts.
 
+Because the alias replaces the **whole** `@qvg/platform/web` module, `compat.ts`
+re-exports every other name that module exports (HTTP, audio, fonts, haptics)
+from the web implementations: only storage and files have native adapters, and
+a future import of one of the others must resolve to a working adapter rather
+than to `undefined`. `compat.test.ts` asserts the two export surfaces are
+identical, so they cannot drift silently.
+
 ### 2. Plugins: Filesystem, Share, StatusBar, and the platform wake lock
 
 | Need | Choice | Why |
@@ -66,10 +73,18 @@ only module that imports a Capacitor plugin. The port interfaces in
 `native/`. The adapters take a `NativeBridge`, which is why they are unit-tested
 in Node against an in-memory fake (`fakeBridge.ts`) rather than only on a device.
 
-`NativeExportEngine` wraps the WebCodecs engine and adds the screen wake lock
-around `export()`. **It keeps the wrapped engine's `id`**, it is not `'native'`.
-The hardware-encoder `QvgExport` plugin is Phase 5 and does not exist yet;
-reporting `'native'` here would misreport which encoder produced the file.
+`NativeExportEngine` wraps an engine and adds the screen wake lock around
+`export()`. **It is not wired into the shipped app yet**: `src/App.tsx` calls
+`src/export/webcodecs.ts` directly and constructs no `ExportEngine`, so the
+wrapper does not run on device today. It is the seam Phase 5's `QvgExport`
+plugs into, and it is unit-tested so that wiring it is a two-line change.
+**It keeps the wrapped engine's `id`**, it is never `'native'`: the hardware
+encoder does not exist yet and the UI shows that id to the user, so claiming
+`'native'` would misreport which encoder produced the file.
+
+**What actually runs on a device today:** storage (`NativeStoragePort`), the
+file port (`NativeFilePort`) and the status bar (`NativeStatusBar`, installed
+by `compat.ts`). Nothing else.
 
 ### 4. The hard constraint: WebView codecs decide the iOS floor
 
@@ -136,6 +151,9 @@ Icons are generated from `public/download.png` by `apps/pwa/generate-icons.py`
 
 ## Not verified here, treat as UNKNOWN
 
+- **The export wrapper does not run.** `NativeExportEngine` and
+  `ScreenWakeLock` are tested but no app code constructs them; the phone
+  exports through `src/export/webcodecs.ts` like the browser.
 - **The APK has never been installed or run.** No device, no emulator. The
   full flow (choose surah → style a word → export → share) is unverified on
   Android.
