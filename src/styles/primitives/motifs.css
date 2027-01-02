@@ -1,0 +1,63 @@
+/* Motifs: the ayah rosette, the ruled frame and the section rule (DESIGN.md 89-110). */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Motifs
+   ═══════════════════════════════════════════════════════════════════ */
+
+.rosette {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  color: var(--ink-2);
+}
+
+.rosette::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: var(--rosette) center / contain no-repeat;
+  mask: var(--rosette) center / contain no-repeat;
+}
+
+.rosette > span {
+  position: relative;
+  font-family: var(--font-ui);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Ruled frame — a hairline that frames the artifact, plus a ghost offset */
+.rule-frame {
+  position: relative;
+  padding: var(--s-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+}
+
+/* Panel heading rule that runs to the edge of the rail */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-4);
+}
+
+.section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.section-head__title {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

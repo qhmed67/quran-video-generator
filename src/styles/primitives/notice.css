@@ -1,0 +1,75 @@
+/* Notices: warn, danger and info, with their dismiss button. */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Notices
+   ═══════════════════════════════════════════════════════════════════ */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.notice svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  width: 15px;
+  height: 15px;
+}
+
+.notice--warn {
+  border-color: color-mix(in oklab, var(--warn), transparent 60%);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.notice--danger {
+  border-color: color-mix(in oklab, var(--danger), transparent 60%);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Saved / imported confirmations: ink, not a warning colour. */
+.notice--info {
+  border-color: var(--rule-strong);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.notice__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice__close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -4px -4px 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+}
+
+.notice__close:hover {
+  opacity: 1;
+  background: color-mix(in oklab, currentColor, transparent 88%);
+}
+
+.notice__close svg {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
