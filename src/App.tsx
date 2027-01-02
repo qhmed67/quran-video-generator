@@ -85,6 +85,49 @@ import type { Project } from '@qvg/core';
 /* ── Types & constants ── */
 
 const TRANSLATION_ID = 131;
+
+/**
+ * A notice must never render an unbounded provider string. Short human
+ * messages pass through; anything carrying a URL or a payload is split into
+ * its sentence and a Details disclosure, so the screen stays readable and the
+ * raw text is still there for whoever needs it.
+ */
+function NoticeBody({ text }: { text: string }) {
+  const providerish = /https?:\/\//i.test(text) || text.length > 120;
+  if (!providerish) return <>{text}</>;
+  const cut = text.search(/https?:\/\//i);
+  const sentence =
+    cut > 0
+      ? text
+          .slice(0, cut)
+          .replace(/[\s(:–—-]+$/, '')
+          .trim()
+      : '';
+  return (
+    <>
+      <p>{sentence || 'The data service could not be reached.'}</p>
+      <details className="notice__detail">
+        <summary>Details</summary>
+        <p>{text}</p>
+      </details>
+    </>
+  );
+}
+
+/**
+ * A provider's error string belongs in the log. The screen gets one sentence
+ * a person can act on; the raw text is kept behind a disclosure.
+ */
+function audioFailureSentence(raw: string): string {
+  const text = raw.toLowerCase();
+  if (text.includes('cors') || text.includes('failed to fetch') || text.includes('network')) {
+    return 'The recitation audio could not be downloaded. Check the connection and try again.';
+  }
+  if (text.includes('decode') || text.includes('media') || text.includes('format')) {
+    return 'This device could not play the recitation audio.';
+  }
+  return 'The recitation audio could not be loaded.';
+}
 const SNAP_PX = 14;
 const MIN_BOX = 60;
 const BUILD_DEBOUNCE_MS = 220;
@@ -1210,7 +1253,7 @@ export default function App() {
       return null;
     }
     if (audioLoadError) {
-      setError(`Export disabled: ${audioLoadError}.`);
+      setError(`Export disabled. ${audioFailureSentence(audioLoadError)}`);
       return null;
     }
     setIsExporting(true);
@@ -1550,17 +1593,17 @@ export default function App() {
         <div className="notice-stack" role="region" aria-label="Messages">
           {error && (
             <Notice tone="danger" onClose={() => setError(null)}>
-              {error}
+              <NoticeBody text={error} />
             </Notice>
           )}
           {audioWarning && (
             <Notice tone="warn" onClose={() => setAudioWarning(null)}>
-              {audioWarning}
+              <NoticeBody text={audioWarning} />
             </Notice>
           )}
           {notice && (
             <Notice tone="warn" onClose={() => setNotice(null)}>
-              {notice}
+              <NoticeBody text={notice} />
             </Notice>
           )}
           {projectStore.message && (
@@ -1625,10 +1668,13 @@ export default function App() {
               </div>
             )}
             {catalogError && (
-              <p className="rail__note" role="alert">
-                Live reciter list unavailable — showing bundled reciters only. (
-                {catalogError.slice(0, 220)})
-              </p>
+              <div className="rail__note" role="alert">
+                <p>Live reciter list unavailable — showing bundled reciters only.</p>
+                <details className="notice__detail">
+                  <summary>Details</summary>
+                  <p>{catalogError}</p>
+                </details>
+              </div>
             )}
             <MushafPage
               surah={surah}
@@ -2157,9 +2203,10 @@ export default function App() {
 
           <div className="transport__actions">
             {audioLoadError && (
-              <span className="rail__note" role="alert">
-                Export disabled: {audioLoadError}
-              </span>
+              <details className="transport__error" role="alert">
+                <summary>{audioFailureSentence(audioLoadError)}</summary>
+                <p className="transport__error-detail">{audioLoadError}</p>
+              </details>
             )}
             <button
               type="button"

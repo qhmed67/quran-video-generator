@@ -184,3 +184,19 @@
 .mushaf__skeleton:last-child {
   width: 54%;
 }
+
+/* Provider detail stays behind a disclosure and wraps inside it. */
+.mushaf__detail summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.mushaf__detail p {
+  margin: var(--s-1) 0 0;
+  max-height: 7em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-family: var(--font-measure);
+  font-size: var(--text-2xs);
+  color: var(--muted);
+}

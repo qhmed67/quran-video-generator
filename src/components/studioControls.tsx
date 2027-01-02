@@ -191,7 +191,7 @@ export function exportDisabledReason(state: {
   if (!state.hasTimeline) return 'Load a recitation range first.';
   if (state.isExporting) return 'Export is already running.';
   if (!state.audioUrl) return 'No audio is available for this recitation.';
-  if (state.audioLoadError) return `Export disabled: ${state.audioLoadError}.`;
+  if (state.audioLoadError) return 'Export disabled: the recitation audio did not load.';
   return null;
 }
 

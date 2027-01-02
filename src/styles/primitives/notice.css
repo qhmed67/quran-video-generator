@@ -5,6 +5,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 .notice {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: flex-start;
   gap: var(--s-2);
@@ -71,5 +72,30 @@
 .notice__close svg {
   width: 13px;
   height: 13px;
+  margin: 0;
+}
+
+/* The raw provider text, behind a disclosure and inside its own box. */
+.notice__detail {
+  margin-top: var(--s-1);
+  font-size: var(--text-2xs);
+}
+
+.notice__detail summary {
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.notice__detail p {
+  margin: var(--s-1) 0 0;
+  max-height: 7em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-family: var(--font-measure);
+  color: var(--muted);
+}
+
+.notice p {
   margin: 0;
 }

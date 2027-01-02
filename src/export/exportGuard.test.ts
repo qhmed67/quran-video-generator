@@ -15,7 +15,7 @@ describe('exportDisabledReason', () => {
 
   it('disables export with a clear reason when audio failed to load', () => {
     const reason = exportDisabledReason({ ...ready, audioLoadError: 'audio failed to load' });
-    expect(reason).toBe('Export disabled: audio failed to load.');
+    expect(reason).toBe('Export disabled: the recitation audio did not load.');
   });
 
   it('disables export when audioUrl is empty or timeline is missing', () => {

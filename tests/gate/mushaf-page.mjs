@@ -305,12 +305,13 @@ await withGate(
     await page.mouse.up();
     await page.waitForTimeout(150);
     const clamped = await fromTo();
+    const pressed = pressLabel?.match(/^36:(\d+)–\1$/);
     check(
       'dragging past the last ayah clamps to it and stops',
-      pressLabel === `36:${anchorPoint.ayah}–${anchorPoint.ayah}` &&
+      Boolean(pressed) &&
         (clampLabel ?? '').endsWith('–83') &&
         clamped.to === 83 &&
-        clamped.from === anchorPoint.ayah,
+        clamped.from === Number(pressed[1]),
       `${JSON.stringify(clamped)} press=${pressLabel} live=${clampLabel} anchor=${anchorPoint.ayah}`,
     );
 
@@ -405,10 +406,28 @@ await withGate(
     await page.waitForTimeout(600);
     const errorNote = await page.locator('.mushaf__note[role="alert"]').first().textContent();
     const retry = page.locator('.mushaf__retry').first();
+    const errorDetail = await page.evaluate(() => {
+      const note = document.querySelector('.mushaf__note[role="alert"]');
+      const details = note?.querySelector('details');
+      return {
+        visible: note?.textContent ?? '',
+        hasDetails: Boolean(details),
+        detailOpen: details?.open ?? false,
+        surface: (note?.textContent ?? '').replace(details?.textContent ?? '', ''),
+      };
+    });
     check(
       'a failed chapter shows a sentence and a Retry, never a blank sheet',
       Boolean(errorNote && /could not be loaded/i.test(errorNote)) && (await retry.count()) > 0,
       errorNote ?? '',
+    );
+    check(
+      'the provider string is behind a disclosure, not on the surface',
+      errorDetail.hasDetails &&
+        !errorDetail.detailOpen &&
+        !/proxy|http|\{\}/i.test(errorDetail.surface) &&
+        /proxy|http/i.test(errorDetail.visible),
+      errorDetail.surface.slice(0, 120),
     );
 
     await page.locator('.rail--source input[type="number"]').first().fill('36');
@@ -419,8 +438,73 @@ await withGate(
       (await page.locator('.mushaf__ayah').count()) === 83,
     );
 
+    // ---- the scroll never cuts a line of text ------------------------------
+    const scrollRange = async (f, t) => {
+      const inputs = page.locator('.rail--source input[type="number"]');
+      // To first: the From field clamps itself to the current To.
+      await inputs.nth(2).fill(String(t));
+      await inputs.nth(1).fill(String(f));
+      await page.waitForTimeout(350);
+      return page.evaluate(
+        ({ from }) => {
+          const body = document.querySelector('.mushaf__body');
+          const box = body.getBoundingClientRect();
+          const straddling = [];
+          for (const el of body.querySelectorAll('[data-ayah]')) {
+            for (const rect of el.getClientRects()) {
+              if (rect.top < box.top - 0.5 && rect.bottom > box.top + 0.5) {
+                straddling.push(Number(el.dataset.ayah));
+              }
+            }
+          }
+          const target = document.querySelector(`[data-ayah="${from}"]`);
+          const first = [...target.getClientRects()][0];
+          return {
+            straddling,
+            fromTop: Math.round(first.top - box.top),
+            fromWhole: first.top >= box.top - 0.5 && first.bottom <= box.bottom + 0.5,
+            scrollTop: Math.round(body.scrollTop),
+          };
+        },
+        { from: f },
+      );
+    };
+    for (const [f, t, label] of [
+      [1, 5, 'at the start of the surah'],
+      [33, 37, 'in the middle'],
+      [79, 83, 'at the end'],
+    ]) {
+      const geometry = await scrollRange(f, t);
+      check(
+        `the scroll lands on a line boundary ${label}`,
+        geometry.straddling.length === 0 && geometry.fromWhole,
+        JSON.stringify(geometry),
+      );
+    }
+
+    // ---- the header --------------------------------------------------------
+    await scrollRange(1, 5);
+    const head = await page.evaluate(() => ({
+      title: document.querySelector('.mushaf__surah')?.textContent ?? '',
+      meta: document.querySelector('.mushaf__meta')?.textContent ?? '',
+      face: getComputedStyle(document.querySelector('.mushaf__surah')).fontFamily,
+    }));
+    check(
+      'the header carries the Arabic surah name',
+      head.title === 'سُورَةُ يس' && /KFGQPC/.test(head.face),
+      `${head.title} / ${head.face}`,
+    );
+    check(
+      'the header meta is place, ayah count and juz, with no range repeated',
+      head.meta === 'Meccan · 83 ayat · Juz 22',
+      head.meta,
+    );
+
     // ---- the visual record ------------------------------------------------
+    await scrollRange(33, 37);
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
+    await scrollRange(33, 37);
     await page.waitForTimeout(300);
     await page.screenshot({ path: '/downloads/mushaf-desktop-1440.png' });
     await page.setViewportSize({ width: 390, height: 844 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toArabicIndicDigits, type CaptionTimeline } from '@qvg/core';
 import { clampAyah, isSingleClick, normalizeRange, rangeFromDrag, stepAyah } from '../data/mushaf';
+import { juzOf, surahMeta, surahTitle } from '../data/surahs';
 
 /**
  * The surah page: the input for the verse range.
@@ -90,7 +91,16 @@ export function MushafPage({
     const body = bodyRef.current;
     if (!body || count === 0) return;
     const target = body.querySelector<HTMLElement>(`[data-ayah="${from}"]`);
-    if (target) body.scrollTop = Math.max(0, target.offsetTop - 8);
+    if (!target) return;
+    const style = getComputedStyle(body);
+    const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 2.15;
+    const box = body.getBoundingClientRect();
+    const first = target.getClientRects()[0] ?? target.getBoundingClientRect();
+    // Land one line below the top, then snap to a multiple of the line height:
+    // every line is the same height, so a multiple puts the container's edge
+    // exactly between two lines. Qur'anic text is never cut through a glyph.
+    const desired = body.scrollTop + (first.top - box.top) - line;
+    body.scrollTop = Math.max(0, Math.round(desired / line) * line);
   }, [from, surah, count]);
 
   const focusAyah = useCallback((n: number) => {
@@ -231,12 +241,20 @@ export function MushafPage({
   const liveLabel =
     pending && count > 0 ? `${surah}:${range[0]}–${range[1]}` : `${surah}:${from}–${to}`;
 
+  const meta = surahMeta(surah);
+  const juz = juzOf(surah, from);
+  const metaLine = [
+    meta ? (meta.place === 'makkah' ? 'Meccan' : 'Medinan') : null,
+    `${count > 0 ? count : (meta?.verses ?? 0)} ayat`,
+    juz ? `Juz ${juz}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const sheetHead = (
     <div className="mushaf__head">
-      <span className="mushaf__surah">Surah {surah}</span>
-      <span className="mushaf__meta">
-        {count > 0 ? `${count} ayat` : '—'} · {from}–{to}
-      </span>
+      <span className="mushaf__surah">{meta ? surahTitle(meta) : `Surah ${surah}`}</span>
+      <span className="mushaf__meta">{metaLine}</span>
     </div>
   );
 
@@ -253,12 +271,18 @@ export function MushafPage({
             </div>
           )}
           {!loading && error && (
-            <p className="mushaf__note" role="alert">
-              The page could not be loaded. {error.slice(0, 160)}{' '}
-              <button type="button" className="mushaf__retry" onClick={onRetry}>
-                Retry
-              </button>
-            </p>
+            <div className="mushaf__note" role="alert">
+              <p>The page could not be loaded. Check the connection and try again.</p>
+              <p>
+                <button type="button" className="mushaf__retry" onClick={onRetry}>
+                  Retry
+                </button>
+              </p>
+              <details className="mushaf__detail">
+                <summary>Details</summary>
+                <p>{error}</p>
+              </details>
+            </div>
           )}
           {!loading && !error && (
             <p className="mushaf__note" role="alert">
@@ -322,12 +346,18 @@ export function MushafPage({
           })}
         </div>
         {error && (
-          <p className="mushaf__note" role="alert">
-            The page could not refresh. {error.slice(0, 120)}{' '}
-            <button type="button" className="mushaf__retry" onClick={onRetry}>
-              Retry
-            </button>
-          </p>
+          <div className="mushaf__note" role="alert">
+            <p>The page could not refresh. The ayat on screen are still the last ones loaded.</p>
+            <p>
+              <button type="button" className="mushaf__retry" onClick={onRetry}>
+                Retry
+              </button>
+            </p>
+            <details className="mushaf__detail">
+              <summary>Details</summary>
+              <p>{error}</p>
+            </details>
+          </div>
         )}
       </div>
       <p className="mushaf__live" aria-live="polite">
