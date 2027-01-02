@@ -28,8 +28,10 @@ No functional changes. The audit adds only tooling, tests, and a safety net.
 ## Module Map
 
 Measured at `8668b07` (2027-01-02). Numbers are `wc -l`. The style files were
-re-measured on `refactor/ui-primitives` after the sheet was split; every other
-number is still from `8668b07`.
+re-measured on `refactor/ui-primitives` after the sheet was split, and
+`chore/dead-code-and-package-stubs` removed two unused components
+(`ResponsiveLayout.tsx`, `UndoRedoBar.tsx`) and three empty package stubs, so the
+`src/` and `packages/` totals above are from `8668b07`.
 
 ```
 src/                              the Vite SPA
@@ -67,8 +69,6 @@ src/                              the Vite SPA
     EffectControls.tsx             263
     AnnotationEditor.tsx           347
     OverlayCanvas.tsx              166
-    ResponsiveLayout.tsx           186
-    UndoRedoBar.tsx                 79
     useStyleEditing.ts             197
     usePreviewPointer.ts           309
     usePreviewKeyboard.ts           94
@@ -101,7 +101,6 @@ packages/
   platform/src/                    ports (AudioPort, Clock, ExportEngine, FilePort,
                                    FontLoader, HapticsPort, HttpPort, StoragePort),
                                    adapters/web/*, projectStore.ts 239, index.ts 44
-  data/, render/, ui/              package.json stubs only, no sources yet
 
 api/                               oauth-token.ts 26, proxy.ts 89, lib/token.ts 39
 tools/timing/                      ingest 304, ingest-quran-align 485, guard 178,
@@ -293,16 +292,18 @@ $ npm run check
 ### ADR-002 — Monorepo with a platform-free core
 
 - **Status:** Executed in Phase 2. `packages/core` and `packages/platform` carry the shared
-  engine; `packages/data`, `packages/render` and `packages/ui` are workspace stubs
-  (`package.json` only, no sources).
+  engine. `packages/data`, `packages/render` and `packages/ui` were workspace stubs
+  (`package.json` only, no sources, nothing importing them); `chore/dead-code-and-package-stubs`
+  deleted all three together with their Vite aliases and `tsconfig` paths rather than leave
+  wiring that points at a target which does not exist. Splitting `src/render` and `src/data`
+  into those packages is still open, and is a refactor rather than a chore.
 - **Where the code lives now:** `@qvg/core` (timeline, time, text, style, project, history,
   migrations, validate, annotation) and `@qvg/platform` (ports + `adapters/web/*` +
   `projectStore`). The SPA is still in `src/` (the plan's `apps/web` move has not happened) and
   imports the packages through the Vite aliases in `vite.config.ts` and the `paths` in
   `tsconfig.json`.
 - **Boundaries:** oxlint overrides in `.oxlintrc.json` reject `@qvg/*` imports and DOM globals
-  in `packages/core`, and reject `@qvg/data|platform|render|ui` imports from the data and
-  render layers.
+  in `packages/core`, and reject `@qvg/platform` imports from the data and render layers.
 - **Partly done:** `apps/` exists now: `apps/mobile` is the Capacitor shell (its own
   `package.json`, `capacitor.config.ts` and the generated `android/` project) and `apps/pwa`
   holds the web app manifest and its icon sources. There is still no `apps/web`, so "only
@@ -328,8 +329,8 @@ item below exists in the tree at `8668b07`.
 - Tests and golden shots unchanged in intent: 276 unit tests, 7 golden shots, the Phase 4
   gate.
 
-**Still open from the plan:** `packages/data`, `packages/render` and `packages/ui` have no
-sources yet; `apps/web` does not exist and `apps/mobile` is the Capacitor shell only (no
+**Still open from the plan:** the `packages/data` and `packages/render` split has not been
+done (their empty stubs were removed rather than left as broken wiring); `apps/web` does not exist and `apps/mobile` is the Capacitor shell only (no
 native renderer); `src/App.tsx` (1779),
 `src/render/renderFrame.ts` (1166) and `src/export/webcodecs.ts` (790) are above the
 ~300-line guideline.

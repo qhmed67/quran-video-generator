@@ -88,6 +88,10 @@ try {
     console.log(`CONSOLE[${m.type()}]: ${m.text()}`);
   });
   await page.goto(`${baseUrl}/tests/golden.html`, { waitUntil: 'networkidle' });
+  // The shots render through the canvas, so the Uthmani face has to be
+  // rasterised before anything is drawn; otherwise a cold run compares
+  // fallback glyphs against webfont glyphs. Same race the Phase 4 gate had.
+  await page.evaluate(() => document.fonts.ready);
   await page.evaluate((write) => {
     window.__goldenWrite = Boolean(write);
   }, update);

@@ -19,11 +19,21 @@
  * Runs in CI on the Playwright browser the golden job already installs; a local
  * system Chrome can be used via CHROME_PATH.
  *
- * What it cannot see, and so does not protect: interactive states (the crop
- * modal actually open, menus, hover, :focus-visible, :active, disabled);
- * pseudo-element content, since ::before/::after boxes are never laid out;
- * print styles; media queries outside the eight sampled viewports; and anything
- * the app builds at runtime beyond this fixture, including the canvas.
+ * What it cannot see, and so does not protect:
+ * - Interactive states: the crop modal actually open, menus, hover,
+ *   :focus-visible, :active, disabled. The modal and the inspector tabs have no
+ *   pixel comparison anywhere: the golden shots do not render them, and this
+ *   fixture covers their CSS but not the DOM the primitives render. Their
+ *   behaviour is covered by tests/gate/a11y-keyboard.mjs; their pixels are not.
+ * - Custom properties. They are excluded from the hash because they are inputs,
+ *   not painted values, so a token VALUE change whose only consumer is a
+ *   pseudo-element or an element outside the 444 is invisible here, where the
+ *   token string itself used to be hashed. The ::before/::after styles of
+ *   elements that have content are hashed (motif rosettes, rules, section
+ *   headings), which closes most of that gap but not all of it.
+ * - Print styles.
+ * - Media queries outside the eight sampled viewports.
+ * - Anything the app builds at runtime beyond this fixture, including the canvas.
  */
 import { chromium } from 'playwright';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -127,14 +137,31 @@ try {
           ...rootEl.querySelectorAll('*'),
         ];
         return els.map((el) => {
+          const styleOf = (cs) => {
+            const props = [];
+            // Custom properties are inputs, not painted values: they are hashed
+            // out so that adding a token alias does not read as a style change.
+            // Anything a custom property actually paints shows up in the longhand
+            // that uses it. See "What it cannot see" in the header.
+            for (let i = 0; i < cs.length; i++) if (!cs[i].startsWith('--')) props.push(cs[i]);
+            props.sort();
+            return props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';');
+          };
           const cs = getComputedStyle(el);
-          const props = [];
-          for (let i = 0; i < cs.length; i++) props.push(cs[i]);
-          props.sort();
+          // Motifs and rules are painted by ::before/::after, so hash those too
+          // when the pseudo-element actually has content.
+          const pseudo = ['::before', '::after']
+            .map((which) => {
+              const ps = getComputedStyle(el, which);
+              const content = ps.getPropertyValue('content');
+              if (!content || content === 'none' || content === 'normal') return '';
+              return styleOf(ps);
+            })
+            .join('|');
           return {
             tag: el.tagName.toLowerCase(),
             cls: el.getAttribute('class') || '',
-            style: props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';'),
+            style: styleOf(cs) + '||' + pseudo,
           };
         });
       });

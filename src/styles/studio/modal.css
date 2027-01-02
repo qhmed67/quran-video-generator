@@ -66,3 +66,14 @@
   color: var(--muted);
   line-height: 1.5;
 }
+
+/* Radix inserts focus guards inside the dialog content. Keep them out of the
+   flex flow so the modal's spacing is unchanged. */
+[data-radix-focus-guard] {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}

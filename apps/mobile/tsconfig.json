@@ -5,7 +5,8 @@
       "@qvg/core": ["../../packages/core/src/index.ts"],
       "@qvg/platform": ["../../packages/platform/src/index.ts"],
       "@qvg/platform/native": ["../../packages/platform/src/native/index.ts"]
-    }
+    },
+    "types": ["node"]
   },
   "include": ["capacitor.config.ts", "src"]
 }

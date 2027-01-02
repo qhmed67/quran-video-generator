@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import * as ToggleGroup from '@radix-ui/react-toggle-group';
+import { Button } from './ui/button';
 
 export type CropAspect = '1:1' | '9:16' | '4:5';
 
@@ -55,6 +58,11 @@ export default function CropModal({
   );
   const [view, setView] = useState({ dx: 0, dy: 0, dw: 0, dh: 0, scale: 1 });
   const containerRef = useRef<HTMLDivElement>(null);
+  // Captured during render, before Radix moves focus into the dialog, so the
+  // dialog can put focus back on whatever opened it when it unmounts.
+  const openerRef = useRef<HTMLElement | null>(
+    typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
+  );
   const dragRef = useRef<{
     mode: 'move' | 'resize';
     corner: string;
@@ -64,18 +72,17 @@ export default function CropModal({
   } | null>(null);
 
   useEffect(() => {
+    const opener = openerRef.current;
+    return () => {
+      opener?.focus?.();
+    };
+  }, []);
+
+  useEffect(() => {
     if (defaultAspect === aspect) return;
     setAspect(defaultAspect);
     setCrop(initCrop(image.naturalWidth, image.naturalHeight, defaultAspect));
   }, [defaultAspect, aspect, image]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
 
   const updateView = useCallback(() => {
     const el = containerRef.current;
@@ -211,145 +218,171 @@ export default function CropModal({
   };
 
   return (
-    <div className="modal-backdrop" role="presentation">
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Crop background image">
-        <div className="modal__head">
-          <h2 className="modal__title">Crop background image</h2>
-          <div className="segmented" role="group" aria-label="Crop aspect ratio">
-            <button
-              type="button"
-              aria-pressed={aspect === '9:16'}
-              onClick={() => switchAspect('9:16')}
-            >
-              9:16
-            </button>
-            <button
-              type="button"
-              aria-pressed={aspect === '1:1'}
-              onClick={() => switchAspect('1:1')}
-            >
-              1:1
-            </button>
-            <button
-              type="button"
-              aria-pressed={aspect === '4:5'}
-              onClick={() => switchAspect('4:5')}
-            >
-              4:5
-            </button>
-          </div>
-        </div>
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="modal-backdrop">
+          <Dialog.Content
+            className="modal"
+            aria-label="Crop background image"
+            aria-describedby={undefined}
+            // The modal never closed on an outside click before; Radix would
+            // make that a dismissal, so keep the old behaviour.
+            onPointerDownOutside={(event) => event.preventDefault()}
+          >
+            <div className="modal__head">
+              <Dialog.Title className="modal__title">Crop background image</Dialog.Title>
+              <ToggleGroup.Root
+                type="single"
+                value={aspect}
+                onValueChange={(value) => {
+                  if (value) switchAspect(value as CropAspect);
+                }}
+                // Radix moves focus with the arrows; a radiogroup also selects
+                // as it moves, so keep the value in step with the focus.
+                onKeyDown={(event) => {
+                  const step =
+                    event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                      ? 1
+                      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                        ? -1
+                        : 0;
+                  if (!step) return;
+                  // A radiogroup moves and checks together, so drive both from
+                  // here rather than leaving focus and value to drift apart.
+                  event.preventDefault();
+                  const order: CropAspect[] = ['9:16', '1:1', '4:5'];
+                  const index = order.indexOf(aspect);
+                  const next = (index + step + order.length) % order.length;
+                  switchAspect(order[next]);
+                  const items = event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]');
+                  items[next]?.focus();
+                }}
+                className="segmented"
+                aria-label="Crop aspect ratio"
+              >
+                <ToggleGroup.Item value="9:16">9:16</ToggleGroup.Item>
+                <ToggleGroup.Item value="1:1">1:1</ToggleGroup.Item>
+                <ToggleGroup.Item value="4:5">4:5</ToggleGroup.Item>
+              </ToggleGroup.Root>
+            </div>
 
-        <div
-          ref={containerRef}
-          className="modal__canvas"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        >
-          <img
-            src={image.src}
-            alt=""
-            draggable={false}
-            style={{
-              position: 'absolute',
-              left: view.dx,
-              top: view.dy,
-              width: view.dw,
-              height: view.dh,
-              pointerEvents: 'none',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              width: rect.x,
-              height: ch,
-              background: 'var(--scrim)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: rect.x + rect.w,
-              top: 0,
-              width: cw - rect.x - rect.w,
-              height: ch,
-              background: 'var(--scrim)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: rect.x,
-              top: 0,
-              width: rect.w,
-              height: rect.y,
-              background: 'var(--scrim)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: rect.x,
-              top: rect.y + rect.h,
-              width: rect.w,
-              height: ch - rect.y - rect.h,
-              background: 'var(--scrim)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: rect.x,
-              top: rect.y,
-              width: rect.w,
-              height: rect.h,
-              border: '2px solid var(--accent)',
-              pointerEvents: 'none',
-            }}
-          />
-          {(
-            [
-              [rect.x, rect.y],
-              [rect.x + rect.w, rect.y],
-              [rect.x, rect.y + rect.h],
-              [rect.x + rect.w, rect.y + rect.h],
-            ] as [number, number][]
-          ).map(([hx, hy], i) => (
             <div
-              key={i}
-              style={{
-                position: 'absolute',
-                left: hx - HANDLE_PX / 2,
-                top: hy - HANDLE_PX / 2,
-                width: HANDLE_PX,
-                height: HANDLE_PX,
-                background: 'var(--surface-raised)',
-                border: '2px solid var(--accent)',
-                borderRadius: 3,
-                boxSizing: 'border-box',
-              }}
-            />
-          ))}
-        </div>
+              ref={containerRef}
+              className="modal__canvas"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+            >
+              <img
+                src={image.src}
+                alt=""
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  left: view.dx,
+                  top: view.dy,
+                  width: view.dw,
+                  height: view.dh,
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  width: rect.x,
+                  height: ch,
+                  background: 'var(--scrim)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: rect.x + rect.w,
+                  top: 0,
+                  width: cw - rect.x - rect.w,
+                  height: ch,
+                  background: 'var(--scrim)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: rect.x,
+                  top: 0,
+                  width: rect.w,
+                  height: rect.y,
+                  background: 'var(--scrim)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: rect.x,
+                  top: rect.y + rect.h,
+                  width: rect.w,
+                  height: ch - rect.y - rect.h,
+                  background: 'var(--scrim)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: rect.x,
+                  top: rect.y,
+                  width: rect.w,
+                  height: rect.h,
+                  border: '2px solid var(--accent)',
+                  pointerEvents: 'none',
+                }}
+              />
+              {(
+                [
+                  [rect.x, rect.y],
+                  [rect.x + rect.w, rect.y],
+                  [rect.x, rect.y + rect.h],
+                  [rect.x + rect.w, rect.y + rect.h],
+                ] as [number, number][]
+              ).map(([hx, hy], i) => (
+                <div
+                  key={i}
+                  style={{
+                    position: 'absolute',
+                    left: hx - HANDLE_PX / 2,
+                    top: hy - HANDLE_PX / 2,
+                    width: HANDLE_PX,
+                    height: HANDLE_PX,
+                    background: 'var(--surface-raised)',
+                    border: '2px solid var(--accent)',
+                    borderRadius: 3,
+                    boxSizing: 'border-box',
+                  }}
+                />
+              ))}
+            </div>
 
-        <div className="modal__foot">
-          <p className="modal__hint">
-            Drag inside the frame to move it, or drag a corner to resize. The aspect stays locked to
-            the output format.
-          </p>
-          <button type="button" className="btn btn--secondary" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="btn btn--primary" onClick={confirm}>
-            Apply crop
-          </button>
-        </div>
-      </div>
-    </div>
+            <div className="modal__foot">
+              <p className="modal__hint">
+                Drag inside the frame to move it, or drag a corner to resize. The aspect stays
+                locked to the output format.
+              </p>
+              <Button variant="secondary" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={confirm}>
+                Apply crop
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -12,7 +12,7 @@
 | 1. Audit and safety net | **Done** | `docs/audit.md`; oxlint + Prettier + `tsc --noEmit` + Vitest + the Playwright golden runner; `.github/workflows/ci.yml` |
 | 2. Restructure into packages | **Done** | `packages/core` and `packages/platform` carry sources; ports in `packages/platform/src/ports/`; web adapters in `packages/platform/src/adapters/web/`; boundary rules in `.oxlintrc.json` |
 | 3. Project model, styles, annotations | **Done** | `packages/core/src/{project,style,annotation,history,migrations,validate}.ts`; `renderFrame` resolves per-word rules; `packages/platform/src/projectStore.ts` (autosave, `.qvg.json` import/export); annotations drawn by the renderer and edited in `src/render/AnnotationEditor.tsx` |
-| 4. Interaction and inspector | **Done** | `src/render/layoutIndex.ts`, `rangeHandles.ts`, `usePreviewPointer.ts`; `Inspector.tsx` driven by `wordStyleProps.ts`; `OverlayCanvas.tsx`; `UndoRedoBar.tsx` + `undoShortcuts.ts`; `ResponsiveLayout.tsx`; automated gate `tests/gate/style-editing.mjs` (9/9 checks) |
+| 4. Interaction and inspector | **Done** | `src/render/layoutIndex.ts`, `rangeHandles.ts`, `usePreviewPointer.ts`; `Inspector.tsx` driven by `wordStyleProps.ts`; `OverlayCanvas.tsx`; `undoShortcuts.ts` (`UndoRedoBar.tsx` and `ResponsiveLayout.tsx` were removed as unused: the shortcuts are bound directly in `src/App.tsx`, and the responsive layout is the CSS media queries); automated gate `tests/gate/style-editing.mjs` (9/9 checks) |
 | 5. Native export plugin | **Not started** | No `QvgExport` plugin, no Kotlin/Swift source, no `docs/adr/003-export-benchmark.md`; the only export path is `src/export/webcodecs.ts` |
 | 6. Mobile shells | **In progress, Android shell only, gate open** | `apps/mobile/capacitor.config.ts`, generated `apps/mobile/android/`, Capacitor deps in `apps/mobile/package.json`, native adapters in `packages/platform/src/native/`, CI job `android-debug-apk`, `docs/adr/ADR-003-mobile-shell.md`. A debug APK builds but has never been installed or run, so this phase's gate (a debug APK installs and completes choose surah → style a word → export → save to gallery on a real device) is still open. No iOS project. |
 | 7. Release readiness | **Not started** | No `docs/performance.md`, no `docs/compliance.md`; `CONTRIBUTING.md` and `docs/deploy.md` exist |
@@ -399,6 +399,20 @@ audio sync on the benchmark devices; the spike numbers and the chosen defaults p
 **Gate:** debug APK installs and completes the full flow (choose surah → style a word →
 export → save to gallery) on a real Android device. Same flow on an iOS simulator and,
 before release, a real iPhone.
+
+**Known gaps this phase has to answer** (recorded here rather than in a code comment):
+
+- **Undo and redo are keyboard-only.** They exist as `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z`
+  bound through `useUndoShortcuts` in `src/App.tsx`, and as nothing else: the unused
+  `UndoRedoBar` component that would have given them buttons was deleted in
+  `chore/dead-code-and-package-stubs`. A phone has no keyboard, so on the mobile shell
+  there is currently **no undo control at all**. The shell needs a visible control (or a
+  gesture) before it can be called done.
+- **The transport does not stick.** `DESIGN.md` describes the transport becoming a sticky
+  bottom bar below 720px; what ships is a transport that wraps to two rows and stays in
+  normal flow, so the studio above it scrolls and the last control stays reachable
+  (`src/styles/studio/responsive.css`). Either implement the sticky bar for the mobile
+  shell or change `DESIGN.md` to match; do not leave the comment claiming it sticks.
 
 ### Phase 7 — Release readiness
 
