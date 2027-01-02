@@ -44,6 +44,8 @@ import {
   PlayIcon,
   SaveIcon,
   StopIcon,
+  UndoIcon,
+  RedoIcon,
   SunIcon,
 } from './components/icons';
 import { applyTheme, flipTheme, readTheme } from './lib/theme';
@@ -215,6 +217,12 @@ export default function App() {
       return previous;
     });
   }, []);
+
+  // A phone has no keyboard, so the transport carries the same undo the
+  // shortcut does. The button follows the same histories: rules and notes for
+  // undo, rules for redo (which is what the shortcut binds).
+  const canUndo = styleEditing.canUndo || annotationsPast.current.length > 0;
+  const canRedo = styleEditing.canRedo;
 
   // Annotation and rule edits share one undo history in practice, so a
   // Ctrl+Z after a note walks both.
@@ -2011,6 +2019,26 @@ export default function App() {
             >
               <StopIcon />
               Stop
+            </button>
+            <button
+              type="button"
+              className="icon-btn transport__undo"
+              onClick={undoEither}
+              disabled={!canUndo}
+              aria-label="Undo"
+              title="Undo the last edit"
+            >
+              <UndoIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-btn transport__redo"
+              onClick={styleEditing.redo}
+              disabled={!canRedo}
+              aria-label="Redo"
+              title="Redo the last undone edit"
+            >
+              <RedoIcon />
             </button>
           </div>
 

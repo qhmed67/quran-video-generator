@@ -64,6 +64,11 @@ jobs:
       - name: Export matrix gate (2x2 crash matrix)
         run: npm run test:gate:export-matrix
 
+      # Touch undo in the transport, against real history, and the sticky
+      # transport bar at phone and desktop width.
+      - name: Transport undo and sticky gate
+        run: npm run test:gate:transport
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

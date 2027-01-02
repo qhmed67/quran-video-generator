@@ -421,19 +421,20 @@ before release, a real iPhone.
 **Gate status: open.** It closes when the maintainer reports a completed export on his own
 phone. Everything above was measured in Chromium; no real-device run has been reported yet.
 
-**Known gaps this phase has to answer** (recorded here rather than in a code comment):
+**Closed while this phase was open:**
 
-- **Undo and redo are keyboard-only.** They exist as `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z`
-  bound through `useUndoShortcuts` in `src/App.tsx`, and as nothing else: the unused
-  `UndoRedoBar` component that would have given them buttons was deleted in
-  `chore/dead-code-and-package-stubs`. A phone has no keyboard, so on the mobile shell
-  there is currently **no undo control at all**. The shell needs a visible control (or a
-  gesture) before it can be called done.
-- **The transport does not stick.** `DESIGN.md` describes the transport becoming a sticky
-  bottom bar below 720px; what ships is a transport that wraps to two rows and stays in
-  normal flow, so the studio above it scrolls and the last control stays reachable
-  (`src/styles/studio/responsive.css`). Either implement the sticky bar for the mobile
-  shell or change `DESIGN.md` to match; do not leave the comment claiming it sticks.
+- **Undo on a phone.** Undo and redo were keyboard-only. The transport now
+  carries undo and redo buttons that follow the same histories as the shortcuts
+  (rules plus notes for undo, rules for redo), disabling themselves when there is
+  nothing to walk back. Proved at 390x844 against real history:
+  `npm run test:gate:transport` changes a property, undoes it, redoes it, and
+  checks the value at each step.
+- **The sticky transport.** `DESIGN.md` describes the transport becoming a
+  sticky bottom bar; it did not. It is now `position: sticky; bottom: 0` at every
+  width, with `env(safe-area-inset-bottom)` padding so a home indicator never
+  covers it, and 48px targets at 720 and below. The same gate checks it is
+  pinned before and after scrolling at 390x844 and 1440x900 and that it never
+  overlaps the studio.
 
 ### Phase 7 — Release readiness
 

@@ -105,6 +105,8 @@ try {
   while (guard++ < 30) {
     if ((await page.evaluate(() => document.activeElement?.getAttribute('role'))) === 'tab') break;
     await press('Tab');
+    // Let React commit the roving tabindex before the next key.
+    await page.waitForTimeout(60);
   }
   check(
     'tabs: keyboard reaches the tablist',
@@ -201,6 +203,7 @@ try {
   const trapped = [];
   for (let i = 0; i < 10; i++) {
     await press('Tab');
+    await page.waitForTimeout(60);
     trapped.push(
       await page.evaluate(() => {
         const dialog = document.querySelector('[role="dialog"]');
@@ -275,6 +278,9 @@ try {
     `focused=${segAfter.focused} checked=${segAfter.checked}`,
   );
 
+  // Let React commit the new tabindex before Tab: a human's next keypress lands
+  // after the render, a synthetic one can otherwise beat it.
+  await page.waitForTimeout(120);
   await press('Tab');
   const leftSeg = await page.evaluate(() => Boolean(document.activeElement?.closest('.segmented')));
   check('segmented: Tab leaves the group in one press', leftSeg === false, await describe());

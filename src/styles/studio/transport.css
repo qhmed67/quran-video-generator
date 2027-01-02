@@ -12,10 +12,15 @@
   padding: var(--s-3) var(--s-6) var(--s-4);
   background: var(--surface);
   border-top: 1px solid var(--rule);
-  /* Own stacking layer: the sticky export bar inside must never paint under
-     the header or the rails. */
-  position: relative;
+  /* The transport is the sticky bar DESIGN.md specifies: it holds the bottom of
+     the viewport while the studio above it scrolls, at every width. Own
+     stacking layer, so the export bar inside never paints under the header or
+     the rails. */
+  position: sticky;
+  bottom: 0;
   z-index: 20;
+  /* Clear the home indicator on phones with a safe-area inset. */
+  padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .transport__row {
