@@ -18,6 +18,12 @@
  *
  * Runs in CI on the Playwright browser the golden job already installs; a local
  * system Chrome can be used via CHROME_PATH.
+ *
+ * What it cannot see, and so does not protect: interactive states (the crop
+ * modal actually open, menus, hover, :focus-visible, :active, disabled);
+ * pseudo-element content, since ::before/::after boxes are never laid out;
+ * print styles; media queries outside the eight sampled viewports; and anything
+ * the app builds at runtime beyond this fixture, including the canvas.
  */
 import { chromium } from 'playwright';
 import { readFile, writeFile } from 'node:fs/promises';
