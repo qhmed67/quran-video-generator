@@ -4,6 +4,7 @@ import {
   buildAvcDecoderConfigRecord,
   findParameterSets,
   splitAnnexB,
+  withoutParameterSets,
 } from './avcConfig';
 
 /**
@@ -115,5 +116,34 @@ describe('findParameterSets', () => {
   it('returns null when the PPS is missing', () => {
     const units = splitAnnexB(ANNEX_B).filter((u) => u.type !== 8);
     expect(findParameterSets(units)).toBeNull();
+  });
+});
+
+describe('withoutParameterSets', () => {
+  it('drops the SPS and PPS and keeps the slice', () => {
+    const kept = withoutParameterSets(splitAnnexB(ANNEX_B));
+    expect(kept.map((u) => u.type)).toEqual([5]);
+  });
+});
+
+describe('annexBToLengthPrefixed with dropParameterSets', () => {
+  it('keeps the parameter sets by default, which is what a key frame needs', () => {
+    const kept = annexBToLengthPrefixed(ANNEX_B);
+    const units = splitAnnexB(ANNEX_B);
+    expect(kept.length).toBe(units.reduce((sum, u) => sum + 4 + u.data.length, 0));
+  });
+
+  it('drops them from a non-key sample so only the slice is written', () => {
+    const dropped = annexBToLengthPrefixed(ANNEX_B, { dropParameterSets: true });
+    const idr = bytes('65888400');
+    expect(dropped.length).toBe(4 + idr.length);
+    expect(Array.from(dropped.slice(0, 4))).toEqual([0, 0, 0, idr.length]);
+    expect(Buffer.from(dropped.slice(4)).toString('hex')).toBe('65888400');
+  });
+
+  it('a key frame sample keeps the parameter sets the avcC also carries', () => {
+    const key = annexBToLengthPrefixed(ANNEX_B, { dropParameterSets: false });
+    const plain = annexBToLengthPrefixed(ANNEX_B);
+    expect(Array.from(key)).toEqual(Array.from(plain));
   });
 });

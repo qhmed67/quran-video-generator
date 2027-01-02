@@ -60,11 +60,31 @@ export function splitAnnexB(bytes: Uint8Array): NalUnit[] {
 }
 
 /**
+ * Drop SPS and PPS units from a sample.
+ *
+ * In the length-prefixed MP4 form the parameter sets live in the avcC record,
+ * so an encoder's in-band copies are redundant. Strict hardware decoders are
+ * the ones that complain about parameter sets turning up mid-stream, so the
+ * caller keeps them on key frames (where they can legitimately change and where
+ * decoders expect them) and drops them from everything else.
+ */
+export function withoutParameterSets(units: readonly NalUnit[]): NalUnit[] {
+  return units.filter((unit) => unit.type !== NAL_SPS && unit.type !== NAL_PPS);
+}
+
+/**
  * Convert one Annex B access unit to the length-prefixed form an MP4 sample
  * needs: every start code becomes a 4-byte big-endian length.
+ *
+ * `dropParameterSets` removes in-band SPS/PPS from the sample, for samples
+ * whose parameter sets are already in the avcC record.
  */
-export function annexBToLengthPrefixed(bytes: Uint8Array): Uint8Array {
-  const units = splitAnnexB(bytes);
+export function annexBToLengthPrefixed(
+  bytes: Uint8Array,
+  options: { dropParameterSets?: boolean } = {},
+): Uint8Array {
+  const split = splitAnnexB(bytes);
+  const units = options.dropParameterSets ? withoutParameterSets(split) : split;
   const total = units.reduce((sum, unit) => sum + 4 + unit.data.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;

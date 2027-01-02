@@ -235,6 +235,16 @@ describe('a chunk without a duration is rejected before the sample is recorded',
     expect(filled.byteLength).toBe(4);
   });
 
+  it('ensureChunkDuration also fills a zero duration, which some builds emit for a frame without one', () => {
+    const filled = ensureChunkDuration(
+      new FakeEncodedVideoChunk(0, 0) as unknown as EncodedVideoChunk,
+      33_333,
+    );
+
+    expect(filled.duration).toBe(33_333);
+    expect(filled.timestamp).toBe(0);
+  });
+
   it('ensureChunkDuration leaves a chunk that already has a duration untouched', () => {
     const original = new FakeEncodedVideoChunk(0, 16_667) as unknown as EncodedVideoChunk;
     expect(ensureChunkDuration(original, 33_333)).toBe(original);
