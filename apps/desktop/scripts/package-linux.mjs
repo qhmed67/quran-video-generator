@@ -81,4 +81,21 @@ const built = path.join(OUT, 'Quran Video Generator-linux-x64');
 const du = execFileSync('du', ['-sh', built], { encoding: 'utf8' }).trim();
 console.log(`packaged: ${built}`);
 console.log(`size: ${du}`);
-console.log(`encoder in package: ${path.join(built, 'resources', 'ffmpeg', 'ffmpeg')}`);
+
+// The package is only self-sufficient if the encoder and its paperwork really
+// landed inside it. Printing the expected path is not evidence: electron-packager
+// would have to ignore --extra-resource for this to fail, and that is exactly the
+// case a silent fall back to PATH would hide.
+const required = ['ffmpeg', 'LICENSE.txt', 'SOURCE-OFFER.txt', 'README.md'];
+const encoderInPackage = path.join(built, 'resources', 'ffmpeg');
+const missing = required.filter((file) => !fs.existsSync(path.join(encoderInPackage, file)));
+if (missing.length) {
+  console.error(
+    `the package is not self-sufficient: missing ${missing.join(', ')} in ${encoderInPackage}`,
+  );
+  console.error('the app would fall back to ffmpeg on PATH; do not ship this artifact');
+  process.exit(4);
+}
+console.log(
+  `encoder in package: ${path.join(encoderInPackage, 'ffmpeg')} (with its licence files)`,
+);

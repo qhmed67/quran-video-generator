@@ -2,6 +2,10 @@ WRITTEN OFFER OF CORRESPONDING SOURCE
 Quran Video Generator, desktop app, bundled encoder
 Issued: 2027-01-02
 
+Issuer: the maintainer of the repository named in section 4
+        (github.com/qhmed67/quran-video-generator), who builds and
+        distributes this application.
+
 This offer is made under section 6 of the GNU Lesser General Public License,
 version 3 (LGPL-3.0), for the ffmpeg binary that this application ships and
 runs as a separate process.
