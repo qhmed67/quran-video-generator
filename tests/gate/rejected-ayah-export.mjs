@@ -303,7 +303,15 @@ await withGate(
     check(
       'the verse after the rejected one highlights from its own words',
       lastSibling.hasWords && lastSibling.dominant === 1,
-      JSON.stringify({ dominant: lastSibling.dominant, changed: lastSibling.totalChanged }),
+      // Ratios and boxes are here so a failure names its cause instead of only
+      // saying "dominant -1".
+      JSON.stringify({
+        dominant: lastSibling.dominant,
+        changed: lastSibling.totalChanged,
+        verseKey: lastSibling.verseKey,
+        ratios: lastSibling.words.map((w) => Number(w.ratio.toFixed(3))),
+        words: lastSibling.words.length,
+      }),
     );
   },
 );
