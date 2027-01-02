@@ -40,9 +40,6 @@ const packageAliases = [
   },
   { find: '@qvg/platform', replacement: path.resolve(here, 'packages/platform/src/index.ts') },
   { find: '@qvg/core', replacement: path.resolve(here, 'packages/core/src/index.ts') },
-  { find: '@qvg/render', replacement: path.resolve(here, 'packages/render/src/index.ts') },
-  { find: '@qvg/data', replacement: path.resolve(here, 'packages/data/src/index.ts') },
-  { find: '@qvg/ui', replacement: path.resolve(here, 'packages/ui/src/index.ts') },
 ];
 
 const ALLOWED_HOSTS = [
