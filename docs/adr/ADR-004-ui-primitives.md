@@ -212,8 +212,9 @@ Evidence that the split changed nothing:
   same session agreed (`1255064a8fe3c55b` before and after), which is the number
   the first report quoted.
 - Source order: both trees parse to 358 rules with an identical multiset. The
-  37-rule landing block moved from position 184 to 96 (0-based, `@import` and
-  `@font-face` counted as rules), the one deliberate relocation described above.
+  37-rule landing block moved from position 181 to 93 (0-based; the expanded
+  tree this parses, not the build), the one deliberate relocation described
+  above.
 - Built bundle, stated precisely because an earlier version of this record
   overstated it:
   - **Phase A.1 against its parent is byte-identical, in both build modes**:
@@ -226,7 +227,8 @@ Evidence that the split changed nothing:
     both are 37,142 bytes in the default build, and the hashes differ. Parsed
     into top-level blocks, both have 292 with an identical multiset, and the
     first divergence is block 96, where `main` has `.app` and the branch has
-    `.landing`: the landing block moved ahead of the studio chrome. Of the 88
+    `.landing`: the landing block (37 blocks, at 184 in `main`, 96 in the branch)
+    moved ahead of the studio chrome. Of the 88
     blocks it crossed, only three share both a class token and a property with
     it, and all three are ancestor-disjoint (`.eyebrow .rosette` and
     `.fact .rosette` against `.stage-foot .rosette`; `.reel__ribbon
