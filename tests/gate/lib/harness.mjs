@@ -187,8 +187,14 @@ export const PROBE_FRAME = async ({ timeline, tSeconds, width = 1080, height = 1
       dominant = w.index;
     }
   }
-  // Nothing is highlighted when no word stands out: identical frames give
-  // every word a ratio of exactly 1.
+  // CHOSEN THRESHOLDS, not derived ones. Measured on surah 112 today: the
+  // active word reads 1.11-1.20, idle words 0.72-0.84, so 0.95 separates them
+  // with room, and a 0.1 spread rejects the identical-frame case (every ratio
+  // exactly 1). Both numbers depend on the palette: a theme that dims idle
+  // words less, or boosts the active word less, could push idle above 0.95 and
+  // false-fail a perfectly good renderer. If that happens, re-measure the two
+  // bands on the new palette and move the constants; do not treat them as
+  // derived from the code.
   const ratios = words.map((w) => w.ratio);
   const spread = ratios.length ? Math.max(...ratios) - Math.min(...ratios) : 0;
   if (best < 0.95 || spread < 0.1) dominant = -1;

@@ -40,7 +40,12 @@ const rejectedByReciter = new Map(
 
 /** The two QF shapes, served as chapter_recitations payloads. */
 const QF_CASES = {
-  // id 5 (Hani ar-Rifai): 36:3's last word runs 1191 ms past its verse end.
+  // id 5 (Hani ar-Rifai): at 36:27 one word runs 1191 ms past its verse end.
+  // The 1191 ms figure is the live api.quran.com chapter_recitations payload
+  // for surah 36 (checked 2027-01-02); the payload below is INVENTED: three
+  // verses with made-up windows (1000/3000, 4000/6000, 7000/9000) and the
+  // overshoot built by hand (segment end 10191 against verse_to 9000). Only
+  // the shape is real: a word whose end sits past its ayah's window.
   5: {
     verses: [
       {
@@ -78,6 +83,8 @@ const QF_CASES = {
     ],
   },
   // id 168: one-element segments, which used to be read as "no word timing".
+  // Faithful to the live payload (68 one-element segments at surah 36); the
+  // three verses below are a trimmed copy of that shape.
   168: {
     verses: [
       { key: '36:1', from: 1000, to: 3000, segments: [[1, 1000, 3000]] },
