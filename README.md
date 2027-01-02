@@ -12,17 +12,22 @@ written by hand, and the shell itself is not built yet. Per-phase status is in
 
 ## Stack
 
-- Vite + React + TypeScript SPA, plus two workspace packages that hold the shared
-  engine: `@qvg/core` (timeline, time units, project model, styles, history,
-  migrations, validation) and `@qvg/platform` (port interfaces + web adapters)
+- Vite + React + TypeScript SPA. The shared engine lives in two of the five
+  workspace packages: `@qvg/core` (timeline, time units, project model, styles,
+  history, migrations, validation) and `@qvg/platform` (port interfaces + web
+  adapters). `packages/data`, `packages/render` and `packages/ui` are stubs with
+  no sources yet
 - Export: WebCodecs `VideoEncoder`/`AudioEncoder` muxed by `mp4-muxer` (H.264/AAC
   MP4) or `webm-muxer` (VP9/AV1 + Opus WebM) in `src/export/webcodecs.ts`. No
-  MediaRecorder, no ffmpeg.wasm, nothing leaves the page
+  MediaRecorder, no ffmpeg.wasm; the export runs entirely in the page
 - Vercel: static hosting + two serverless functions (`api/oauth-token.ts`,
   `api/proxy.ts`). `npm run build:static` builds a copy that needs no server at
   all (`docs/deploy.md`)
-- No backend, no GPU, no ASR; timing/text comes from pre-verified sources
-  bundled under `public/data/reciters/`
+- No backend of its own: the Vercel deployment carries those two thin functions
+  and the static build needs none. No GPU, no ASR. Timing and text come from
+  pre-verified sources bundled under `public/data/reciters/`, and at runtime the
+  browser talks to `api.quran.com` and the mp3quran CDN, directly or through
+  `/api/proxy`
 
 ## Quick start
 
