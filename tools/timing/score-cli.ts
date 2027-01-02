@@ -75,14 +75,8 @@ function main(): number {
     ...(expectedWordCounts ? { expectedWordCounts } : {}),
   });
 
-  const wordsSegmented = timestampsOf(candidate).reduce(
-    (n, t) => n + (t.segments?.length ?? 0),
-    0,
-  );
-  const referenceWords = timestampsOf(reference).reduce(
-    (n, t) => n + (t.segments?.length ?? 0),
-    0,
-  );
+  const wordsSegmented = timestampsOf(candidate).reduce((n, t) => n + (t.segments?.length ?? 0), 0);
+  const referenceWords = timestampsOf(reference).reduce((n, t) => n + (t.segments?.length ?? 0), 0);
 
   const out = {
     candidate: candidatePath,

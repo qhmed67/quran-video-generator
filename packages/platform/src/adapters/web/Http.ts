@@ -14,7 +14,9 @@ export class BrowserHttpPort implements HttpPort {
   ) {}
 
   async get(targetUrl: string): Promise<Response> {
-    const url = this.proxyBase ? `${this.proxyBase}?url=${encodeURIComponent(targetUrl)}` : targetUrl;
+    const url = this.proxyBase
+      ? `${this.proxyBase}?url=${encodeURIComponent(targetUrl)}`
+      : targetUrl;
     return fetch(url);
   }
 

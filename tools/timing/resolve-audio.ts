@@ -77,7 +77,9 @@ export function checkDurationMatch(
     audioSeconds,
     deltaSeconds,
     deltaPercent,
-    ...(trailingSilenceSeconds !== undefined ? { trailingSilenceSeconds, effectiveDeltaSeconds: effectiveDelta } : {}),
+    ...(trailingSilenceSeconds !== undefined
+      ? { trailingSilenceSeconds, effectiveDeltaSeconds: effectiveDelta }
+      : {}),
     reason,
   };
 }
@@ -124,7 +126,15 @@ export function probeTrailingSilenceSeconds(url: string): number | null {
 export function probeAudioDurationSeconds(url: string): number {
   const out = execFileSync(
     'ffprobe',
-    ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', url],
+    [
+      '-v',
+      'error',
+      '-show_entries',
+      'format=duration',
+      '-of',
+      'default=noprint_wrappers=1:nokey=1',
+      url,
+    ],
     { timeout: 25_000, encoding: 'utf8' },
   ).trim();
   const seconds = Number(out);
@@ -179,10 +189,7 @@ export const MOSHAF_ID_BY_SLUG: Record<string, number> = {
  * Resolve a moshaf server base strictly by numeric `moshaf.id`.
  * Throws if the ID is missing, duplicated, or carries a non-HTTPS URL.
  */
-export function resolveMoshafServer(
-  reciters: Mp3QuranReciter[],
-  moshafId: number,
-): ResolvedMoshaf {
+export function resolveMoshafServer(reciters: Mp3QuranReciter[], moshafId: number): ResolvedMoshaf {
   const matches: ResolvedMoshaf[] = [];
   for (const r of reciters) {
     for (const m of r.moshaf ?? []) {
@@ -310,11 +317,18 @@ export async function verifyBundledReciters(
       if (alignedToServedAudio) {
         const probeSilence = opts.probeTrailingSilence ?? probeTrailingSilenceSeconds;
         const measured = probeSilence(url);
-        if (measured !== null && Number.isFinite(measured) && measured >= 0 && measured <= TRAILING_SILENCE_LIMIT_SECONDS) {
+        if (
+          measured !== null &&
+          Number.isFinite(measured) &&
+          measured >= 0 &&
+          measured <= TRAILING_SILENCE_LIMIT_SECONDS
+        ) {
           trailingSilenceSeconds = measured;
         }
       }
-      duration = checkDurationMatch(timingSeconds, audioSeconds, DURATION_TOLERANCE_SECONDS, { trailingSilenceSeconds });
+      duration = checkDurationMatch(timingSeconds, audioSeconds, DURATION_TOLERANCE_SECONDS, {
+        trailingSilenceSeconds,
+      });
       // Any reciter whose timing is aligned to the served audio MUST pass
       // ±1.0s, whatever its granularity. A reciter whose timing comes from a
       // different recording is exempt by its own flag, not by its granularity.
@@ -363,13 +377,17 @@ async function main(): Promise<void> {
       ? ` | timing=${r.duration.timingSeconds.toFixed(2)}s audio=${r.duration.audioSeconds.toFixed(2)}s delta=${r.duration.deltaSeconds >= 0 ? '+' : ''}${r.duration.deltaSeconds.toFixed(2)}s${r.duration.trailingSilenceSeconds !== undefined ? ` trailingSilence=${r.duration.trailingSilenceSeconds.toFixed(2)}s effectiveDelta=${r.duration.effectiveDeltaSeconds !== undefined && r.duration.effectiveDeltaSeconds >= 0 ? '+' : ''}${r.duration.effectiveDeltaSeconds?.toFixed(2)}s` : ''} (${r.duration.ok ? 'MATCH' : 'MISMATCH'})`
       : '';
     const exemptNote = r.durationExemption ? ` | EXEMPT: ${r.durationExemption}` : '';
-    console.log(`${tag} ${r.slug} [${r.granularity}] (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status}${durNote}${exemptNote} ${r.url}`);
+    console.log(
+      `${tag} ${r.slug} [${r.granularity}] (moshaf=${r.moshafId ?? 'none'}) HTTP ${r.status}${durNote}${exemptNote} ${r.url}`,
+    );
   }
   const passed = results.filter((r) => r.ok).length;
   const durMatched = results.filter((r) => r.duration?.ok).length;
   console.log(
     `verified ${passed}/${results.length} bundled reciters (surah ${surah})` +
-      (checkDuration ? `, duration-match ±${DURATION_TOLERANCE_SECONDS.toFixed(1)}s: ${durMatched}/${results.length}` : ''),
+      (checkDuration
+        ? `, duration-match ±${DURATION_TOLERANCE_SECONDS.toFixed(1)}s: ${durMatched}/${results.length}`
+        : ''),
   );
   if (!ok) process.exit(1);
 }

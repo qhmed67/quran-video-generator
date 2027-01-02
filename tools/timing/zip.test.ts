@@ -16,7 +16,13 @@ function buildZip(): Buffer {
     header.writeUInt16LE(name.length, 26);
     return Buffer.concat([header, Buffer.from(name), data]);
   };
-  const central = (name: string, method: number, data: Buffer, uncompressed: number, offset: number) => {
+  const central = (
+    name: string,
+    method: number,
+    data: Buffer,
+    uncompressed: number,
+    offset: number,
+  ) => {
     const header = Buffer.alloc(46);
     header.writeUInt32LE(0x02014b50, 0);
     header.writeUInt16LE(20, 4);

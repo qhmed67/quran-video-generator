@@ -25,7 +25,10 @@ const localReciters = JSON.parse(
 ).reciters;
 const firstLocalReciter = localReciters[0];
 const firstLocalChapter36 = JSON.parse(
-  readFileSync(path.join(root, 'public/data/reciters', firstLocalReciter.slug, 'chapter/036.json'), 'utf8'),
+  readFileSync(
+    path.join(root, 'public/data/reciters', firstLocalReciter.slug, 'chapter/036.json'),
+    'utf8',
+  ),
 );
 const uthmani36 = JSON.parse(
   readFileSync(path.join(root, 'tests/fixtures/qf/uthmani-36.json'), 'utf8'),
