@@ -80,6 +80,11 @@ const TRANSLATION_ID = 131;
 const SNAP_PX = 14;
 const MIN_BOX = 60;
 const BUILD_DEBOUNCE_MS = 220;
+
+/** One identity for "which recitation the user has asked for". */
+function selectionKeyOf(reciterId: string, surah: number, from: number, to: number): string {
+  return `${reciterId}|${surah}|${from}|${to}`;
+}
 const PLAYHEAD_TICK_MS = 120;
 
 /* ── App ── */
@@ -103,6 +108,12 @@ export default function App() {
   const [aspect, setAspect] = useState<Aspect>('9:16');
   const [bgId, setBgId] = useState('forest');
   const [timeline, setTimeline] = useState<CaptionTimeline | null>(null);
+  /**
+   * The selection the timeline on screen was built for. Playback follows the
+   * user's selection, never a load that happens to be in flight: pressing
+   * Play inside a reciter switch must not start the previous reciter's audio.
+   */
+  const [builtSelection, setBuiltSelection] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [audioLoadError, setAudioLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -242,6 +253,9 @@ export default function App() {
   /** The clip the studio is showing, readable from a click handler. */
   const clipRef = useRef<ClipSpec | null>(null);
   const timelineRef = useRef<CaptionTimeline | null>(null);
+  const noticeRef = useRef<string | null>(null);
+  const builtSelectionRef = useRef<string | null>(null);
+  const selectionReadyRef = useRef(false);
   const fontsRef = useRef<FontSet>({
     uthmani: 'serif',
     translation: 'sans-serif',
@@ -294,6 +308,7 @@ export default function App() {
   glowColorRef.current = glowColor;
   textOpacityRef.current = textOpacity;
   isPlayingRef.current = isPlaying;
+  noticeRef.current = notice;
 
   const size = ASPECTS[aspect];
   frameSizeRef.current = size;
@@ -351,18 +366,26 @@ export default function App() {
           tl,
           buildNotice(resolution.warnings, Boolean(tl.meta.audioUrl)),
         );
+        const built = selectionKeyOf(rid, s, f, t);
         timelineRef.current = outcome.timeline;
+        builtSelectionRef.current = built;
         setTimeline(outcome.timeline);
+        setBuiltSelection(built);
         setNotice(outcome.notice);
       } catch (err) {
         if (seq !== buildSeq.current) return;
-        // A failed rebuild must not leave the previous reciter's timeline —
-        // badge, duration, audio — on screen as if it were this selection.
+        // The timeline already on screen stays only when it belongs to this
+        // same selection; another reciter's timeline must not survive here.
         const outcome = buildFailed(
-          { timeline: timelineRef.current, notice: null, error: null },
+          { timeline: timelineRef.current, notice: noticeRef.current, error: null },
           (err as Error).message,
+          { sameSelection: builtSelectionRef.current === selectionKeyOf(rid, s, f, t) },
         );
         timelineRef.current = outcome.timeline;
+        if (outcome.timeline === null) {
+          builtSelectionRef.current = null;
+          setBuiltSelection(null);
+        }
         setTimeline(outcome.timeline);
         setNotice(outcome.notice);
         setError(outcome.error);
@@ -450,6 +473,20 @@ export default function App() {
       setIsPlaying(false);
     };
   }, [clipUrl, clipStart, clipEnd]);
+
+  // A new selection is a different recitation. The audio on screen belongs to
+  // the selection the user just left, so it stops here instead of running on
+  // under the new label while the new timing loads.
+  useEffect(() => {
+    const p = playerRef.current;
+    if (p) {
+      p.pause();
+      p.seek(0);
+    }
+    reportedTimeRef.current = 0;
+    setPlayhead(0);
+    setIsPlaying(false);
+  }, [reciterId, surah, from, to]);
 
   useEffect(() => {
     // Keep the rendered stage and the stage foot in agreement: both use the
@@ -856,6 +893,9 @@ export default function App() {
   /* ── Transport ── */
 
   const handlePlayPause = useCallback(async () => {
+    // The transport only ever plays the selection on screen. While a new
+    // selection is still loading there is nothing safe to play.
+    if (!selectionReadyRef.current) return;
     if (isPlayingRef.current) {
       playerRef.current?.pause();
       setIsPlaying(false);
@@ -1144,7 +1184,13 @@ export default function App() {
     audioUrl: timeline?.meta.audioUrl ?? '',
     audioLoadError,
   });
-  const canPlay = Boolean(timeline && timeline.meta.audioUrl && !audioLoadError) && !isExporting;
+  const selectionKey = selectionKeyOf(reciterId, surah, from, to);
+  const selectionReady = builtSelection === selectionKey;
+  selectionReadyRef.current = selectionReady;
+  const canPlay =
+    Boolean(timeline && timeline.meta.audioUrl && !audioLoadError) &&
+    !isExporting &&
+    selectionReady;
   const noticeStack = error || audioWarning || notice || projectStore.message;
 
   return (
@@ -1399,7 +1445,11 @@ export default function App() {
               to seek.
             </p>
             {!canPlay && !isExporting && (
-              <p className="rail__note">Playback unlocks once a recitation with audio is loaded.</p>
+              <p className="rail__note">
+                {selectionReady
+                  ? 'Playback unlocks once a recitation with audio is loaded.'
+                  : `Loading ${selectedReciter?.name ?? 'the selected reciter'} for surah ${surah}. Playback starts once its timing and audio are ready.`}
+              </p>
             )}
           </section>
         </aside>

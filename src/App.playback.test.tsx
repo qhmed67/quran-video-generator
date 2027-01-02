@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import App from './App';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CaptionTimeline } from '@qvg/core';
 import type { ClipPlayer } from './audio/engine';
@@ -196,12 +199,25 @@ describe('a failed build does not leave the previous reciter on screen', () => {
     } as unknown as CaptionTimeline;
     const previous = buildSucceeded(previousTimeline, 'previous reciter notice');
 
-    const outcome = buildFailed(previous, 'Failed to fetch');
+    const outcome = buildFailed(previous, 'Failed to fetch', { sameSelection: false });
 
     // The badge and the duration are read off this timeline, so an empty one
     // is what removes the previous reciter's timing from the studio.
     expect(outcome.timeline).toBeNull();
     expect(outcome.notice).toBeNull();
+    expect(outcome.error).toBe('Failed to fetch');
+  });
+
+  it('keeps the frame when the failure is for the selection already on screen', () => {
+    const timeline = { meta: { granularity: 'word' }, verses: [] } as unknown as CaptionTimeline;
+    const previous = buildSucceeded(timeline, 'notice');
+
+    const outcome = buildFailed(previous, 'Failed to fetch', { sameSelection: true });
+
+    // A transient failure must not blank a frame that is still this
+    // selection's own timing.
+    expect(outcome.timeline).toBe(timeline);
+    expect(outcome.notice).toBe('notice');
     expect(outcome.error).toBe('Failed to fetch');
   });
 
@@ -315,4 +331,151 @@ describe('a bundled no-word-timing reciter keeps the reason its file records', (
     expect(mark.detail).toContain('745.28s');
     expect(mark.detail).toContain('126.77s');
   });
+});
+
+/* ── The studio itself: the selection the user made, not the load in flight ── */
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+interface StudioHarness {
+  husaryChapter: ReturnType<typeof deferred<Response>>;
+  husaryChapterBody: Record<string, unknown>;
+}
+
+function studioFetch(): StudioHarness {
+  const husaryChapter = deferred<Response>();
+  const wordChapter = {
+    schema: 'qvg.timing.v1',
+    surah: 36,
+    audio_url: 'https://example.test/luhaidan-036.mp3',
+    granularity: 'word',
+    timestamps: [1, 2, 3, 4, 5].map((ayah) => ({
+      verse_key: `36:${ayah}`,
+      timestamp_from: (ayah - 1) * 4000,
+      timestamp_to: ayah * 4000,
+      segments: [[1, (ayah - 1) * 4000, ayah * 4000]],
+    })),
+  };
+  const husaryChapterBody = {
+    ...wordChapter,
+    audio_url: 'https://example.test/husary-036.mp3',
+  };
+  const verses = {
+    verses: [1, 2, 3, 4, 5].map((ayah) => ({
+      verse_key: `36:${ayah}`,
+      text_uthmani: `ayah ${ayah}`,
+    })),
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string | URL | Request): Promise<Response> => {
+      const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      // Proxied requests carry the upstream URL percent-encoded.
+      const url = raw.startsWith('/api/proxy')
+        ? decodeURIComponent(raw.split('url=')[1] ?? raw)
+        : raw;
+      if (url.includes('/data/reciters/index.json')) {
+        return json({
+          reciters: [
+            { slug: 'muhammad-al-luhaidan', name: 'Luhaidan', license: { id: 'CC0-1.0' } },
+            { slug: 'husary', name: 'Husary', license: { id: 'CC-BY-4.0' } },
+          ],
+        });
+      }
+      if (url.includes('/data/reciters/muhammad-al-luhaidan/chapter/036.json')) {
+        return json(wordChapter);
+      }
+      if (url.includes('/data/reciters/husary/chapter/036.json')) {
+        // Held open: the reciter switch stays in flight for the whole test.
+        return husaryChapter.promise;
+      }
+      if (url.includes('/resources/chapter_reciters')) return json({ reciters: [] });
+      if (url.includes('/quran/verses/uthmani')) return json(verses);
+      return json({}, 404);
+    }),
+  );
+  return { husaryChapter, husaryChapterBody };
+}
+
+function audioHarness(): { played: string[] } {
+  const played: string[] = [];
+  const RealAudio = window.Audio;
+  class RecordingAudio extends RealAudio {
+    constructor() {
+      super();
+      // jsdom never loads media: announce metadata so playClip can resolve.
+      window.setTimeout(() => this.dispatchEvent(new Event('loadedmetadata')), 0);
+    }
+  }
+  vi.stubGlobal('Audio', RecordingAudio);
+  vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    played.push(this.src);
+    return Promise.resolve();
+  });
+  vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+  vi.spyOn(window.HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+  return { played };
+}
+
+describe('pressing Play inside a reciter switch', () => {
+  it('never starts the previous reciter and says why the transport is waiting', async () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+    const harness = studioFetch();
+    // The catalog and chapter caches are module-level: drop what the earlier
+    // tests stubbed in before mounting the real studio.
+    clearLocalTimingsCache();
+    clearReciterCatalogCache();
+    const { played } = audioHarness();
+    const { container } = render(<App />);
+
+    const playButton = () =>
+      container.querySelector('.transport__play') as HTMLButtonElement | null;
+    const reciterSelect = () =>
+      container.querySelector('.rail--source select') as HTMLSelectElement | null;
+
+    // The first selection is fully built and playable.
+    await waitFor(() => expect(reciterSelect()?.value).toBe('muhammad-al-luhaidan'), {
+      timeout: 5000,
+    });
+    await waitFor(() => expect(playButton()?.disabled).toBe(false), { timeout: 5000 });
+    expect(played).toEqual([]);
+
+    // Switch reciter; its timing is still loading when the user presses Play.
+    fireEvent.change(reciterSelect()!, { target: { value: 'husary' } });
+
+    // Pressing Play here used to start the reciter the user just left.
+    fireEvent.click(playButton()!);
+    // Give any play() call the click could start a moment to land: on the
+    // unfixed studio this is where the previous reciter's mp3 shows up.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    expect(played).toEqual([]);
+    // The transport is disabled instead, with the reason on screen.
+    expect(playButton()?.disabled).toBe(true);
+    expect(container.textContent).toMatch(/Loading Husary for surah 36/);
+
+    // Once the selected reciter's timing lands, Play starts THAT reciter.
+    harness.husaryChapter.resolve(json(harness.husaryChapterBody));
+    await waitFor(() => expect(playButton()?.disabled).toBe(false), { timeout: 5000 });
+    fireEvent.click(playButton()!);
+    await waitFor(() => expect(played).toHaveLength(1), { timeout: 5000 });
+    expect(played[0]).toContain('husary-036.mp3');
+  }, 20000);
+});
+
+afterEach(() => {
+  cleanup();
 });
