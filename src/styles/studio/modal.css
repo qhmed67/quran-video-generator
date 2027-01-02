@@ -1,0 +1,68 @@
+/* Crop modal. */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Modal (crop)
+   ═══════════════════════════════════════════════════════════════════ */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: rgb(10 14 12 / 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  width: min(94vw, 820px);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+  overflow: auto;
+}
+
+.modal__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.modal__title {
+  flex: 1;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.modal__canvas {
+  position: relative;
+  width: 100%;
+  height: min(58vh, 520px);
+  border-radius: var(--r-md);
+  background: var(--stage-surface);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: move;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.modal__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.modal__hint {
+  flex: 1;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.5;
+}

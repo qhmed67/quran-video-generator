@@ -1,0 +1,17 @@
+/*
+ * Studio: app shell, layout, stage, transport, modal, app chrome, the
+ * responsive and reduced-motion blocks, the inspector and the annotation
+ * editor. The parts are imported in the order of the single sheet this
+ * replaces; do not reorder them.
+ */
+
+@import './studio/shell.css';
+@import './studio/layout.css';
+@import './studio/stage.css';
+@import './studio/transport.css';
+@import './studio/modal.css';
+@import './studio/chrome.css';
+@import './studio/responsive.css';
+@import './studio/motion.css';
+@import './studio/inspector.css';
+@import './studio/annotation.css';

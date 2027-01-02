@@ -1,0 +1,295 @@
+/* Responsive rules: the rails stack under the stage, the transport sticks. */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Responsive — rails stack under the stage, transport sticks
+   ═══════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 1440px) {
+  .studio {
+    grid-template-columns: 240px minmax(0, 1fr) 268px 264px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .studio {
+    grid-template-columns: 240px minmax(0, 1fr) 268px;
+  }
+  /* The style panel joins the look rail rather than shrinking the stage. */
+  .rail--style {
+    display: none;
+  }
+  .rail {
+    padding: var(--s-4) var(--s-3) var(--s-5);
+  }
+}
+
+@media (max-width: 1000px) {
+  .studio {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .stage {
+    order: 1;
+    min-height: min(64vh, 620px);
+    flex: 0 0 auto;
+  }
+  .rail--source {
+    order: 2;
+  }
+  .rail--look {
+    order: 3;
+  }
+  .rail--style {
+    display: block;
+    order: 4;
+    border-inline-start: none;
+  }
+  .stage-body {
+    height: min(58vh, 560px);
+  }
+  .rail {
+    flex: 0 0 auto;
+    min-height: auto;
+    border: none;
+    border-top: 1px solid var(--rule);
+    overflow: visible;
+    padding: var(--s-5) var(--s-4);
+  }
+  .rail--look {
+    border-left: none;
+  }
+  .transport {
+    padding: var(--s-3) var(--s-4);
+  }
+  .transport__row {
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-3);
+  }
+  .transport__scrub {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .transport__actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing__main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-10);
+    padding: var(--s-6) var(--s-5) var(--s-10);
+    min-height: 0;
+  }
+  .landing__copy {
+    order: 1;
+  }
+  .landing__preview {
+    order: 2;
+  }
+  .landing__nav {
+    padding: var(--s-3) var(--s-5);
+  }
+  .landing__footer {
+    padding: var(--s-4) var(--s-5);
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing__nav .brand__name,
+  .app-header .brand__name {
+    font-size: var(--text-sm);
+  }
+  .header-granularity {
+    display: none;
+  }
+}
+
+/* Narrow phones: the app header has to share ~320–384px between the brand,
+   the range length and the theme button, so the title steps down a size
+   instead of being ellipsised into "Quranic Video G…". */
+@media (max-width: 400px) {
+  .app-header {
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+  }
+  .app-header .brand {
+    gap: var(--s-2);
+  }
+  .app-header .brand__name {
+    font-size: var(--text-sm);
+  }
+  .badge {
+    padding: 2px var(--s-2);
+  }
+  .notice-stack {
+    padding: var(--s-2) var(--s-3);
+  }
+  .transport {
+    padding-inline: var(--s-3);
+  }
+  .transport__buttons .btn--secondary,
+  .transport__actions .btn {
+    padding-inline: var(--s-2);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-4);
+  }
+  .brand__mark {
+    width: 24px;
+    height: 24px;
+  }
+  .brand__meta {
+    display: none;
+  }
+  .notice-stack {
+    padding: var(--s-2) var(--s-4);
+  }
+  .notice {
+    padding: var(--s-2) var(--s-3);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+  }
+  .notice svg {
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+  }
+  /* Let the preview size itself from its body: the 64vh floor used to push the
+     rails off a phone screen and hide the stage foot behind the transport. */
+  .stage {
+    min-height: 0;
+  }
+  .stage-head {
+    min-height: 34px;
+    padding: var(--s-2) var(--s-4);
+  }
+  .stage-head,
+  .stage-body,
+  .stage-foot {
+    padding-inline: var(--s-4);
+  }
+  .stage-body {
+    height: min(44vh, 350px);
+    padding-top: 0;
+  }
+  .stage-foot {
+    min-height: 0;
+    padding: var(--s-2) var(--s-4) var(--s-3);
+  }
+  .stage-foot .badge {
+    display: none;
+  }
+  .stage-foot__verse-text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .rail {
+    gap: var(--s-5);
+    padding: var(--s-4) var(--s-4) var(--s-5);
+  }
+  .rail__section {
+    gap: var(--s-2);
+  }
+  .section-head {
+    margin-bottom: var(--s-3);
+  }
+  /* The transport wraps to two rows on a phone (buttons + export, then the
+     ribbon). It stays in normal flow, so the studio above it scrolls and the
+     last control can always be reached. */
+  .transport {
+    padding: var(--s-2) var(--s-4) var(--s-3);
+  }
+  .transport__row {
+    gap: var(--s-2);
+  }
+  .transport__buttons {
+    flex: 1 1 auto;
+  }
+  .transport__buttons .btn--secondary {
+    flex: 1;
+  }
+  .transport__actions {
+    flex: 1 1 auto;
+  }
+  .transport__actions .btn {
+    width: 100%;
+  }
+  .transport__time {
+    font-size: var(--text-2xs);
+  }
+  .btn {
+    min-height: 44px;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .reel {
+    height: auto;
+    width: min(320px, 100%);
+  }
+  .landing__cta {
+    width: 100%;
+  }
+  .landing__cta .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  .transport__actions {
+    margin-left: 0;
+  }
+  .transport__buttons {
+    flex: 1 1 auto;
+  }
+  .transport__actions .btn {
+    flex: 1;
+  }
+  .transport__buttons .btn--secondary,
+  .transport__actions .btn {
+    padding-inline: var(--s-3);
+  }
+  .color-control {
+    padding: var(--s-2) 6px;
+  }
+  .words-row__count {
+    flex-basis: 58px;
+    width: 58px;
+  }
+}
+
+/* Short viewports — a phone held sideways. The width media query above does not
+   fire here, so the desktop stage header (format chip up to 220px wide, badge
+   padding) would cut the ratio chip off. */
+@media (max-height: 500px) {
+  .stage-head {
+    min-height: 34px;
+    padding: var(--s-1) var(--s-4);
+    overflow: hidden;
+  }
+  .stage-head .badge {
+    padding: 2px var(--s-2);
+    font-size: var(--text-2xs);
+    white-space: nowrap;
+  }
+  .app-header {
+    padding: var(--s-1) var(--s-4);
+  }
+  .brand__meta,
+  .header-granularity {
+    display: none;
+  }
+  .rail {
+    gap: var(--s-4);
+    padding: var(--s-3) var(--s-4) var(--s-4);
+  }
+}

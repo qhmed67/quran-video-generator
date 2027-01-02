@@ -1,0 +1,51 @@
+/* App chrome: the route transition and the error boundary. */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Route transition
+   ═══════════════════════════════════════════════════════════════════ */
+
+.route {
+  height: 100%;
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    transform var(--dur-3) var(--ease-out);
+}
+
+.route.is-leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Error boundary
+   ═══════════════════════════════════════════════════════════════════ */
+
+.fatal {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--s-8);
+  background: var(--paper);
+}
+
+.fatal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-width: 44ch;
+  text-align: center;
+  align-items: center;
+}
+
+.fatal__title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.fatal__message {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  font-family: var(--font-measure);
+  word-break: break-word;
+}

@@ -1,0 +1,33 @@
+/* Badge: uppercase micro label used for format, resolution and timing granularity. */
+
+/* ═══════════════════════════════════════════════════════════════════
+   Badges
+   ═══════════════════════════════════════════════════════════════════ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge--warn {
+  border-color: color-mix(in oklab, var(--warn), transparent 55%);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.badge--accent {
+  border-color: color-mix(in oklab, var(--accent), transparent 60%);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
